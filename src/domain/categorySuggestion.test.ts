@@ -23,6 +23,13 @@ describe('createCategorySuggester', () => {
     expect(suggest('expense', 'REWE  Markt GmbH')).toBe(shopping.id)
   })
 
+  it('erkennt denselben Händler trotz wechselnder Nummern und Zusätze, auch bei eigenen Kategorien', () => {
+    const games = buildCategory({ name: 'Games' })
+    const earlier = buildTransaction({ note: 'Steam', categoryId: games.id })
+    const suggest = createCategorySuggester([...categories, games], [earlier])
+    expect(suggest('expense', 'STEAM PURCHASE 4711')).toBe(games.id)
+  })
+
   it('nutzt "Sonstiges" bzw. "Sonstige Einnahmen", wenn nichts passt', () => {
     const suggest = createCategorySuggester(categories, [])
     expect(suggest('expense', 'Unbekannter Laden')).toBe(other.id)

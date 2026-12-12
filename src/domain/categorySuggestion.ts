@@ -1,3 +1,4 @@
+import { createMerchantKey } from './merchantName'
 import type { Category, EntryKind, Transaction } from './types'
 
 /** Stichwörter im Empfänger oder Verwendungszweck → Name der Standard-Kategorie */
@@ -123,7 +124,8 @@ export const normalizeForMatching = (text: string) => text.toLowerCase().replace
 
 /**
  * Schlägt eine Kategorie vor:
- * 1. Gleicher Empfänger wurde schon einmal kategorisiert → dieselbe Kategorie (lernt aus deinen Zuordnungen)
+ * 1. Gleicher Händler wurde schon einmal kategorisiert → dieselbe Kategorie (lernt aus deinen Zuordnungen,
+ *    Nummern und Zusätze wie "GmbH" oder "Purchase" zählen dabei nicht)
  * 2. Stichwort-Regeln für bekannte Händler
  * 3. "Sonstiges" bzw. "Sonstige Einnahmen"
  */
@@ -132,15 +134,15 @@ export function createCategorySuggester(categories: Category[], existingTransact
   const categoryIdByName = new Map(categories.map((category) => [`${category.kind}:${normalizeForMatching(category.name)}`, category.id]))
   const findByName = (kind: EntryKind, name: string) => categoryIdByName.get(`${kind}:${normalizeForMatching(name)}`) ?? null
 
-  const learnedCategoryByNote = new Map<string, string>()
+  const learnedCategoryByMerchant = new Map<string, string>()
   for (const transaction of [...existingTransactions].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))) {
     if (transaction.note && transaction.categoryId && categoryIds.has(transaction.categoryId)) {
-      learnedCategoryByNote.set(`${transaction.kind}:${normalizeForMatching(transaction.note)}`, transaction.categoryId)
+      learnedCategoryByMerchant.set(`${transaction.kind}:${createMerchantKey(transaction.note)}`, transaction.categoryId)
     }
   }
 
   return function suggestCategoryId(kind: EntryKind, note: string, details = ''): string | null {
-    const learned = learnedCategoryByNote.get(`${kind}:${normalizeForMatching(note)}`)
+    const learned = note ? learnedCategoryByMerchant.get(`${kind}:${createMerchantKey(note)}`) : undefined
     if (learned) return learned
 
     const searchText = ` ${normalizeForMatching(`${note} ${details}`)} `
