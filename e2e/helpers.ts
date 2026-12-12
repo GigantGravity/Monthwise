@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 interface EntryDetails {
   amount: string
@@ -26,3 +26,17 @@ export async function addEntry(page: Page, { amount, category, note, kind = 'Aus
 
 export const monthExpenseTotal = (page: Page) => page.getByTestId('month-expense-total')
 export const entryList = (page: Page) => page.getByRole('region', { name: 'Einträge' })
+
+/** Wischt mit dem Finger über ein Element (Strecke in Pixeln, negativ = nach links bzw. oben) */
+export async function swipe(locator: Locator, deltaX: number, deltaY = 0) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Element ist nicht sichtbar')
+  const startX = box.x + box.width / 2
+  const startY = box.y + Math.min(box.height / 2, 20)
+  const pointer = { pointerType: 'touch', pointerId: 1, isPrimary: true, bubbles: true }
+  await locator.dispatchEvent('pointerdown', { ...pointer, clientX: startX, clientY: startY })
+  for (const step of [0.25, 0.5, 0.75, 1]) {
+    await locator.dispatchEvent('pointermove', { ...pointer, clientX: startX + deltaX * step, clientY: startY + deltaY * step })
+  }
+  await locator.dispatchEvent('pointerup', { ...pointer, clientX: startX + deltaX, clientY: startY + deltaY })
+}

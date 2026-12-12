@@ -4,9 +4,13 @@ import { formatMonthLabel, getCurrentMonthKey, shiftMonth, type MonthKey } from 
 import { calculateTotals, filterByMonth, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
+import { useSwipe } from '../../ui/useSwipe'
 import { TransactionList } from '../transactions/TransactionList'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { MonthSummaryCard } from './MonthSummaryCard'
+
+/** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
+const MONTH_SWIPE_DISTANCE = 70
 
 interface MonthViewProps {
   month: MonthKey
@@ -31,9 +35,17 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
     setSelectedCategoryKey(null)
   }
   const toggleCategory = (categoryKey: string) => setSelectedCategoryKey((current) => (current === categoryKey ? null : categoryKey))
+  // Nach links wischen = nächster Monat, nach rechts = vorheriger (Einträge haben ihre eigene Wischgeste)
+  const { swipeHandlers } = useSwipe({
+    axis: 'x',
+    ignoreSelector: '[data-swipe-row]',
+    onSwipeEnd: (distance) => {
+      if (Math.abs(distance) >= MONTH_SWIPE_DISTANCE) goToMonth(shiftMonth(month, distance < 0 ? 1 : -1))
+    },
+  })
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-[70dvh] touch-pan-y space-y-4" data-testid="month-view" {...swipeHandlers}>
       <header className="flex items-center justify-between gap-2 pt-2">
         <div className="flex min-w-0 items-center gap-1">
           <MonthStepButton label="Vorheriger Monat" symbol="‹" onClick={() => goToMonth(shiftMonth(month, -1))} />

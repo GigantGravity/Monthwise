@@ -1,5 +1,9 @@
 import { useEffect, type FocusEvent, type ReactNode } from 'react'
+import { useSwipe } from './useSwipe'
 import { useVisibleViewportStyle } from './useVisibleViewport'
+
+/** Ab dieser Strecke (in Pixeln) nach unten schließt sich das Fenster */
+const CLOSE_SWIPE_DISTANCE = 100
 
 interface SheetProps {
   title: string
@@ -12,6 +16,11 @@ interface SheetProps {
 /** Von unten einfahrendes Fenster (auf dem Desktop zentriert) */
 export function Sheet({ title, onClose, children, isWide = false }: SheetProps) {
   const viewportStyle = useVisibleViewportStyle()
+  const { distance, isSwiping, swipeHandlers } = useSwipe({
+    axis: 'y',
+    onSwipeEnd: (swipedDistance) => swipedDistance >= CLOSE_SWIPE_DISTANCE && onClose(),
+  })
+  const offset = Math.max(0, distance)
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
     window.addEventListener('keydown', closeOnEscape)
@@ -33,18 +42,22 @@ export function Sheet({ title, onClose, children, isWide = false }: SheetProps) 
       <div className="animate-fade absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div
         onFocus={keepFocusedFieldVisible}
+        style={{ transform: offset ? `translateY(${offset}px)` : undefined, transition: isSwiping ? 'none' : 'transform 200ms ease-out' }}
         className={`animate-sheet safe-bottom relative max-h-[92%] w-full overflow-y-auto ${isWide ? 'max-w-3xl' : 'max-w-lg'} rounded-t-[2rem] bg-white px-5 pt-3 shadow-2xl sm:rounded-[2rem] sm:pb-5 dark:bg-slate-900`}
       >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-700" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button
-            onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"
-            aria-label="Schließen"
-          >
-            ✕
-          </button>
+        {/* Griff und Titelzeile: nach unten wischen schließt */}
+        <div className="-mx-5 -mt-3 touch-none px-5 pt-3" data-testid="sheet-grabber" {...swipeHandlers}>
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-700" />
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold">{title}</h2>
+            <button
+              onClick={onClose}
+              className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"
+              aria-label="Schließen"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         {children}
       </div>

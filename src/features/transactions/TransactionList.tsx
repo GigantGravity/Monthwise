@@ -1,9 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { formatDayLabel } from '../../domain/date'
 import { formatMoney } from '../../domain/money'
 import { calculateNetAmount, groupByDay } from '../../domain/statistics'
 import type { Category, Transaction } from '../../domain/types'
 import { CategoryIcon, getCategoryName } from '../../ui/CategoryIcon'
+import { useSwipe } from '../../ui/useSwipe'
+
+/** Ab dieser Strecke (in Pixeln) nach links wird beim Loslassen gefragt, ob gelöscht werden soll */
+const DELETE_SWIPE_DISTANCE = 90
 
 interface TransactionListProps {
   transactions: Transaction[]
@@ -91,6 +95,7 @@ export function TransactionList({
               category={transaction.categoryId ? categoriesById.get(transaction.categoryId) : undefined}
               selection={isSelecting ? { isSelected: selectedIds.has(transaction.id) } : null}
               onClick={() => (isSelecting ? toggleSelection(transaction.id) : onSelectTransaction(transaction))}
+              onDelete={() => onDeleteTransactions([transaction.id])}
             />
           ))}
         </div>
@@ -114,19 +119,59 @@ interface TransactionRowProps {
   /** null = normale Ansicht, sonst Auswahlmodus */
   selection: { isSelected: boolean } | null
   onClick: () => void
+  onDelete: () => void
 }
 
-function TransactionRow({ transaction, category, selection, onClick }: TransactionRowProps) {
+function TransactionRow({ transaction, category, selection, onClick, onDelete }: TransactionRowProps) {
+  const label = transaction.note || getCategoryName(category)
+  const { distance, isSwiping, swipeHandlers } = useSwipe({
+    axis: 'x',
+    isEnabled: !selection,
+    onSwipeEnd: (swipedDistance) => {
+      if (swipedDistance <= -DELETE_SWIPE_DISTANCE && confirm(`„${label}“ löschen?`)) onDelete()
+    },
+  })
+  const offset = Math.min(0, distance)
+
+  return (
+    <div data-swipe-row className="relative touch-pan-y overflow-hidden rounded-2xl" {...swipeHandlers}>
+      <div
+        aria-hidden
+        className={`absolute inset-0 flex items-center justify-end rounded-2xl px-5 text-sm font-semibold text-white transition-colors ${
+          offset <= -DELETE_SWIPE_DISTANCE ? 'bg-rose-600' : 'bg-rose-400'
+        } ${offset === 0 ? 'invisible' : ''}`}
+      >
+        Löschen
+      </div>
+      <TransactionRowButton
+        transaction={transaction}
+        category={category}
+        selection={selection}
+        onClick={onClick}
+        style={{ transform: `translateX(${offset}px)`, transition: isSwiping ? 'none' : 'transform 200ms ease-out' }}
+      />
+    </div>
+  )
+}
+
+function TransactionRowButton({
+  transaction,
+  category,
+  selection,
+  onClick,
+  style,
+}: Omit<TransactionRowProps, 'onDelete'> & { style: CSSProperties }) {
   const categoryName = getCategoryName(category)
   const isIncome = transaction.kind === 'income'
   const label = transaction.note || categoryName
   return (
     <button
+      style={style}
       onClick={onClick}
       role={selection ? 'checkbox' : undefined}
       aria-checked={selection ? selection.isSelected : undefined}
       aria-label={selection ? label : undefined}
-      className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 ${selection?.isSelected ? 'bg-indigo-50 dark:bg-indigo-500/10' : ''}`}
+      className={`relative flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/50 ${selection?.isSelected ? 'bg-indigo-50! dark:bg-indigo-500/10!' : ''}`}
     >
       {selection && <SelectionMark isSelected={selection.isSelected} />}
       <CategoryIcon category={category} />
