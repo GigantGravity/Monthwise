@@ -1,0 +1,236 @@
+import { createDefaultCategories } from '../domain/defaultCategories'
+import type { Category, FinanceData, Transaction } from '../domain/types'
+import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
+import { JsonStorage, type KeyValueStorage } from './jsonStorage'
+import { OfflineError, type RemoteRepository } from './remoteRepository'
+
+export type SyncStatus = 'localOnly' | 'syncing' | 'synced' | 'offline' | 'error'
+
+export interface FinanceState extends FinanceData {
+  isLoaded: boolean
+  syncStatus: SyncStatus
+  pendingChangeCount: number
+  lastError: string | null
+}
+
+export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt'> & { id?: string }
+export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder'> & { id?: string; sortOrder?: number }
+
+const EMPTY_DATA: FinanceData = { categories: [], transactions: [] }
+const RETRY_DELAY_MS = 15_000
+
+const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/**
+ * Hält die Finanzdaten im Arbeitsspeicher und im Browser-Cache (offline-fähig) und
+ * gleicht sie mit dem Server ab, falls ein RemoteRepository gesetzt ist.
+ * Änderungen werden sofort lokal angezeigt und über eine Warteschlange hochgeladen.
+ */
+export class FinanceStore {
+  private state: FinanceState = { ...EMPTY_DATA, isLoaded: false, syncStatus: 'localOnly', pendingChangeCount: 0, lastError: null }
+  private readonly listeners = new Set<() => void>()
+  private readonly storage: JsonStorage
+  private repository: RemoteRepository | null = null
+  private cacheId = 'local'
+  private pendingChanges: EntityChange[] = []
+  private isUploading = false
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
+  private unsubscribeRemote: (() => void) | undefined
+
+  constructor(storage: KeyValueStorage) {
+    this.storage = new JsonStorage(storage)
+  }
+
+  // ---- Lesen (für React: useSyncExternalStore) ----
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  getState = () => this.state
+
+  // ---- Lebenszyklus ----
+
+  /** Startet mit dem Datenbestand von `cacheId` (z. B. Nutzer-ID). Ohne Repository bleibt alles lokal. */
+  async start(repository: RemoteRepository | null, cacheId = 'local') {
+    this.stop()
+    this.repository = repository
+    this.cacheId = cacheId
+    this.pendingChanges = this.storage.read<EntityChange[]>(this.pendingChangesKey, [])
+    const cachedData = this.storage.read<FinanceData | null>(this.dataKey, null)
+
+    this.setState({
+      ...(cachedData ?? EMPTY_DATA),
+      isLoaded: cachedData !== null,
+      syncStatus: repository ? 'syncing' : 'localOnly',
+      pendingChangeCount: this.pendingChanges.length,
+      lastError: null,
+    })
+
+    if (!repository) {
+      if (!cachedData) this.replaceData({ categories: createDefaultCategories(), transactions: [] })
+      this.setState({ isLoaded: true })
+      return
+    }
+
+    this.unsubscribeRemote = repository.subscribe(this.receiveRemoteChange, this.synchronize)
+    await this.synchronize()
+  }
+
+  stop() {
+    this.unsubscribeRemote?.()
+    this.unsubscribeRemote = undefined
+    this.repository = null
+    clearTimeout(this.retryTimer)
+  }
+
+  /** Entfernt alle lokal gespeicherten Daten dieses Nutzers vom Gerät (z. B. beim Abmelden) */
+  clearLocalData() {
+    this.stop()
+    this.storage.remove(this.dataKey)
+    this.storage.remove(this.pendingChangesKey)
+    this.pendingChanges = []
+    this.setState({ ...EMPTY_DATA, isLoaded: false, pendingChangeCount: 0 })
+  }
+
+  /** Lädt ausstehende Änderungen hoch und holt danach den aktuellen Stand vom Server */
+  synchronize = async () => {
+    const repository = this.repository
+    if (!repository) return
+    clearTimeout(this.retryTimer)
+    this.setState({ syncStatus: 'syncing' })
+    try {
+      await this.uploadPendingChanges()
+      const serverData = await repository.fetchAll()
+      if (this.repository !== repository) return // inzwischen abgemeldet
+      this.replaceData(serverData)
+      if (serverData.categories.length === 0) this.seedDefaultCategories()
+      await this.uploadPendingChanges()
+      this.setState({ isLoaded: true, syncStatus: 'synced', lastError: null })
+    } catch (error) {
+      this.handleSyncError(error)
+    }
+  }
+
+  // ---- Schreiben ----
+
+  saveTransaction(input: TransactionInput) {
+    const record: Transaction = { ...input, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    return this.commitChange({ type: 'upsert', entity: 'transactions', record })
+  }
+
+  deleteTransaction(id: string) {
+    return this.commitChange({ type: 'delete', entity: 'transactions', id })
+  }
+
+  saveCategory(input: CategoryInput) {
+    const sortOrder = input.sortOrder ?? this.getNextCategorySortOrder()
+    const record: Category = { ...input, sortOrder, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    return this.commitChange({ type: 'upsert', entity: 'categories', record })
+  }
+
+  deleteCategory(id: string) {
+    return this.commitChange({ type: 'delete', entity: 'categories', id })
+  }
+
+  async deleteAccount() {
+    if (!this.repository) throw new Error('Kein Konto verbunden')
+    await this.repository.deleteAccount()
+    this.clearLocalData()
+  }
+
+  // ---- intern ----
+
+  private get dataKey() {
+    return `finanzblick:data:${this.cacheId}`
+  }
+
+  private get pendingChangesKey() {
+    return `finanzblick:pending:${this.cacheId}`
+  }
+
+  private setState(patch: Partial<FinanceState>) {
+    this.state = { ...this.state, ...patch }
+    this.listeners.forEach((listener) => listener())
+  }
+
+  private replaceData(data: FinanceData) {
+    // Noch nicht hochgeladene lokale Änderungen bleiben sichtbar
+    const merged = this.pendingChanges.reduce(applyChange, data)
+    this.setState({ categories: merged.categories, transactions: merged.transactions })
+    this.storage.write(this.dataKey, merged)
+  }
+
+  private applyLocally(change: EntityChange) {
+    const updated = applyChange(this.state, change)
+    this.setState({ categories: updated.categories, transactions: updated.transactions })
+    this.storage.write(this.dataKey, { categories: updated.categories, transactions: updated.transactions })
+  }
+
+  private receiveRemoteChange = (change: EntityChange) => {
+    if (!isOutdated(change, this.state)) this.applyLocally(change)
+  }
+
+  private async commitChange(change: EntityChange) {
+    this.applyLocally(change)
+    if (!this.repository) return
+    this.queueChange(change)
+    try {
+      await this.uploadPendingChanges()
+      this.setState({ syncStatus: 'synced', lastError: null })
+    } catch (error) {
+      this.handleSyncError(error)
+    }
+  }
+
+  private queueChange(change: EntityChange) {
+    this.pendingChanges = enqueueChange(this.pendingChanges, change)
+    this.persistPendingChanges()
+  }
+
+  private persistPendingChanges() {
+    this.storage.write(this.pendingChangesKey, this.pendingChanges)
+    this.setState({ pendingChangeCount: this.pendingChanges.length })
+  }
+
+  private seedDefaultCategories() {
+    for (const category of createDefaultCategories()) {
+      const change: EntityChange = { type: 'upsert', entity: 'categories', record: category }
+      this.applyLocally(change)
+      this.queueChange(change)
+    }
+  }
+
+  private async uploadPendingChanges() {
+    if (!this.repository || this.isUploading) return
+    this.isUploading = true
+    try {
+      while (this.pendingChanges.length > 0) {
+        const change = this.pendingChanges[0]
+        try {
+          await this.repository.applyChange(change)
+        } catch (error) {
+          if (error instanceof OfflineError) throw error
+          // Vom Server abgelehnt (z. B. ungültige Daten): verwerfen, damit die Warteschlange nicht blockiert
+          this.setState({ lastError: getErrorMessage(error) })
+        }
+        this.pendingChanges = this.pendingChanges.slice(1)
+        this.persistPendingChanges()
+      }
+    } finally {
+      this.isUploading = false
+    }
+  }
+
+  private handleSyncError(error: unknown) {
+    const isOffline = error instanceof OfflineError
+    this.setState({ isLoaded: true, syncStatus: isOffline ? 'offline' : 'error', lastError: getErrorMessage(error) })
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(this.synchronize, RETRY_DELAY_MS)
+  }
+
+  private getNextCategorySortOrder() {
+    return Math.max(-1, ...this.state.categories.map((category) => category.sortOrder)) + 1
+  }
+}
