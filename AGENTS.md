@@ -99,7 +99,8 @@ Ein Commit = eine logische Änderung. Jeder Commit soll bauen und die Tests best
 ## CI/CD
 
 - **CI** (GitHub Actions, `.github/workflows/ci.yml`) bei jedem Push und Pull Request: Lint, Format, Typen, Unit-Tests, Build, `npm audit`, E2E-Tests, Datenbank-Tests.
-- **CD** über Vercel: Pull Requests bekommen eine Vorschau-URL, `main` wird automatisch veröffentlicht.
+- **CD** über GitHub Pages: Der Job `deploy` in `ci.yml` veröffentlicht `main`, wenn alle anderen Jobs grün sind. Die App läuft dort unter `/<repo-name>/`, deshalb nie absolute Pfade wie `/favicon.svg` im Code: `import.meta.env.BASE_URL` verwenden.
+- Supabase-Werte kommen im Deploy aus den Actions-Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`, nie aus dem Code.
 - `main` ist immer auslieferbar. Rote CI wird sofort repariert, nicht ignoriert.
 
 ## Definition of Done

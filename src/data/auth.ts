@@ -24,7 +24,7 @@ export async function signUp(email: string, password: string): Promise<AuthResul
   const { data, error } = await requireClient().auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: window.location.origin },
+    options: { emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
   })
   return error ? { ok: false, message: translateAuthError(error.message) } : { ok: true, needsEmailConfirmation: !data.session }
 }

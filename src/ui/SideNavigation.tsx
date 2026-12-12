@@ -6,7 +6,7 @@ export function SideNavigation({ activeTab, onTabChange, onAddEntry }: Navigatio
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-black/5 bg-white px-4 py-6 lg:flex dark:border-white/10 dark:bg-slate-900">
       <div className="mb-8 flex items-center gap-3 px-2">
-        <img src="/favicon.svg" alt="" className="h-9 w-9" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-9 w-9" />
         <span className="text-lg font-bold tracking-tight">Monthwise</span>
       </div>
 

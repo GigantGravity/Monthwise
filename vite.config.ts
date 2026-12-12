@@ -6,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import packageJson from './package.json' with { type: 'json' }
 
 export default defineConfig({
+  // GitHub Pages liefert die App unter /<repo-name>/ aus, lokal unter /
+  base: process.env.BASE_PATH ?? '/',
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },
@@ -20,8 +22,6 @@ export default defineConfig({
         short_name: 'Monthwise',
         description: 'Deine Ausgaben jeden Monat im Blick.',
         lang: 'de',
-        start_url: '/',
-        scope: '/',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#0f172a',
@@ -34,7 +34,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallback: '/index.html',
       },
     }),
   ],

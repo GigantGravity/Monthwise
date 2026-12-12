@@ -51,16 +51,20 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 
 ## Online stellen (damit das iPhone die App erreicht)
 
-Am einfachsten mit [Vercel](https://vercel.com) (kostenlos, funktioniert mit privaten Repos):
+Die App wird über **GitHub Pages** veröffentlicht. Der Workflow `.github/workflows/ci.yml` baut und veröffentlicht `main` automatisch, sobald alle Tests grün sind.
 
-1. Mit GitHub bei Vercel anmelden → **Add New → Project** → Repo `monthwise` importieren.
-2. Unter **Environment Variables** `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` eintragen.
-3. **Deploy** klicken. Jede Änderung auf `main` wird danach automatisch veröffentlicht.
-4. In Supabase unter **Authentication → URL Configuration** die Vercel-Adresse als **Site URL** eintragen.
+Einmalig einrichten:
+
+1. Im Repo unter **Settings → Pages** bei **Source** „**GitHub Actions**" wählen. Bei einem privaten Repo braucht das GitHub Pro (oder Team/Enterprise).
+2. Unter **Settings → Secrets and variables → Actions → Variables** die Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` anlegen. Ohne sie läuft die App nur lokal auf dem Gerät, ohne Sync.
+3. Nach dem nächsten Push auf `main` ist die App unter `https://<github-name>.github.io/<repo-name>/` erreichbar.
+4. In Supabase unter **Authentication → URL Configuration** diese Adresse als **Site URL** eintragen.
+
+Hinweis: Die veröffentlichte Seite ist immer öffentlich erreichbar, auch wenn das Repo privat ist. Deine Daten sind trotzdem geschützt, weil man sich anmelden muss und Row Level Security nur eigene Daten freigibt.
 
 ## Auf dem iPhone installieren
 
-1. Die Vercel-Adresse in **Safari** öffnen
+1. Die GitHub-Pages-Adresse in **Safari** öffnen
 2. **Teilen** → **Zum Home-Bildschirm**
 3. Mit demselben Konto anmelden wie am Computer
 
@@ -80,7 +84,7 @@ psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/supabase-stub
 ## CI/CD
 
 - **CI:** GitHub Actions prüft jeden Push und Pull Request (Lint, Format, Typen, Unit-, E2E- und Datenbank-Tests, Build, `npm audit`).
-- **CD:** Vercel veröffentlicht `main` automatisch und erstellt für jeden Pull Request eine Vorschau.
+- **CD:** Nach grüner CI wird `main` automatisch auf GitHub Pages veröffentlicht.
 - **Abhängigkeiten:** Dependabot schlägt wöchentlich Updates vor.
 
 ## Icons neu erzeugen

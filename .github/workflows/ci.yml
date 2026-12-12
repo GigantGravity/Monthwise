@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Laufende Veröffentlichungen auf main nicht abbrechen
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -66,3 +67,35 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/supabase-stub.sql -f supabase/schema.sql -f supabase/tests/rls.test.sql
+
+  deploy:
+    name: Auf GitHub Pages veröffentlichen
+    # Nur wenn alle Prüfungen auf main grün sind
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, e2e, database]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          # Öffentliche Werte (der anon key ist absichtlich öffentlich, geschützt wird per RLS)
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
