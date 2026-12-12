@@ -35,36 +35,25 @@ export const CATEGORY_COLORS = [
   '#8b5cf6',
 ]
 
-export const CATEGORY_ICONS = [
-  '🏠',
-  '🛒',
-  '🍽️',
-  '☕',
-  '🚗',
-  '🚆',
-  '⛽',
-  '🛍️',
-  '👕',
-  '🎉',
-  '🎮',
-  '🎬',
-  '📱',
-  '💡',
-  '💊',
-  '🏋️',
-  '🛡️',
-  '✈️',
-  '🎁',
-  '📚',
-  '🐾',
-  '👶',
-  '💇',
-  '🧾',
-  '💼',
-  '💰',
-  '📈',
-  '📦',
+/** Auswahl an Symbolen für Kategorien, nach Bereichen gruppiert */
+export const CATEGORY_ICON_GROUPS: Array<{ label: string; icons: string[] }> = [
+  { label: 'Wohnen & Haushalt', icons: ['🏠', '💡', '🔑', '🛋️', '🧹', '🔧', '🪴', '📶', '🔥', '💧'] },
+  { label: 'Essen & Trinken', icons: ['🛒', '🍽️', '☕', '🥖', '🍕', '🍺', '🥤'] },
+  { label: 'Mobilität', icons: ['🚗', '🚆', '⛽', '✈️', '🚲', '🛴', '🚕', '🅿️', '🔩'] },
+  { label: 'Shopping', icons: ['🛍️', '👕', '🎁'] },
+  { label: 'Freizeit & Hobbys', icons: ['🎉', '🎮', '🎬', '🏋️', '⚽', '🎵', '🎨', '📷', '🎣', '🏊', '🎟️'] },
+  { label: 'Gesundheit & Pflege', icons: ['💊', '💇', '🦷', '👓', '🧴', '🧠'] },
+  { label: 'Technik & Digitales', icons: ['📱', '💻', '☁️', '🎧'] },
+  { label: 'Familie & Soziales', icons: ['👶', '🐾', '📚', '🎓', '🧸', '💝', '💍'] },
+  { label: 'Finanzen', icons: ['🛡️', '🧾', '🏦', '💳', '🏛️', '💸', '🐷', '🪙'] },
+  { label: 'Einnahmen', icons: ['💼', '💰', '📈', '🧑‍💻', '🏷️', '↩️'] },
+  { label: 'Sonstiges', icons: ['📦'] },
 ]
+
+export const CATEGORY_ICONS = CATEGORY_ICON_GROUPS.flatMap((group) => group.icons)
+
+/** Symbol für neue Kategorien */
+export const DEFAULT_CATEGORY_ICON = '📦'
 
 export const FALLBACK_CATEGORY_STYLE = { name: 'Ohne Kategorie', icon: '❔', color: '#94a3b8' }
 

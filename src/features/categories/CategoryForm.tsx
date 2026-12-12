@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { financeStore } from '../../data/store'
-import { CATEGORY_COLORS, CATEGORY_ICONS } from '../../domain/defaultCategories'
+import { CATEGORY_COLORS, CATEGORY_ICON_GROUPS, DEFAULT_CATEGORY_ICON } from '../../domain/defaultCategories'
 import { amountToInputText, parseAmount } from '../../domain/money'
 import type { Category, EntryKind } from '../../domain/types'
 import { CategoryIcon } from '../../ui/CategoryIcon'
@@ -15,7 +15,7 @@ interface CategoryFormProps {
 
 export function CategoryForm({ category, onClose }: CategoryFormProps) {
   const [name, setName] = useState(category.name ?? '')
-  const [icon, setIcon] = useState(category.icon ?? CATEGORY_ICONS.at(-1)!)
+  const [icon, setIcon] = useState(category.icon ?? DEFAULT_CATEGORY_ICON)
   const [color, setColor] = useState(category.color ?? CATEGORY_COLORS[0])
   const [kind, setKind] = useState<EntryKind>(category.kind ?? 'expense')
   const [budgetText, setBudgetText] = useState(amountToInputText(category.monthlyBudget))
@@ -54,20 +54,27 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
 
         <SegmentedControl options={ENTRY_KIND_OPTIONS} value={kind} onChange={setKind} />
 
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Symbol">
-          {CATEGORY_ICONS.map((iconOption) => (
-            <button
-              type="button"
-              key={iconOption}
-              role="radio"
-              aria-checked={icon === iconOption}
-              onClick={() => setIcon(iconOption)}
-              className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${
-                icon === iconOption ? 'bg-indigo-100 ring-2 ring-indigo-500 dark:bg-indigo-500/20' : 'bg-slate-50 dark:bg-slate-800'
-              }`}
-            >
-              {iconOption}
-            </button>
+        <div className="max-h-64 space-y-3 overflow-y-auto pr-1" role="radiogroup" aria-label="Symbol">
+          {CATEGORY_ICON_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1.5 text-xs font-medium text-slate-500">{group.label}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {group.icons.map((iconOption) => (
+                  <button
+                    type="button"
+                    key={iconOption}
+                    role="radio"
+                    aria-checked={icon === iconOption}
+                    onClick={() => setIcon(iconOption)}
+                    className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${
+                      icon === iconOption ? 'bg-indigo-100 ring-2 ring-indigo-500 dark:bg-indigo-500/20' : 'bg-slate-50 dark:bg-slate-800'
+                    }`}
+                  >
+                    {iconOption}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 
