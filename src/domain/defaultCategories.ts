@@ -1,0 +1,79 @@
+import type { Category } from './types'
+
+type CategoryTemplate = Pick<Category, 'name' | 'icon' | 'color' | 'kind'>
+
+const DEFAULT_CATEGORY_TEMPLATES: CategoryTemplate[] = [
+  { name: 'Wohnen', icon: '🏠', color: '#6366f1', kind: 'expense' },
+  { name: 'Lebensmittel', icon: '🛒', color: '#22c55e', kind: 'expense' },
+  { name: 'Restaurant & Café', icon: '🍽️', color: '#f97316', kind: 'expense' },
+  { name: 'Mobilität', icon: '🚗', color: '#0ea5e9', kind: 'expense' },
+  { name: 'Shopping', icon: '🛍️', color: '#ec4899', kind: 'expense' },
+  { name: 'Freizeit', icon: '🎉', color: '#a855f7', kind: 'expense' },
+  { name: 'Abos & Verträge', icon: '📱', color: '#14b8a6', kind: 'expense' },
+  { name: 'Gesundheit', icon: '💊', color: '#ef4444', kind: 'expense' },
+  { name: 'Versicherungen', icon: '🛡️', color: '#64748b', kind: 'expense' },
+  { name: 'Reisen', icon: '✈️', color: '#eab308', kind: 'expense' },
+  { name: 'Sonstiges', icon: '📦', color: '#94a3b8', kind: 'expense' },
+  { name: 'Gehalt', icon: '💼', color: '#10b981', kind: 'income' },
+  { name: 'Sonstige Einnahmen', icon: '💰', color: '#84cc16', kind: 'income' },
+]
+
+export const CATEGORY_COLORS = [
+  '#6366f1',
+  '#22c55e',
+  '#f97316',
+  '#0ea5e9',
+  '#ec4899',
+  '#a855f7',
+  '#14b8a6',
+  '#ef4444',
+  '#64748b',
+  '#eab308',
+  '#10b981',
+  '#84cc16',
+  '#f43f5e',
+  '#8b5cf6',
+]
+
+export const CATEGORY_ICONS = [
+  '🏠',
+  '🛒',
+  '🍽️',
+  '☕',
+  '🚗',
+  '🚆',
+  '⛽',
+  '🛍️',
+  '👕',
+  '🎉',
+  '🎮',
+  '🎬',
+  '📱',
+  '💡',
+  '💊',
+  '🏋️',
+  '🛡️',
+  '✈️',
+  '🎁',
+  '📚',
+  '🐾',
+  '👶',
+  '💇',
+  '🧾',
+  '💼',
+  '💰',
+  '📈',
+  '📦',
+]
+
+export const FALLBACK_CATEGORY_STYLE = { name: 'Ohne Kategorie', icon: '❔', color: '#94a3b8' }
+
+export function createDefaultCategories(now = new Date()): Category[] {
+  return DEFAULT_CATEGORY_TEMPLATES.map((template, index) => ({
+    ...template,
+    id: crypto.randomUUID(),
+    monthlyBudget: null,
+    sortOrder: index,
+    updatedAt: now.toISOString(),
+  }))
+}
