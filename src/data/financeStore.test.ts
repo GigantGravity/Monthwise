@@ -132,6 +132,19 @@ describe('FinanceStore', () => {
     expect(repository.uploadedBatchSizes).toEqual([200, 200, 50])
   })
 
+  it('löscht mehrere Einträge in einem Schritt', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveTransactions([transactionInput, transactionInput, transactionInput])
+    const [first, second, third] = store.getState().transactions
+    repository.uploadedBatchSizes.length = 0
+
+    await store.deleteTransactions([first.id, second.id])
+
+    expect(store.getState().transactions.map((transaction) => transaction.id)).toEqual([third.id])
+    expect(repository.data.transactions.map((transaction) => transaction.id)).toEqual([third.id])
+    expect(repository.uploadedBatchSizes).toEqual([2])
+  })
+
   it('verwirft bei einer Ablehnung durch den Server nur die fehlerhafte Änderung', async () => {
     await store.start(repository, 'user-1')
     const originalApplyChanges = repository.applyChanges.bind(repository)

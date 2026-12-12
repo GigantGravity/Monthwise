@@ -123,22 +123,20 @@ export class FinanceStore {
   }
 
   /** Speichert viele Einträge auf einmal (z. B. CSV-Import) */
-  async saveTransactions(inputs: Array<Omit<TransactionInput, 'id'>>) {
+  saveTransactions(inputs: Array<Omit<TransactionInput, 'id'>>) {
     const now = new Date().toISOString()
-    const changes: EntityChange[] = inputs.map((input) => ({
-      type: 'upsert',
-      entity: 'transactions',
-      record: { ...input, id: crypto.randomUUID(), updatedAt: now },
-    }))
-    const updated = changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions })
-    this.replaceLocalData(updated)
-    if (!this.repository) return
-    changes.forEach((change) => this.queueChange(change))
-    await this.uploadAndReport()
+    return this.commitChanges(
+      inputs.map((input) => ({ type: 'upsert', entity: 'transactions', record: { ...input, id: crypto.randomUUID(), updatedAt: now } })),
+    )
   }
 
   deleteTransaction(id: string) {
     return this.commitChange({ type: 'delete', entity: 'transactions', id })
+  }
+
+  /** Löscht mehrere Einträge in einem Schritt */
+  deleteTransactions(ids: string[]) {
+    return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 
   saveCategory(input: CategoryInput) {
@@ -190,10 +188,14 @@ export class FinanceStore {
     if (!isOutdated(change, this.state)) this.applyLocally(change)
   }
 
-  private async commitChange(change: EntityChange) {
-    this.applyLocally(change)
+  private commitChange(change: EntityChange) {
+    return this.commitChanges([change])
+  }
+
+  private async commitChanges(changes: EntityChange[]) {
+    this.replaceLocalData(changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions }))
     if (!this.repository) return
-    this.queueChange(change)
+    changes.forEach((change) => this.queueChange(change))
     await this.uploadAndReport()
   }
 
