@@ -1,10 +1,10 @@
-import { findColumnIndex, normalizeHeader, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
+import { findColumnIndex, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
 
-/** Spalten der PayPal-Datei "Aktivitäten herunterladen" (deutsch und englisch, normalisiert) */
+/** Spalten der PayPal-Dateien "Aktivitäten herunterladen" und "Kontoauszug" (deutsch und englisch, normalisiert) */
 const COLUMN_NAMES = {
   date: ['datum', 'date'],
   name: ['name'],
-  type: ['typ', 'type'],
+  type: ['typ', 'type', 'beschreibung', 'description'],
   currency: ['währung', 'currency'],
   gross: ['brutto', 'gross'],
   balanceImpact: ['auswirkungaufguthaben', 'balanceimpact'],
@@ -25,8 +25,8 @@ const containsAny = (text: string, keywords: string[]) => keywords.some((keyword
 
 /** Erkennt die Kopfzeile der PayPal-Aktivitäten */
 export function isPayPalActivityHeader(headers: string[]): boolean {
-  const normalized = new Set(headers.map(normalizeHeader))
-  return (normalized.has('brutto') && normalized.has('typ')) || (normalized.has('gross') && normalized.has('type'))
+  const hasColumn = (names: readonly string[]) => findColumnIndex(headers, names) >= 0
+  return hasColumn(COLUMN_NAMES.date) && hasColumn(COLUMN_NAMES.gross) && hasColumn(COLUMN_NAMES.transactionId)
 }
 
 /**

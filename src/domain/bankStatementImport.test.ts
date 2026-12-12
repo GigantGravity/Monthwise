@@ -234,4 +234,15 @@ describe('readBankStatement mit PayPal', () => {
     const result = readBankStatement(csv, categories, [])
     expect(result.ok && result.candidates.map((candidate) => candidate.isPayPalPayment)).toEqual([true, false])
   })
+
+  it('liest auch den monatlichen PayPal-Kontoauszug (Spalte "Beschreibung" statt "Typ")', () => {
+    const csv = [
+      '\uFEFF"Datum","Beschreibung","Währung","Brutto","Gebühr","Netto","Guthaben","Transaktionscode","Absender E-Mail-Adresse","Name","Name der Bank","Bankkonto","Versand- und Bearbeitungsgebühr","Umsatzsteuer","Rechnungsnummer","Zugehöriger Transaktionscode"',
+      '"10.12.2026","Handyzahlung","EUR","-49,99","0,00","-49,99","0,00","A1","","Amazon EU S.a.r.l.","","","0,00","0,00","",""',
+      '"10.12.2026","Bankgutschrift auf PayPal-Konto","EUR","49,99","0,00","49,99","49,99","A2","","","","","0,00","0,00","","A1"',
+    ].join('\n')
+    expect(expectCandidates(readBankStatement(csv, categories, []))).toEqual([
+      { date: '2026-12-10', kind: 'expense', amount: 49.99, note: 'Amazon EU S.a.r.l.' },
+    ])
+  })
 })
