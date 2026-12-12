@@ -1,0 +1,122 @@
+# AGENTS.md – Regeln für die Arbeit an Finanzblick
+
+Diese Datei gilt für **alle**, die an diesem Repository arbeiten: Menschen und KI-Agenten.
+Sie ist verbindlich. Wer von einer Regel abweichen will, begründet das im Pull Request.
+
+## Projekt in einem Satz
+
+Finanzblick ist eine Web-App (PWA), die zeigt, wofür und wie viel man jeden Monat ausgibt.
+Sie läuft im Browser und auf dem iPhone-Homescreen, Daten werden über Supabase zwischen Geräten synchronisiert.
+
+## Zusammenarbeit
+
+- **Nichts pushen oder mergen ohne Durchsicht durch den Repository-Owner.** Änderungen erst lokal zeigen, dann nach OK pushen.
+- Arbeit auf Feature-Branches (`feat/…`, `fix/…`), Integration in `main` nur per Pull Request mit grüner CI.
+- UI-Texte, Kommentare und Dokumentation auf **Deutsch**. Bezeichner im Code (Variablen, Funktionen, Typen) auf **Englisch**.
+
+## Prinzipien
+
+| Prinzip                    | Was das hier konkret heißt                                                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **KISS**                   | Die einfachste Lösung, die funktioniert. Keine Abstraktion „für später“. Lieber eine klare Funktion als ein cleveres Konstrukt.                                                                                        |
+| **DRY**                    | Wiederkehrende UI in `src/ui/`, wiederkehrende Logik in `src/domain/`. Gleiche Logik nie zweimal schreiben, aber auch nicht zwanghaft zusammenlegen, was nur zufällig ähnlich aussieht.                                |
+| **YAGNI**                  | Nur bauen, was jetzt gebraucht wird. Keine ungenutzten Optionen, Parameter oder Features. Toten Code löschen.                                                                                                          |
+| **Separation of Concerns** | Reine Logik (`domain`) kennt weder React noch Supabase. Datenzugriff (`data`) kennt kein React-UI. Komponenten rechnen nicht selbst, sondern rufen Domain-Funktionen auf.                                              |
+| **SOLID**                  | Eine Datei/Klasse = eine Aufgabe. Abhängigkeiten über Schnittstellen (z. B. `RemoteRepository`), damit sie in Tests ersetzt werden können. Neue Datenquellen durch neue Implementierung, nicht durch `if`-Ketten.      |
+| **Sprechende Namen**       | `calculateTotals()` statt `calc()`, `transaction` statt `t`, `isExceeded` statt `flag`. Boolesche Werte mit `is/has/can`, Event-Handler mit `handle…`/`on…`. Keine Abkürzungen außer allgemein üblichen (`id`, `url`). |
+
+## Projektstruktur
+
+```
+src/
+  domain/     Reine Geschäftslogik und Typen (Geld, Datum, Statistik, CSV). Keine Seiteneffekte, vollständig unit-getestet.
+  data/       Datenhaltung: FinanceStore (offline-fähiger Cache + Sync), RemoteRepository-Schnittstelle, Supabase-Anbindung, Auth.
+  ui/         Wiederverwendbare, fachlich neutrale UI-Bausteine (Sheet, SegmentedControl, CategoryIcon …).
+  features/   Bildschirme und fachliche Komponenten, je Feature ein Ordner (month, transactions, trend, categories, settings, auth).
+  app/        App-Gerüst: Navigation, Anmeldestatus, Zusammenstecken der Features.
+  testing/    Test-Hilfen (Factories). Nie im Produktionscode importieren.
+e2e/          End-to-End-Tests (Playwright) für kritische Abläufe.
+supabase/     Datenbankschema (schema.sql) und Datenbank-Tests (tests/).
+```
+
+Abhängigkeitsrichtung: `features → ui, data, domain` · `data → domain` · `domain → nichts`.
+`ui` darf `domain`-Typen nutzen, aber keine Features importieren.
+
+## Code-Stil
+
+- TypeScript im `strict`-Modus, kein `any` (ESLint erzwingt das). Typen-Importe mit `import type`.
+- Formatierung ausschließlich durch **Prettier**, Regeln durch **ESLint**. Nie von Hand gegen die Tools formatieren.
+- React: Funktionskomponenten, benannte Exporte, Props als `interface …Props`. Zustand so lokal wie möglich.
+- Komponenten klein halten (Richtwert: unter ~150 Zeilen). Wird es größer, Teilkomponenten herausziehen.
+- Kommentare erklären das **Warum**, nicht das Was.
+- Barrierefreiheit: echte `<button>`/`<label>`, `aria-label` für Icon-Buttons, ausreichender Kontrast, Bedienung per Tastatur.
+- Mobile first: Layout muss auf 375 px Breite ohne horizontales Scrollen funktionieren. Eingabefelder mit mindestens 16 px Schrift (sonst zoomt iOS).
+
+## Tests
+
+- **Unit-Tests (Vitest)** für jede Logik in `domain/` und `data/`. Datei liegt neben dem Code: `foo.ts` → `foo.test.ts`.
+- **End-to-End-Tests (Playwright)** für kritische Abläufe: Eintrag anlegen/bearbeiten/löschen, Validierung, Budget, Persistenz nach Neuladen. Neue kritische Abläufe bekommen einen E2E-Test.
+- **Datenbank-Tests** (`supabase/tests/rls.test.sql`) für jede Änderung an Tabellen oder Zugriffsregeln.
+- Testnamen beschreiben das Verhalten auf Deutsch („merkt sich Änderungen offline und lädt sie später hoch“).
+- Ein Bugfix beginnt mit einem Test, der den Fehler zeigt.
+- Tests niemals abschalten, überspringen oder abschwächen, um die CI grün zu bekommen.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/de/v1.0.0/), klein und in sich abgeschlossen:
+
+```
+<typ>(<bereich>): <was, im Imperativ, kleingeschrieben>
+```
+
+Typen: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `ci`, `build`, `perf`.
+Beispiele: `feat(budget): restbetrag pro kategorie anzeigen` · `fix(form): horizontales scrollen auf dem iphone verhindern`.
+Ein Commit = eine logische Änderung. Jeder Commit soll bauen und die Tests bestehen.
+
+## Sicherheit und Secrets
+
+- **Keine Secrets im Code oder in Commits.** Konfiguration über `.env` (in `.gitignore`), Vorlage in `.env.example`.
+- Im Frontend sind nur öffentliche Werte erlaubt (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Der `service_role`-Key gehört **nie** ins Frontend oder Repository.
+- Der Schutz der Daten liegt in der **Row Level Security** (`supabase/schema.sql`). Jede neue Tabelle braucht RLS-Policies und Tests.
+- Nutzereingaben in der Datenbank zusätzlich mit `check`-Constraints begrenzen.
+
+## Datenschutz (DSGVO)
+
+- **Datensparsamkeit:** nur speichern, was die App braucht (E-Mail + eigene Einträge). Keine Analytics, kein Tracking, keine externen Schriften oder CDNs.
+- **Speicherort:** Supabase-Projekt in einer EU-Region (z. B. Frankfurt).
+- **Betroffenenrechte** müssen in der App erfüllbar bleiben: Export (CSV/JSON) und vollständiges Löschen des Kontos.
+- Beim Abmelden werden die lokal gespeicherten Daten vom Gerät entfernt.
+- Keine personenbezogenen Daten (E-Mail, Beträge, Notizen) in Logs, Fehlermeldungen an Dritte oder Testdaten aus echten Daten.
+
+## Abhängigkeiten
+
+- Abhängigkeiten aktuell halten: Dependabot öffnet wöchentlich PRs, diese zeitnah prüfen und mergen.
+- Vor dem Hinzufügen einer neuen Bibliothek prüfen, ob es ohne geht (YAGNI). Nur gepflegte, verbreitete Pakete.
+- `npm audit` darf keine hohen Schwachstellen in Produktionsabhängigkeiten zeigen.
+- `typescript` ist auf 6.0.x festgelegt, weil `typescript-eslint` TypeScript 7 noch nicht unterstützt. Anheben, sobald es unterstützt wird.
+
+## CI/CD
+
+- **CI** (GitHub Actions, `.github/workflows/ci.yml`) bei jedem Push und Pull Request: Lint, Format, Typen, Unit-Tests, Build, `npm audit`, E2E-Tests, Datenbank-Tests.
+- **CD** über Vercel: Pull Requests bekommen eine Vorschau-URL, `main` wird automatisch veröffentlicht.
+- `main` ist immer auslieferbar. Rote CI wird sofort repariert, nicht ignoriert.
+
+## Definition of Done
+
+Eine Änderung ist fertig, wenn:
+
+1. `npm run check` und `npm run test:e2e` lokal grün sind,
+2. neue Logik getestet ist,
+3. README/AGENTS.md aktualisiert sind, falls sich Verhalten, Einrichtung oder Regeln ändern,
+4. sie auf iPhone-Breite (375 px) und im Dunkelmodus gut aussieht,
+5. der Owner sie gesehen und freigegeben hat.
+
+## Nützliche Befehle
+
+```bash
+npm run dev          # Entwicklungsserver
+npm run check        # Lint + Format + Typen + Unit-Tests
+npm run test:e2e     # End-to-End-Tests (braucht installiertes Google Chrome)
+npm run format       # Code formatieren
+npm run build        # Produktions-Build
+```

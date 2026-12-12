@@ -1,0 +1,90 @@
+# Finanzblick
+
+Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst. Läuft im Browser am Computer und lässt sich auf dem iPhone wie eine App installieren (PWA). Mit Konto werden deine Daten automatisch zwischen allen Geräten synchronisiert.
+
+## Funktionen
+
+- Ausgaben und Einnahmen in Sekunden erfassen (Betrag, Kategorie, Datum, Notiz)
+- Monatsübersicht: Ausgaben, Einnahmen, was übrig bleibt, Vergleich zum Vormonat
+- Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen filtert die Einträge
+- Monatsbudgets pro Kategorie mit Fortschrittsbalken
+- Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
+- Eigene Kategorien mit Emoji und Farbe
+- Hell- und Dunkelmodus (folgt dem System)
+- Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
+- Export als CSV (für Excel)
+
+- Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen, lokale Daten werden beim Abmelden entfernt
+
+## Technik
+
+React + TypeScript + Vite, Tailwind CSS, Recharts, `vite-plugin-pwa`. Login und Datenbank über [Supabase](https://supabase.com) (kostenloser Plan reicht). Jede:r sieht nur die eigenen Daten (Row Level Security), Änderungen kommen per Realtime sofort auf den anderen Geräten an.
+
+Projektstruktur, Code-Regeln und Arbeitsweise: siehe **[AGENTS.md](AGENTS.md)**.
+
+## Sind meine Daten bei Supabase sicher?
+
+- Der Schlüssel im Frontend (`anon key`) ist absichtlich öffentlich. Geschützt werden die Daten durch **Row Level Security** in der Datenbank: Jede Zeile gehört einem Konto, und nur dieses Konto kann sie lesen, ändern oder löschen. Nicht angemeldete Zugriffe sind komplett gesperrt.
+- Einträge können nur auf eigene Kategorien verweisen, Eingaben sind in der Datenbank begrenzt (Länge, Format, Betrag).
+- Diese Regeln werden automatisch getestet (`supabase/tests/rls.test.sql`), auch in der CI.
+- Verbindungen laufen verschlüsselt (HTTPS), Passwörter speichert Supabase nur als Hash.
+- Wähle beim Anlegen des Supabase-Projekts eine **EU-Region** (z. B. Frankfurt).
+
+## Lokal starten
+
+```bash
+npm install
+npm run dev
+```
+
+Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (praktisch zum Ausprobieren, aber ohne Sync).
+
+## Synchronisierung einrichten (Supabase, einmalig ca. 5 Minuten)
+
+1. Auf [supabase.com](https://supabase.com) kostenlos registrieren und ein **neues Projekt** anlegen, Region **Frankfurt (eu-central-1)**.
+2. Im Projekt links **SQL Editor** öffnen, den Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen und auf **Run** klicken.
+3. Unter **Project Settings → API** die **Project URL** und den **anon public key** kopieren.
+4. Im Projektordner die Datei `.env.example` nach `.env` kopieren und die beiden Werte eintragen.
+5. Optional: Unter **Authentication → Sign In / Providers → Email** „Confirm email" ausschalten, dann musst du nach der Registrierung keine Bestätigungs-Mail anklicken.
+6. `npm run dev` neu starten, Konto anlegen, fertig.
+
+## Online stellen (damit das iPhone die App erreicht)
+
+Am einfachsten mit [Vercel](https://vercel.com) (kostenlos, funktioniert mit privaten Repos):
+
+1. Mit GitHub bei Vercel anmelden → **Add New → Project** → Repo `finanzblick` importieren.
+2. Unter **Environment Variables** `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` eintragen.
+3. **Deploy** klicken. Jede Änderung auf `main` wird danach automatisch veröffentlicht.
+4. In Supabase unter **Authentication → URL Configuration** die Vercel-Adresse als **Site URL** eintragen.
+
+## Auf dem iPhone installieren
+
+1. Die Vercel-Adresse in **Safari** öffnen
+2. **Teilen** → **Zum Home-Bildschirm**
+3. Mit demselben Konto anmelden wie am Computer
+
+## Tests und Code-Qualität
+
+```bash
+npm run check      # ESLint, Prettier, TypeScript, Unit-Tests (Vitest)
+npm run test:e2e   # End-to-End-Tests mit Playwright (nutzt dein installiertes Google Chrome)
+```
+
+**Datenbank-Tests** (optional lokal, laufen immer in der CI): mit einem leeren Postgres (z. B. per Docker `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17`):
+
+```bash
+psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/supabase-stub.sql -f supabase/schema.sql -f supabase/tests/rls.test.sql
+```
+
+## CI/CD
+
+- **CI:** GitHub Actions prüft jeden Push und Pull Request (Lint, Format, Typen, Unit-, E2E- und Datenbank-Tests, Build, `npm audit`).
+- **CD:** Vercel veröffentlicht `main` automatisch und erstellt für jeden Pull Request eine Vorschau.
+- **Abhängigkeiten:** Dependabot schlägt wöchentlich Updates vor.
+
+## Icons neu erzeugen
+
+```bash
+pip install pillow
+npm run icons
+```
