@@ -11,8 +11,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Monthwise" />
-    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f1f5f9" />
+    <script>
+      // Darstellung vor dem ersten Zeichnen setzen (Logik wie in src/ui/theme.ts), sonst blitzt kurz das falsche Farbschema auf
+      ;(function () {
+        var preference = localStorage.getItem('monthwise:theme')
+        var isDark = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', isDark)
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#0b0f17' : '#f1f5f9')
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

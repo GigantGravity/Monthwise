@@ -10,7 +10,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Monatsbudgets pro Kategorie mit Fortschrittsbalken
 - Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Emoji und Farbe
-- Hell- und Dunkelmodus (folgt dem System)
+- Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
 - Auch ohne Konto nutzbar (Daten nur auf dem Gerät); beim späteren Anmelden werden die Einträge ins Konto übernommen
 - Export als CSV (für Excel)

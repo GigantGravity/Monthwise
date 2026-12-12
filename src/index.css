@@ -1,12 +1,15 @@
 @import 'tailwindcss';
 
+/* Dunkelmodus über die Klasse "dark" am <html> (gesetzt nach System oder eigener Wahl, siehe src/ui/theme.ts) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
   --color-accent: #6366f1;
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -14,6 +17,10 @@ html,
 body {
   @apply bg-slate-100 text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100;
   overscroll-behavior-y: none;
+}
+
+:root.dark {
+  color-scheme: dark;
 }
 
 body {

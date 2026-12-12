@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test'
+import { openApp } from './helpers'
+
+test('Darstellung lässt sich umschalten und bleibt nach dem Neuladen erhalten', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await openApp(page)
+  const html = page.locator('html')
+  await expect(html).not.toHaveClass(/dark/)
+
+  await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
+  await page.getByRole('radio', { name: 'Dunkel' }).click()
+  await expect(html).toHaveClass(/dark/)
+
+  await page.reload()
+  await expect(html).toHaveClass(/dark/)
+
+  await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
+  await page.getByRole('radio', { name: 'System' }).click()
+  await expect(html).not.toHaveClass(/dark/)
+})
