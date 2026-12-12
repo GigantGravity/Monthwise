@@ -1,0 +1,127 @@
+import { signOut } from '../../data/auth'
+import { financeStore, useFinanceState } from '../../data/store'
+import { buildTransactionsCsv } from '../../domain/csvExport'
+import { getTodayISO } from '../../domain/date'
+import { downloadTextFile } from '../../ui/downloadFile'
+import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
+
+const isInstalledAsApp = () =>
+  window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+
+function exportAsCsv() {
+  const { transactions, categories } = financeStore.getState()
+  downloadTextFile(`finanzblick-${getTodayISO()}.csv`, buildTransactionsCsv(transactions, categories), 'text/csv')
+}
+
+function exportAsJson() {
+  const { transactions, categories } = financeStore.getState()
+  downloadTextFile(`finanzblick-${getTodayISO()}.json`, JSON.stringify({ categories, transactions }, null, 2), 'application/json')
+}
+
+async function signOutAndClearDevice() {
+  const { pendingChangeCount } = financeStore.getState()
+  if (
+    pendingChangeCount > 0 &&
+    !confirm(`${pendingChangeCount} Änderungen sind noch nicht hochgeladen und gehen verloren. Trotzdem abmelden?`)
+  )
+    return
+  financeStore.clearLocalData()
+  await signOut()
+}
+
+async function deleteAccountPermanently() {
+  const confirmation = prompt(
+    'Konto und ALLE Daten endgültig löschen? Das kann nicht rückgängig gemacht werden.\n\nTippe LÖSCHEN zur Bestätigung.',
+  )
+  if (confirmation !== 'LÖSCHEN') return
+  try {
+    await financeStore.deleteAccount()
+    await signOut()
+  } catch (error) {
+    alert(`Löschen fehlgeschlagen: ${error instanceof Error ? error.message : error}`)
+  }
+}
+
+export function SettingsView({ email }: { email: string | null }) {
+  const transactionCount = useFinanceState((state) => state.transactions.length)
+  const syncStatus = useFinanceState((state) => state.syncStatus)
+  const lastError = useFinanceState((state) => state.lastError)
+
+  return (
+    <div className="space-y-4">
+      <h1 className="pt-2 text-2xl font-bold">Mehr</h1>
+
+      <section className="card space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">Konto & Synchronisierung</h2>
+          <SyncStatusBadge alwaysShowLabel />
+        </div>
+        {email ? (
+          <>
+            <p className="text-sm text-slate-500">
+              Angemeldet als <b className="text-slate-700 dark:text-slate-200">{email}</b>. Melde dich auf deinen anderen Geräten mit
+              demselben Konto an, Änderungen erscheinen dort automatisch.
+            </p>
+            {syncStatus === 'error' && lastError && (
+              <p className="rounded-xl bg-rose-50 p-2 text-xs text-rose-600 dark:bg-rose-500/10">{lastError}</p>
+            )}
+            <button onClick={() => void signOutAndClearDevice()} className="btn-ghost w-full">
+              Abmelden
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Die App läuft gerade <b>nur lokal in diesem Browser</b>. Damit deine Daten zwischen Computer und iPhone synchronisieren,
+            verbinde Supabase (siehe README).
+          </p>
+        )}
+      </section>
+
+      {!isInstalledAsApp() && (
+        <section className="card space-y-2">
+          <h2 className="font-semibold">📲 Als App auf dem iPhone</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-500">
+            <li>
+              Diese Seite in <b>Safari</b> öffnen
+            </li>
+            <li>
+              Auf <b>Teilen</b> tippen (Quadrat mit Pfeil)
+            </li>
+            <li>
+              <b>„Zum Home-Bildschirm"</b> wählen
+            </li>
+          </ol>
+        </section>
+      )}
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">Deine Daten</h2>
+        <p className="text-sm text-slate-500">{transactionCount} Einträge gespeichert.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={exportAsCsv} className="btn-ghost">
+            CSV (Excel)
+          </button>
+          <button onClick={exportAsJson} className="btn-ghost">
+            JSON (komplett)
+          </button>
+        </div>
+        {email && (
+          <button onClick={() => void deleteAccountPermanently()} className="btn-danger w-full">
+            Konto und alle Daten löschen
+          </button>
+        )}
+      </section>
+
+      <section className="card space-y-2 text-sm text-slate-500">
+        <h2 className="font-semibold text-slate-900 dark:text-slate-100">Datenschutz</h2>
+        <p>
+          Gespeichert werden nur deine E-Mail-Adresse und die Einträge, die du selbst anlegst. Die Daten liegen verschlüsselt übertragen bei
+          Supabase (Server in der EU) und sind nur für dich sichtbar. Es gibt kein Tracking, keine Werbung und keine Weitergabe an Dritte.
+        </p>
+        <p>Du kannst deine Daten jederzeit exportieren oder dein Konto samt allen Daten löschen.</p>
+      </section>
+
+      <p className="pb-4 text-center text-xs text-slate-400">Finanzblick · v{__APP_VERSION__}</p>
+    </div>
+  )
+}
