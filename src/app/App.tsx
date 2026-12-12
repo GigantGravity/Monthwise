@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { LOCAL_CACHE_ID } from '../data/financeStore'
+import { isLocalModeChosen, setLocalModeChosen } from '../data/localMode'
 import { financeStore, useFinanceState } from '../data/store'
 import { supabaseClient } from '../data/supabaseClient'
 import { SupabaseRepository } from '../data/supabaseRepository'
@@ -21,22 +23,34 @@ export function App() {
   const userId = session?.user.id ?? null
   const isSessionKnown = session !== undefined
   const isLoaded = useFinanceState((state) => state.isLoaded)
+  const [isLocalMode, setIsLocalMode] = useState(isLocalModeChosen)
+
+  function chooseLocalMode(isChosen: boolean) {
+    setLocalModeChosen(isChosen)
+    setIsLocalMode(isChosen)
+  }
 
   // Datenbestand nur bei An-/Abmeldung bzw. Nutzerwechsel neu laden
   useEffect(() => {
     if (!isSessionKnown) return
     const repository = supabaseClient && userId ? new SupabaseRepository(supabaseClient, userId) : null
-    void financeStore.start(repository, userId ?? 'local')
+    void financeStore.start(repository, userId ?? LOCAL_CACHE_ID)
     return () => financeStore.stop()
   }, [isSessionKnown, userId])
 
   if (!isSessionKnown) return <LoadingScreen />
-  if (supabaseClient && !session) return <AuthScreen />
+  if (supabaseClient && !session && !isLocalMode) return <AuthScreen onUseWithoutAccount={() => chooseLocalMode(true)} />
   if (!isLoaded) return <LoadingScreen />
-  return <MainLayout email={session?.user.email ?? null} />
+  return <MainLayout email={session?.user.email ?? null} onSignInRequested={() => chooseLocalMode(false)} />
 }
 
-function MainLayout({ email }: { email: string | null }) {
+interface MainLayoutProps {
+  email: string | null
+  /** Aus dem Modus ohne Konto zur Anmeldung wechseln */
+  onSignInRequested: () => void
+}
+
+function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('month')
   const [displayedMonth, setDisplayedMonth] = useState(getCurrentMonthKey)
   const [editedTransaction, setEditedTransaction] = useState<Partial<Transaction> | null>(null)
@@ -59,7 +73,7 @@ function MainLayout({ email }: { email: string | null }) {
           />
         )}
         {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
-        {activeTab === 'settings' && <SettingsView email={email} />}
+        {activeTab === 'settings' && <SettingsView email={email} onSignInRequested={onSignInRequested} />}
       </main>
       <BottomNavigation {...navigation} />
       {editedTransaction && (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { signOut } from '../../data/auth'
 import { financeStore, useFinanceState } from '../../data/store'
+import { isCloudSyncEnabled } from '../../data/supabaseClient'
 import { buildTransactionsCsv } from '../../domain/csvExport'
 import { getTodayISO } from '../../domain/date'
 import { downloadTextFile } from '../../ui/downloadFile'
@@ -44,7 +45,13 @@ async function deleteAccountPermanently() {
   }
 }
 
-export function SettingsView({ email }: { email: string | null }) {
+interface SettingsViewProps {
+  email: string | null
+  /** Aus dem Modus ohne Konto zur Anmeldung wechseln */
+  onSignInRequested: () => void
+}
+
+export function SettingsView({ email, onSignInRequested }: SettingsViewProps) {
   const transactionCount = useFinanceState((state) => state.transactions.length)
   const syncStatus = useFinanceState((state) => state.syncStatus)
   const lastError = useFinanceState((state) => state.lastError)
@@ -73,6 +80,16 @@ export function SettingsView({ email }: { email: string | null }) {
               )}
               <button onClick={() => void signOutAndClearDevice()} className="btn-ghost w-full">
                 Abmelden
+              </button>
+            </>
+          ) : isCloudSyncEnabled ? (
+            <>
+              <p className="text-sm text-slate-500">
+                Du nutzt die App <b>ohne Konto</b>, deine Daten sind nur auf diesem Gerät. Mit einem Konto synchronisieren sie zwischen
+                Computer und iPhone. Deine bisherigen Einträge werden dabei übernommen.
+              </p>
+              <button onClick={onSignInRequested} className="btn-ghost w-full">
+                Anmelden oder Konto erstellen
               </button>
             </>
           ) : (

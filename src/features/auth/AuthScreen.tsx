@@ -11,7 +11,7 @@ const MODE_OPTIONS = [
 ]
 const MIN_PASSWORD_LENGTH = 8
 
-export function AuthScreen() {
+export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () => void }) {
   const [mode, setMode] = useState<AuthMode>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -79,6 +79,13 @@ export function AuthScreen() {
           {isSubmitting ? '…' : mode === 'signIn' ? 'Anmelden' : 'Konto erstellen'}
         </button>
       </form>
+
+      <div className="mt-6 text-center">
+        <button onClick={onUseWithoutAccount} className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
+          Ohne Konto nutzen
+        </button>
+        <p className="mt-1 text-xs text-slate-400">Daten bleiben nur auf diesem Gerät. Du kannst dich später jederzeit anmelden.</p>
+      </div>
 
       {feedback && (
         <p

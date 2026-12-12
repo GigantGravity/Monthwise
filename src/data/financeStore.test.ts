@@ -158,6 +158,26 @@ describe('FinanceStore', () => {
     expect(store.getState()).toMatchObject({ pendingChangeCount: 0, syncStatus: 'synced' })
   })
 
+  it('übernimmt beim Anmelden die Einträge, die ohne Konto angelegt wurden', async () => {
+    await store.start(null)
+    const localHousing = store.getState().categories.find((category) => category.name === 'Wohnen')!
+    await store.saveTransaction({ ...transactionInput, categoryId: localHousing.id, note: 'Miete' })
+    const accountHousing = buildCategory({ name: 'Wohnen', sortOrder: -1 })
+    repository.data = { categories: [accountHousing], transactions: [] }
+
+    await store.start(repository, 'user-1')
+
+    expect(repository.data.transactions).toEqual([expect.objectContaining({ note: 'Miete', categoryId: accountHousing.id })])
+    expect(repository.data.categories.filter((category) => category.name === 'Wohnen')).toHaveLength(1)
+    expect(storage.getItem('monthwise:data:local')).toBeNull()
+  })
+
+  it('übernimmt ohne lokale Einträge nichts ins Konto', async () => {
+    await store.start(null)
+    await store.start(repository, 'user-1')
+    expect(repository.data.categories).toHaveLength(1)
+  })
+
   it('löscht mehrere Einträge in einem Schritt', async () => {
     await store.start(repository, 'user-1')
     await store.saveTransactions([transactionInput, transactionInput, transactionInput])

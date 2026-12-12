@@ -19,6 +19,9 @@ export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt'> & { id?: st
 export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder'> & { id?: string; sortOrder?: number }
 
 const EMPTY_DATA: FinanceData = { categories: [], transactions: [] }
+/** Datenbestand ohne Konto (nur auf diesem Gerät) */
+export const LOCAL_CACHE_ID = 'local'
+const createDataKey = (cacheId: string) => `monthwise:data:${cacheId}`
 const RETRY_DELAY_MS = 15_000
 const UPLOAD_BATCH_SIZE = 200
 
@@ -34,7 +37,7 @@ export class FinanceStore {
   private readonly listeners = new Set<() => void>()
   private readonly storage: JsonStorage
   private repository: RemoteRepository | null = null
-  private cacheId = 'local'
+  private cacheId = LOCAL_CACHE_ID
   private pendingChanges: EntityChange[] = []
   private isUploading = false
   private retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -56,7 +59,7 @@ export class FinanceStore {
   // ---- Lebenszyklus ----
 
   /** Startet mit dem Datenbestand von `cacheId` (z. B. Nutzer-ID). Ohne Repository bleibt alles lokal. */
-  async start(repository: RemoteRepository | null, cacheId = 'local') {
+  async start(repository: RemoteRepository | null, cacheId = LOCAL_CACHE_ID) {
     this.stop()
     this.repository = repository
     this.cacheId = cacheId
@@ -77,6 +80,7 @@ export class FinanceStore {
       return
     }
 
+    this.adoptDataWithoutAccount()
     this.unsubscribeRemote = repository.subscribe(this.receiveRemoteChange, this.synchronize)
     await this.synchronize()
   }
@@ -161,7 +165,7 @@ export class FinanceStore {
   // ---- intern ----
 
   private get dataKey() {
-    return `monthwise:data:${this.cacheId}`
+    return createDataKey(this.cacheId)
   }
 
   private get pendingChangesKey() {
@@ -228,6 +232,32 @@ export class FinanceStore {
   private persistPendingChanges() {
     this.storage.write(this.pendingChangesKey, this.pendingChanges)
     this.setState({ pendingChangeCount: this.pendingChanges.length })
+  }
+
+  /**
+   * Wer die App erst ohne Konto genutzt hat und sich dann anmeldet, behält seine Einträge:
+   * Sie werden ins Konto übernommen und danach vom lokalen Speicher entfernt.
+   * Gleichnamige Kategorien führt der anschließende Sync zusammen.
+   */
+  private adoptDataWithoutAccount() {
+    const localDataKey = createDataKey(LOCAL_CACHE_ID)
+    const localData = this.storage.read<FinanceData | null>(localDataKey, null)
+    if (!localData) return
+    this.storage.remove(localDataKey)
+    if (localData.transactions.length === 0) return
+    const now = new Date().toISOString()
+    this.queueLocalChanges([
+      ...localData.categories.map((category): EntityChange => ({
+        type: 'upsert',
+        entity: 'categories',
+        record: { ...category, updatedAt: now },
+      })),
+      ...localData.transactions.map((transaction): EntityChange => ({
+        type: 'upsert',
+        entity: 'transactions',
+        record: { ...transaction, updatedAt: now },
+      })),
+    ])
   }
 
   /** Stabile IDs pro Konto: Melden sich zwei Geräte gleichzeitig zum ersten Mal an, entstehen keine Duplikate */

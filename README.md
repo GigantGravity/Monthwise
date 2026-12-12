@@ -12,6 +12,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Eigene Kategorien mit Emoji und Farbe
 - Hell- und Dunkelmodus (folgt dem System)
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
+- Auch ohne Konto nutzbar (Daten nur auf dem Gerät); beim späteren Anmelden werden die Einträge ins Konto übernommen
 - Export als CSV (für Excel)
 - Kontoauszug-Import als CSV (Volksbank, Sparkasse, ING, DKB, N26 u. a.) und PayPal-Aktivitäten, mit Kategorie-Vorschlägen und Dublettenerkennung; PayPal-Abbuchungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
