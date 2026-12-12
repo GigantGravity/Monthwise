@@ -84,7 +84,8 @@ psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/supabase-stub
 
 ## Icons neu erzeugen
 
+Das Icon wird nur in `public/favicon.svg` gepflegt. Alle PNG-Varianten (iPhone, Android) daraus erzeugen:
+
 ```bash
-pip install pillow
 npm run icons
 ```
