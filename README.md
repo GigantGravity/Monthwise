@@ -1,4 +1,4 @@
-# Finanzblick
+# Monthwise
 
 Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst. Läuft im Browser am Computer und lässt sich auf dem iPhone wie eine App installieren (PWA). Mit Konto werden deine Daten automatisch zwischen allen Geräten synchronisiert.
 
@@ -52,7 +52,7 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 
 Am einfachsten mit [Vercel](https://vercel.com) (kostenlos, funktioniert mit privaten Repos):
 
-1. Mit GitHub bei Vercel anmelden → **Add New → Project** → Repo `finanzblick` importieren.
+1. Mit GitHub bei Vercel anmelden → **Add New → Project** → Repo `monthwise` importieren.
 2. Unter **Environment Variables** `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` eintragen.
 3. **Deploy** klicken. Jede Änderung auf `main` wird danach automatisch veröffentlicht.
 4. In Supabase unter **Authentication → URL Configuration** die Vercel-Adresse als **Site URL** eintragen.

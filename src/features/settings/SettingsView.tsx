@@ -10,12 +10,12 @@ const isInstalledAsApp = () =>
 
 function exportAsCsv() {
   const { transactions, categories } = financeStore.getState()
-  downloadTextFile(`finanzblick-${getTodayISO()}.csv`, buildTransactionsCsv(transactions, categories), 'text/csv')
+  downloadTextFile(`monthwise-${getTodayISO()}.csv`, buildTransactionsCsv(transactions, categories), 'text/csv')
 }
 
 function exportAsJson() {
   const { transactions, categories } = financeStore.getState()
-  downloadTextFile(`finanzblick-${getTodayISO()}.json`, JSON.stringify({ categories, transactions }, null, 2), 'application/json')
+  downloadTextFile(`monthwise-${getTodayISO()}.json`, JSON.stringify({ categories, transactions }, null, 2), 'application/json')
 }
 
 async function signOutAndClearDevice() {
@@ -126,7 +126,7 @@ export function SettingsView({ email }: { email: string | null }) {
         </section>
       </div>
 
-      <p className="pb-4 text-center text-xs text-slate-400">Finanzblick · v{__APP_VERSION__}</p>
+      <p className="pb-4 text-center text-xs text-slate-400">Monthwise · v{__APP_VERSION__}</p>
     </div>
   )
 }

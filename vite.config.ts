@@ -16,8 +16,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Finanzblick',
-        short_name: 'Finanzblick',
+        name: 'Monthwise',
+        short_name: 'Monthwise',
         description: 'Deine Ausgaben jeden Monat im Blick.',
         lang: 'de',
         start_url: '/',

@@ -1,11 +1,11 @@
-# AGENTS.md – Regeln für die Arbeit an Finanzblick
+# AGENTS.md – Regeln für die Arbeit an Monthwise
 
 Diese Datei gilt für **alle**, die an diesem Repository arbeiten: Menschen und KI-Agenten.
 Sie ist verbindlich. Wer von einer Regel abweichen will, begründet das im Pull Request.
 
 ## Projekt in einem Satz
 
-Finanzblick ist eine Web-App (PWA), die zeigt, wofür und wie viel man jeden Monat ausgibt.
+Monthwise ist eine Web-App (PWA), die zeigt, wofür und wie viel man jeden Monat ausgibt.
 Sie läuft im Browser und auf dem iPhone-Homescreen, Daten werden über Supabase zwischen Geräten synchronisiert.
 
 ## Zusammenarbeit

@@ -1,4 +1,4 @@
--- Finanzblick: Datenbank-Schema für Supabase
+-- Monthwise: Datenbank-Schema für Supabase
 -- Im Supabase-Dashboard unter "SQL Editor" einfügen und ausführen. Mehrfaches Ausführen ist unschädlich.
 --
 -- Sicherheitskonzept:

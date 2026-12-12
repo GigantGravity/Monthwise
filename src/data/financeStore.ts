@@ -143,11 +143,11 @@ export class FinanceStore {
   // ---- intern ----
 
   private get dataKey() {
-    return `finanzblick:data:${this.cacheId}`
+    return `monthwise:data:${this.cacheId}`
   }
 
   private get pendingChangesKey() {
-    return `finanzblick:pending:${this.cacheId}`
+    return `monthwise:pending:${this.cacheId}`
   }
 
   private setState(patch: Partial<FinanceState>) {

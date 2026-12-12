@@ -124,7 +124,7 @@ describe('FinanceStore', () => {
     await store.saveTransaction(transactionInput)
     store.clearLocalData()
 
-    expect(storage.getItem('finanzblick:data:user-1')).toBeNull()
+    expect(storage.getItem('monthwise:data:user-1')).toBeNull()
     expect(store.getState().transactions).toEqual([])
   })
 
@@ -133,6 +133,6 @@ describe('FinanceStore', () => {
     await store.deleteAccount()
 
     expect(repository.data.categories).toEqual([])
-    expect(storage.getItem('finanzblick:data:user-1')).toBeNull()
+    expect(storage.getItem('monthwise:data:user-1')).toBeNull()
   })
 })

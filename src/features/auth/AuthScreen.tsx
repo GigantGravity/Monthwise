@@ -38,7 +38,7 @@ export function AuthScreen() {
     <div className="safe-top mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 pb-10">
       <div className="mb-10 text-center">
         <img src="/favicon.svg" alt="" className="mx-auto mb-4 h-16 w-16" />
-        <h1 className="text-3xl font-bold tracking-tight">Finanzblick</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Monthwise</h1>
         <p className="mt-2 text-slate-500">Deine Ausgaben jeden Monat im Blick.</p>
       </div>
 
