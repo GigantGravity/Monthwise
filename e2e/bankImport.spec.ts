@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test'
+import { entryList, monthExpenseTotal, openApp } from './helpers'
+
+/** Kontoauszug im Format der Volksbanken mit Umsätzen im aktuellen Monat */
+function createVolksbankCsv() {
+  const today = new Date()
+  const day = (dayOfMonth: number) =>
+    `${String(dayOfMonth).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`
+  return [
+    'Bezeichnung Auftragskonto;IBAN Auftragskonto;BIC Auftragskonto;Bankname Auftragskonto;Buchungstag;Valutadatum;Name Zahlungsbeteiligter;IBAN Zahlungsbeteiligter;BIC (SWIFT-Code) Zahlungsbeteiligter;Buchungstext;Verwendungszweck;Betrag;Waehrung;Saldo nach Buchung',
+    `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};Beispiel GmbH;DE01;;Lohn/Gehalt;Gehalt;2.000,00;EUR;2.000,00`,
+    `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};Hausverwaltung Muster;DE02;;Dauerauftrag;Miete;-700,00;EUR;1.300,00`,
+    `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};REWE Markt GmbH;DE03;;Kartenzahlung;Einkauf;-45,50;EUR;1.254,50`,
+  ].join('\n')
+}
+
+async function importCsv(page: Page) {
+  await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
+  await page.getByRole('button', { name: 'Kontoauszug importieren (CSV)' }).click()
+  await page
+    .getByLabel('CSV-Datei')
+    .setInputFiles({ name: 'umsaetze.csv', mimeType: 'text/csv', buffer: Buffer.from(createVolksbankCsv()) })
+}
+
+test('Kontoauszug importieren: Umsätze werden kategorisiert übernommen und nicht doppelt importiert', async ({ page }) => {
+  await openApp(page)
+  await importCsv(page)
+
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  await expect(dialog.getByTestId('import-summary')).toContainText('3 Umsätze gefunden')
+  await expect(dialog.getByLabel('Kategorie für REWE Markt GmbH')).toHaveValue(/.+/)
+  await expect(dialog.getByLabel('Kategorie für REWE Markt GmbH').locator('option:checked')).toHaveText(/Lebensmittel/)
+  await dialog.getByRole('button', { name: '3 Umsätze importieren' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('3 Umsätze wurden importiert.')
+  await dialog.getByRole('button', { name: 'Fertig' }).click()
+
+  await page.getByRole('button', { name: /^(Monat|Monatsübersicht)$/ }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('745,50 €')
+  await expect(entryList(page).getByText('Hausverwaltung Muster')).toBeVisible()
+
+  await importCsv(page)
+  await expect(dialog.getByTestId('import-summary')).toContainText('3 bereits vorhanden')
+  await expect(dialog.getByRole('button', { name: '0 Umsätze importieren' })).toBeDisabled()
+})
+
+test('Datei ohne Kontoumsätze wird abgelehnt', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
+  await page.getByRole('button', { name: 'Kontoauszug importieren (CSV)' }).click()
+  await page
+    .getByLabel('CSV-Datei')
+    .setInputFiles({ name: 'kontakte.csv', mimeType: 'text/csv', buffer: Buffer.from('Name;Telefon\nMax;123') })
+  await expect(page.getByRole('alert')).toContainText('keine Spalten für Datum und Betrag')
+})

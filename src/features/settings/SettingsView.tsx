@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { signOut } from '../../data/auth'
 import { financeStore, useFinanceState } from '../../data/store'
 import { buildTransactionsCsv } from '../../domain/csvExport'
 import { getTodayISO } from '../../domain/date'
 import { downloadTextFile } from '../../ui/downloadFile'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
+import { BankImportDialog } from '../import/BankImportDialog'
 
 const isInstalledAsApp = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -46,6 +48,7 @@ export function SettingsView({ email }: { email: string | null }) {
   const transactionCount = useFinanceState((state) => state.transactions.length)
   const syncStatus = useFinanceState((state) => state.syncStatus)
   const lastError = useFinanceState((state) => state.lastError)
+  const [isImportOpen, setIsImportOpen] = useState(false)
 
   return (
     <div className="space-y-4">
@@ -100,6 +103,9 @@ export function SettingsView({ email }: { email: string | null }) {
         <section className="card space-y-3">
           <h2 className="font-semibold">Deine Daten</h2>
           <p className="text-sm text-slate-500">{transactionCount} Einträge gespeichert.</p>
+          <button onClick={() => setIsImportOpen(true)} className="btn-primary w-full">
+            Kontoauszug importieren (CSV)
+          </button>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={exportAsCsv} className="btn-ghost">
               CSV (Excel)
@@ -126,6 +132,7 @@ export function SettingsView({ email }: { email: string | null }) {
         </section>
       </div>
 
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} />}
       <p className="pb-4 text-center text-xs text-slate-400">Monthwise · v{__APP_VERSION__}</p>
     </div>
   )

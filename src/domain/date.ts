@@ -47,3 +47,7 @@ export function getDefaultEntryDate(displayedMonth: MonthKey, today: Date = new 
   const todayISO = toISODate(today)
   return todayISO.startsWith(displayedMonth) ? todayISO : `${displayedMonth}-01`
 }
+
+/** Kurzes Datum, z. B. "Di., 1. Dez." */
+export const formatShortDate = (isoDate: string) =>
+  parseISODate(isoDate).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
