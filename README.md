@@ -13,7 +13,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Hell- und Dunkelmodus (folgt dem System)
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
 - Export als CSV (für Excel)
-- Kontoauszug-Import als CSV (Volksbank, Sparkasse, ING, DKB, N26 u. a.) mit Kategorie-Vorschlägen und Dublettenerkennung; die Datei wird nur im Browser gelesen
+- Kontoauszug-Import als CSV (Volksbank, Sparkasse, ING, DKB, N26 u. a.) und PayPal-Aktivitäten, mit Kategorie-Vorschlägen und Dublettenerkennung; PayPal-Abbuchungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
 - Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen, lokale Daten werden beim Abmelden entfernt
 

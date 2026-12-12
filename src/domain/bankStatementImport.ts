@@ -1,5 +1,7 @@
 import { createCategorySuggester, normalizeForMatching } from './categorySuggestion'
 import { parseCsv } from './csvParser'
+import { isPayPalActivityHeader, readPayPalEntries } from './payPalActivity'
+import { findColumnIndex, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
 import type { Category, EntryKind, Transaction } from './types'
 
 export interface ImportCandidate {
@@ -10,7 +12,11 @@ export interface ImportCandidate {
   suggestedCategoryId: string | null
   /** Gleicher Umsatz ist schon gespeichert (z. B. bei erneutem Import desselben Zeitraums) */
   isDuplicate: boolean
+  /** Abbuchung durch PayPal im Bankauszug: die Einzelheiten kommen aus dem PayPal-Import */
+  isPayPalPayment: boolean
 }
+
+export { parseBankDate, parseSignedAmount }
 
 export type BankStatementResult = { ok: true; candidates: ImportCandidate[] } | { ok: false; message: string }
 
@@ -35,88 +41,76 @@ const COLUMN_NAMES = {
 }
 type ColumnRole = keyof typeof COLUMN_NAMES
 
-const normalizeHeader = (header: string) => header.toLowerCase().replace(/[^a-zäöüß]/g, '')
-
-function findColumn(headers: string[], role: ColumnRole): number {
-  const normalized = headers.map(normalizeHeader)
-  for (const name of COLUMN_NAMES[role]) {
-    const index = normalized.indexOf(name)
-    if (index >= 0) return index
-  }
-  return -1
-}
-
-/** "12.12.2026", "12.12.26" oder "2026-12-12" → "2026-12-12" */
-export function parseBankDate(value: string): string | null {
-  const german = value.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/)
-  if (german) {
-    const [, day, month, year] = german
-    const fullYear = year.length === 2 ? `20${year}` : year
-    return `${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-  }
-  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : null
-}
-
-/** "-1.234,56", "1234.56", "-12,50 €" → Zahl mit Vorzeichen */
-export function parseSignedAmount(value: string): number | null {
-  let normalized = value.replace(/\s|€|EUR/gi, '').replace(/^\+/, '')
-  if (!normalized) return null
-  const lastComma = normalized.lastIndexOf(',')
-  const lastDot = normalized.lastIndexOf('.')
-  if (lastComma > lastDot) normalized = normalized.replace(/\./g, '').replace(',', '.')
-  else normalized = normalized.replace(/,/g, '')
-  const amount = Number(normalized)
-  return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : null
-}
+const findColumn = (headers: string[], role: ColumnRole) => findColumnIndex(headers, COLUMN_NAMES[role])
 
 const createDuplicateKey = (date: string, kind: EntryKind, amount: number, note: string) =>
   `${date}|${kind}|${amount.toFixed(2)}|${normalizeForMatching(note)}`
 
-/** Liest einen Kontoauszug (CSV aus dem Online-Banking) und bereitet die Umsätze für den Import vor */
+/** Liest einen Kontoauszug (CSV aus dem Online-Banking) oder die PayPal-Aktivitäten und bereitet die Umsätze für den Import vor */
 export function readBankStatement(csvText: string, categories: Category[], existingTransactions: Transaction[]): BankStatementResult {
   const rows = parseCsv(csvText)
-  const headerIndex = rows.findIndex((row) => findColumn(row, 'date') >= 0 && findColumn(row, 'amount') >= 0)
+  const headerIndex = rows.findIndex(
+    (row) => isPayPalActivityHeader(row) || (findColumn(row, 'date') >= 0 && findColumn(row, 'amount') >= 0),
+  )
   if (headerIndex < 0) {
     return { ok: false, message: 'In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es ein Kontoauszug im CSV-Format?' }
   }
 
   const headers = rows[headerIndex]
+  const dataRows = rows.slice(headerIndex + 1)
+  const isPayPalFile = isPayPalActivityHeader(headers)
+  const entries = isPayPalFile ? readPayPalEntries(headers, dataRows) : readBankEntries(headers, dataRows)
+  const candidates = createCandidates(entries, categories, existingTransactions, !isPayPalFile)
+
+  if (candidates.length === 0) return { ok: false, message: 'Die Datei enthält keine Umsätze.' }
+  return { ok: true, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)) }
+}
+
+function readBankEntries(headers: string[], dataRows: string[][]): StatementEntry[] {
   const columns = Object.fromEntries(
     (Object.keys(COLUMN_NAMES) as ColumnRole[]).map((role) => [role, findColumn(headers, role)]),
   ) as Record<ColumnRole, number>
   const cellOf = (row: string[], role: ColumnRole) => (columns[role] >= 0 ? (row[columns[role]] ?? '') : '')
 
+  const entries: StatementEntry[] = []
+  for (const row of dataRows) {
+    const date = parseBankDate(cellOf(row, 'date'))
+    const signedAmount = parseSignedAmount(cellOf(row, 'amount'))
+    if (!date || !signedAmount) continue
+    // DKB trennt Empfänger (bei Ausgaben) und Zahlungspflichtige (bei Einnahmen)
+    const directionalParty = signedAmount < 0 ? cellOf(row, 'payee') : cellOf(row, 'payer')
+    const purpose = cellOf(row, 'purpose')
+    entries.push({ date, signedAmount, note: directionalParty || cellOf(row, 'counterparty') || purpose, details: purpose })
+  }
+  return entries
+}
+
+function createCandidates(
+  entries: StatementEntry[],
+  categories: Category[],
+  existingTransactions: Transaction[],
+  shouldMarkPayPalPayments: boolean,
+): ImportCandidate[] {
   const suggestCategoryId = createCategorySuggester(categories, existingTransactions)
   const existingKeys = new Set(
     existingTransactions.map((transaction) => createDuplicateKey(transaction.date, transaction.kind, transaction.amount, transaction.note)),
   )
 
-  const candidates: ImportCandidate[] = []
-  for (const row of rows.slice(headerIndex + 1)) {
-    const date = parseBankDate(cellOf(row, 'date'))
-    const signedAmount = parseSignedAmount(cellOf(row, 'amount'))
-    if (!date || signedAmount === null || signedAmount === 0) continue
-
+  return entries.map(({ date, signedAmount, note: fullNote, details }) => {
     const kind: EntryKind = signedAmount < 0 ? 'expense' : 'income'
     const amount = Math.abs(signedAmount)
-    // DKB trennt Empfänger (bei Ausgaben) und Zahlungspflichtige (bei Einnahmen)
-    const directionalParty = kind === 'expense' ? cellOf(row, 'payee') : cellOf(row, 'payer')
-    const purpose = cellOf(row, 'purpose')
-    const note = (directionalParty || cellOf(row, 'counterparty') || purpose).slice(0, MAX_NOTE_LENGTH)
+    const note = fullNote.slice(0, MAX_NOTE_LENGTH)
     const duplicateKey = createDuplicateKey(date, kind, amount, note)
-
-    candidates.push({
+    const isDuplicate = existingKeys.has(duplicateKey)
+    existingKeys.add(duplicateKey) // identische Zeilen innerhalb derselben Datei nur einmal
+    return {
       date,
       kind,
       amount,
       note,
-      suggestedCategoryId: suggestCategoryId(kind, note, purpose),
-      isDuplicate: existingKeys.has(duplicateKey),
-    })
-    existingKeys.add(duplicateKey) // identische Zeilen innerhalb derselben Datei nur einmal
-  }
-
-  if (candidates.length === 0) return { ok: false, message: 'Die Datei enthält keine Umsätze.' }
-  return { ok: true, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)) }
+      suggestedCategoryId: suggestCategoryId(kind, note, details),
+      isDuplicate,
+      isPayPalPayment: shouldMarkPayPalPayments && kind === 'expense' && normalizeForMatching(note).includes('paypal'),
+    }
+  })
 }

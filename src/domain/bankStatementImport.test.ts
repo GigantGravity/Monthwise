@@ -105,3 +105,133 @@ describe('readBankStatement', () => {
     expect(result).toEqual({ ok: false, message: expect.stringContaining('keine Spalten für Datum und Betrag') })
   })
 })
+
+describe('readBankStatement mit PayPal', () => {
+  const payPalHeader =
+    '"Datum","Uhrzeit","Zeitzone","Name","Typ","Status","Währung","Brutto","Gebühr","Netto","Absender E-Mail-Adresse","Empfänger E-Mail-Adresse","Transaktionscode","Lieferadresse","Adressstatus","Artikelbezeichnung","Artikelnummer","Betrag für Versandkosten","Versicherungsbetrag","Umsatzsteuer","Option 1 Name","Option 1 Wert","Option 2 Name","Option 2 Wert","Zugehöriger Transaktionscode","Rechnungsnummer","Zollnummer","Anzahl","Empfangsnummer","Guthaben","Adresszeile 1","Adresszusatz","Ort","Bundesland","PLZ","Land","Telefonnummer","Betreff","Hinweis","Ländervorwahl","Auswirkung auf Guthaben"'
+  const payPalRow = (cells: {
+    date: string
+    name: string
+    type: string
+    currency?: string
+    gross: string
+    id: string
+    related?: string
+    item?: string
+    impact: string
+  }) =>
+    [
+      cells.date,
+      '10:00:00',
+      'CET',
+      cells.name,
+      cells.type,
+      'Abgeschlossen',
+      cells.currency ?? 'EUR',
+      cells.gross,
+      '0,00',
+      cells.gross,
+      '',
+      '',
+      cells.id,
+      '',
+      '',
+      cells.item ?? '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      cells.related ?? '',
+      '',
+      '',
+      '',
+      '',
+      '0,00',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      cells.impact,
+    ]
+      .map((cell) => `"${cell}"`)
+      .join(',')
+
+  it('übernimmt Käufe und überspringt Bankgutschriften und Vormerkungen', () => {
+    const csv = [
+      payPalHeader,
+      payPalRow({
+        date: '10.12.2026',
+        name: 'Amazon EU S.a.r.l.',
+        type: 'Handyzahlung',
+        gross: '-49,99',
+        id: 'A1',
+        item: 'Kopfhörer',
+        impact: 'Soll',
+      }),
+      payPalRow({
+        date: '10.12.2026',
+        name: '',
+        type: 'Bankgutschrift auf PayPal-Konto',
+        gross: '49,99',
+        id: 'A2',
+        related: 'A1',
+        impact: 'Haben',
+      }),
+      payPalRow({ date: '09.12.2026', name: 'Lieferando.de', type: 'Allgemeine Autorisierung', gross: '-20,00', id: 'A3', impact: 'Memo' }),
+      payPalRow({ date: '08.12.2026', name: 'Max Muster', type: 'Rückzahlung', gross: '15,00', id: 'A4', impact: 'Haben' }),
+    ].join('\n')
+    expect(expectCandidates(readBankStatement(csv, categories, []))).toEqual([
+      { date: '2026-12-10', kind: 'expense', amount: 49.99, note: 'Amazon EU S.a.r.l.' },
+      { date: '2026-12-08', kind: 'income', amount: 15, note: 'Max Muster' },
+    ])
+  })
+
+  it('nimmt bei Fremdwährung den Euro-Betrag der Umrechnung mit dem Namen des Händlers', () => {
+    const csv = [
+      payPalHeader,
+      payPalRow({ date: '05.12.2026', name: 'Steam', type: 'Express-Zahlung', currency: 'USD', gross: '-10,00', id: 'B1', impact: 'Soll' }),
+      payPalRow({
+        date: '05.12.2026',
+        name: '',
+        type: 'Allgemeine Währungsumrechnung',
+        gross: '-9,30',
+        id: 'B2',
+        related: 'B1',
+        impact: 'Soll',
+      }),
+      payPalRow({
+        date: '05.12.2026',
+        name: '',
+        type: 'Allgemeine Währungsumrechnung',
+        currency: 'USD',
+        gross: '10,00',
+        id: 'B3',
+        related: 'B1',
+        impact: 'Haben',
+      }),
+    ].join('\n')
+    expect(expectCandidates(readBankStatement(csv, categories, []))).toEqual([
+      { date: '2026-12-05', kind: 'expense', amount: 9.3, note: 'Steam' },
+    ])
+  })
+
+  it('markiert PayPal-Abbuchungen im Bankauszug, damit sie nicht doppelt zählen', () => {
+    const csv = [
+      'Buchungstag;Name Zahlungsbeteiligter;Verwendungszweck;Betrag',
+      '10.12.2026;PayPal Europe S.a.r.l. et Cie S.C.A;1234567890 PP.1234.PP . Amazon EU, Ihr Einkauf bei Amazon;-49,99',
+      '09.12.2026;REWE Markt GmbH;Kartenzahlung;-12,00',
+    ].join('\n')
+    const result = readBankStatement(csv, categories, [])
+    expect(result.ok && result.candidates.map((candidate) => candidate.isPayPalPayment)).toEqual([true, false])
+  })
+})

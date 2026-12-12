@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { entryList, monthExpenseTotal, openApp } from './helpers'
 
 /** Kontoauszug im Format der Volksbanken mit Umsätzen im aktuellen Monat */
-function createVolksbankCsv() {
+function createVolksbankCsv(extraRows: string[] = []) {
   const today = new Date()
   const day = (dayOfMonth: number) =>
     `${String(dayOfMonth).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`
@@ -11,15 +11,14 @@ function createVolksbankCsv() {
     `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};Beispiel GmbH;DE01;;Lohn/Gehalt;Gehalt;2.000,00;EUR;2.000,00`,
     `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};Hausverwaltung Muster;DE02;;Dauerauftrag;Miete;-700,00;EUR;1.300,00`,
     `Girokonto;DE00;GENO;Volksbank;${day(1)};${day(1)};REWE Markt GmbH;DE03;;Kartenzahlung;Einkauf;-45,50;EUR;1.254,50`,
+    ...extraRows.map((row) => row.replaceAll('{day}', day(1))),
   ].join('\n')
 }
 
-async function importCsv(page: Page) {
+async function importCsv(page: Page, csv = createVolksbankCsv()) {
   await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
   await page.getByRole('button', { name: 'Kontoauszug importieren (CSV)' }).click()
-  await page
-    .getByLabel('CSV-Datei')
-    .setInputFiles({ name: 'umsaetze.csv', mimeType: 'text/csv', buffer: Buffer.from(createVolksbankCsv()) })
+  await page.getByLabel('CSV-Datei').setInputFiles({ name: 'umsaetze.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
 }
 
 test('Kontoauszug importieren: Umsätze werden kategorisiert übernommen und nicht doppelt importiert', async ({ page }) => {
@@ -41,6 +40,18 @@ test('Kontoauszug importieren: Umsätze werden kategorisiert übernommen und nic
   await importCsv(page)
   await expect(dialog.getByTestId('import-summary')).toContainText('3 bereits vorhanden')
   await expect(dialog.getByRole('button', { name: '0 Umsätze importieren' })).toBeDisabled()
+})
+
+test('PayPal-Abbuchungen im Kontoauszug sind abgewählt, damit sie nicht doppelt zählen', async ({ page }) => {
+  await openApp(page)
+  const payPalRow =
+    'Girokonto;DE00;GENO;Volksbank;{day};{day};PayPal Europe S.a.r.l. et Cie S.C.A;DE04;;Lastschrift;Ihr Einkauf bei Amazon;-49,99;EUR;0'
+  await importCsv(page, createVolksbankCsv([payPalRow]))
+
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  await expect(dialog.getByTestId('paypal-hint')).toContainText('Eine Zahlung über PayPal ist abgewählt')
+  await expect(dialog.getByLabel('PayPal Europe S.a.r.l. et Cie S.C.A übernehmen')).not.toBeChecked()
+  await expect(dialog.getByRole('button', { name: '3 Umsätze importieren' })).toBeEnabled()
 })
 
 test('Datei ohne Kontoumsätze wird abgelehnt', async ({ page }) => {

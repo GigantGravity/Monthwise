@@ -1,0 +1,70 @@
+import { findColumnIndex, normalizeHeader, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
+
+/** Spalten der PayPal-Datei "Aktivitäten herunterladen" (deutsch und englisch, normalisiert) */
+const COLUMN_NAMES = {
+  date: ['datum', 'date'],
+  name: ['name'],
+  type: ['typ', 'type'],
+  currency: ['währung', 'currency'],
+  gross: ['brutto', 'gross'],
+  balanceImpact: ['auswirkungaufguthaben', 'balanceimpact'],
+  transactionId: ['transaktionscode', 'transactionid'],
+  relatedTransactionId: ['zugehörigertransaktionscode', 'referencetxnid'],
+  itemTitle: ['artikelbezeichnung', 'itemtitle'],
+} as const
+type PayPalColumn = keyof typeof COLUMN_NAMES
+
+const ACCOUNT_CURRENCY = 'EUR'
+/** "Memo"-Zeilen (Vormerkungen) verändern das Guthaben nicht */
+const MEMO_IMPACT = 'memo'
+/** Geld zwischen Bankkonto und PayPal: kein Kauf, sondern nur die Finanzierung eines anderen Umsatzes */
+const FUNDING_TYPE_KEYWORDS = ['bankgutschrift', 'einzahlung', 'abbuchung', 'deposit', 'withdrawal', 'transfer', 'kontosperre', 'hold']
+const CURRENCY_CONVERSION_KEYWORDS = ['währungsumrechnung', 'currency conversion']
+
+const containsAny = (text: string, keywords: string[]) => keywords.some((keyword) => text.includes(keyword))
+
+/** Erkennt die Kopfzeile der PayPal-Aktivitäten */
+export function isPayPalActivityHeader(headers: string[]): boolean {
+  const normalized = new Set(headers.map(normalizeHeader))
+  return (normalized.has('brutto') && normalized.has('typ')) || (normalized.has('gross') && normalized.has('type'))
+}
+
+/**
+ * Liest die PayPal-Aktivitäten. Übernommen werden Käufe, Zahlungen und Erstattungen in Euro.
+ * Bankgutschriften (PayPal holt das Geld vom Girokonto) werden übersprungen, sonst würde jeder Kauf
+ * als Ausgabe und Einnahme zugleich erscheinen. Bei Käufen in Fremdwährung zählt die Euro-Seite der Umrechnung.
+ */
+export function readPayPalEntries(headers: string[], dataRows: string[][]): StatementEntry[] {
+  const columnIndex = Object.fromEntries(
+    (Object.keys(COLUMN_NAMES) as PayPalColumn[]).map((column) => [column, findColumnIndex(headers, COLUMN_NAMES[column])]),
+  ) as Record<PayPalColumn, number>
+  const cellOf = (row: string[], column: PayPalColumn) => (columnIndex[column] >= 0 ? (row[columnIndex[column]] ?? '').trim() : '')
+
+  // Umrechnungs- und Gutschriftzeilen tragen keinen Namen, verweisen aber auf den eigentlichen Umsatz
+  const nameByTransactionId = new Map<string, string>()
+  for (const row of dataRows) {
+    const name = cellOf(row, 'name')
+    if (name) nameByTransactionId.set(cellOf(row, 'transactionId'), name)
+  }
+
+  const entries: StatementEntry[] = []
+  for (const row of dataRows) {
+    const type = cellOf(row, 'type').toLowerCase()
+    const isConversion = containsAny(type, CURRENCY_CONVERSION_KEYWORDS)
+    const date = parseBankDate(cellOf(row, 'date'))
+    const signedAmount = parseSignedAmount(cellOf(row, 'gross'))
+    if (!date || !signedAmount) continue
+    if (cellOf(row, 'balanceImpact').toLowerCase() === MEMO_IMPACT) continue
+    if (cellOf(row, 'currency').toUpperCase() !== ACCOUNT_CURRENCY) continue
+    if (isConversion ? signedAmount > 0 : containsAny(type, FUNDING_TYPE_KEYWORDS)) continue
+
+    const relatedName = nameByTransactionId.get(cellOf(row, 'relatedTransactionId'))
+    entries.push({
+      date,
+      signedAmount,
+      note: cellOf(row, 'name') || relatedName || cellOf(row, 'type'),
+      details: [cellOf(row, 'itemTitle'), cellOf(row, 'type')].filter(Boolean).join(' '),
+    })
+  }
+  return entries
+}

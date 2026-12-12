@@ -32,7 +32,7 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
     setRows(
       result.candidates.map((candidate) => ({
         ...candidate,
-        isSelected: !candidate.isDuplicate,
+        isSelected: !candidate.isDuplicate && !candidate.isPayPalPayment,
         categoryId: candidate.suggestedCategoryId,
       })),
     )
@@ -91,8 +91,8 @@ function FileSelection({
         </p>
       )}
       <p className="text-xs text-slate-400">
-        Funktioniert mit Volksbanken und Raiffeisenbanken, Sparkasse, ING, DKB, N26 und den meisten anderen Banken. Die Datei wird nur in
-        deinem Browser gelesen und nicht hochgeladen. Gespeichert werden nur die Umsätze, die du importierst.
+        Funktioniert mit Volksbanken und Raiffeisenbanken, Sparkasse, ING, DKB, N26, PayPal und den meisten anderen Banken. Die Datei wird
+        nur in deinem Browser gelesen und nicht hochgeladen. Gespeichert werden nur die Umsätze, die du importierst.
       </p>
     </div>
   )
@@ -108,6 +108,7 @@ interface ImportPreviewProps {
 function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPreviewProps) {
   const selectedCount = rows.filter((row) => row.isSelected).length
   const duplicateCount = rows.filter((row) => row.isDuplicate).length
+  const payPalCount = rows.filter((row) => row.isPayPalPayment && !row.isDuplicate).length
   const categoriesByKind = useMemo(
     () => ({
       expense: categories.filter((category) => category.kind === 'expense').sort((a, b) => a.sortOrder - b.sortOrder),
@@ -122,6 +123,12 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
         {rows.length} Umsätze gefunden
         {duplicateCount > 0 && ` · ${duplicateCount} bereits vorhanden (abgewählt)`}. Prüfe die Kategorien und passe sie bei Bedarf an.
       </p>
+      {payPalCount > 0 && (
+        <p className="rounded-2xl bg-sky-50 p-3 text-sm text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" data-testid="paypal-hint">
+          {payPalCount === 1 ? 'Eine Zahlung über PayPal ist' : `${payPalCount} Zahlungen über PayPal sind`} abgewählt. Importiere dafür die
+          CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler und nichts wird doppelt gezählt.
+        </p>
+      )}
 
       <ul className="max-h-[50dvh] divide-y divide-slate-100 overflow-y-auto rounded-2xl ring-1 ring-black/5 dark:divide-slate-800 dark:ring-white/10">
         {rows.map((row, index) => (
@@ -140,7 +147,7 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
               <p className="truncate text-sm font-medium">{row.note || 'Ohne Beschreibung'}</p>
               <p className="text-xs text-slate-500">
                 {formatShortDate(row.date)}
-                {row.isDuplicate && ' · bereits vorhanden'}
+                {row.isDuplicate ? ' · bereits vorhanden' : row.isPayPalPayment && ' · über PayPal'}
               </p>
             </div>
             <span
