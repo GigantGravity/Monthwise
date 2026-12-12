@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
             aria-checked={isActive}
             key={option.value}
             onClick={() => onChange(option.value)}
-            className={`flex-1 rounded-xl text-sm font-semibold transition ${padding} ${
+            className={`flex-1 whitespace-nowrap rounded-xl text-sm font-semibold transition ${padding} ${
               isActive ? `bg-white shadow dark:bg-slate-700 ${option.activeClassName ?? ''}` : 'text-slate-500'
             }`}
           >

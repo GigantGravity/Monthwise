@@ -40,7 +40,9 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
           <h1 className="min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40">{formatMonthLabel(month)}</h1>
           <MonthStepButton label="Nächster Monat" symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
-        <SyncStatusBadge />
+        <div className="lg:hidden">
+          <SyncStatusBadge />
+        </div>
       </header>
       {month !== getCurrentMonthKey() && (
         <button onClick={() => goToMonth(getCurrentMonthKey())} className="-mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
@@ -48,19 +50,23 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
         </button>
       )}
 
-      <MonthSummaryCard totals={calculateTotals(monthTransactions)} previousTotals={previousMonthTotals} />
+      {/* Am Desktop zweispaltig: links Überblick, rechts die Einträge */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-4 lg:sticky lg:top-8">
+          <MonthSummaryCard totals={calculateTotals(monthTransactions)} previousTotals={previousMonthTotals} />
 
-      {categorySummaries.length > 0 && (
-        <CategoryBreakdown summaries={categorySummaries} selectedCategoryKey={selectedCategoryKey} onToggleCategory={toggleCategory} />
-      )}
-
-      <TransactionList
-        transactions={visibleTransactions}
-        categories={categories}
-        isFiltered={selectedCategoryKey !== null}
-        onClearFilter={() => setSelectedCategoryKey(null)}
-        onSelectTransaction={onEditTransaction}
-      />
+          {categorySummaries.length > 0 && (
+            <CategoryBreakdown summaries={categorySummaries} selectedCategoryKey={selectedCategoryKey} onToggleCategory={toggleCategory} />
+          )}
+        </div>
+        <TransactionList
+          transactions={visibleTransactions}
+          categories={categories}
+          isFiltered={selectedCategoryKey !== null}
+          onClearFilter={() => setSelectedCategoryKey(null)}
+          onSelectTransaction={onEditTransaction}
+        />
+      </div>
     </div>
   )
 }

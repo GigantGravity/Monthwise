@@ -51,6 +51,7 @@ Abhängigkeitsrichtung: `features → ui, data, domain` · `data → domain` · 
 - Kommentare erklären das **Warum**, nicht das Was.
 - Barrierefreiheit: echte `<button>`/`<label>`, `aria-label` für Icon-Buttons, ausreichender Kontrast, Bedienung per Tastatur.
 - Mobile first: Layout muss auf 375 px Breite ohne horizontales Scrollen funktionieren. Eingabefelder mit mindestens 16 px Schrift (sonst zoomt iOS).
+- Zwei Layouts: Smartphone mit Tab-Leiste unten, Desktop ab 1024 px (`lg:`) mit Seitenleiste und mehrspaltigen Ansichten. Dieselben Komponenten, angepasst per Tailwind-Breakpoints, keine getrennten Desktop-Komponenten für dieselbe Funktion.
 
 ## Tests
 
@@ -108,7 +109,7 @@ Eine Änderung ist fertig, wenn:
 1. `npm run check` und `npm run test:e2e` lokal grün sind,
 2. neue Logik getestet ist,
 3. README/AGENTS.md aktualisiert sind, falls sich Verhalten, Einrichtung oder Regeln ändern,
-4. sie auf iPhone-Breite (375 px) und im Dunkelmodus gut aussieht,
+4. sie auf iPhone-Breite (375 px), am Desktop und im Dunkelmodus gut aussieht,
 5. der Owner sie gesehen und freigegeben hat.
 
 ## Nützliche Befehle

@@ -48,80 +48,82 @@ export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) 
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:max-w-xl">
         <StatTile label="Ø Ausgaben / Monat" value={formatMoney(averageExpense)} />
         <StatTile label="Ø Sparquote" value={savingsRate === null ? '–' : formatPercent(savingsRate)} />
       </div>
 
-      <section className="card">
-        <div className="mb-3 flex items-center gap-4 text-xs text-slate-500">
-          <LegendItem color={EXPENSE_COLOR} label="Ausgaben" />
-          <LegendItem color={INCOME_COLOR} label="Einnahmen" />
-        </div>
-        <div className="h-64">
-          <ResponsiveContainer>
-            <BarChart data={monthlyTotals} margin={{ left: -12, right: 4 }}>
-              <CartesianGrid vertical={false} strokeOpacity={0.15} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval={months.length > 12 ? 2 : 0} />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} tickFormatter={formatMoneyRounded} width={64} />
-              <Tooltip
-                cursor={{ fill: 'rgba(99,102,241,0.08)' }}
-                formatter={(value, name) => [formatMoney(Number(value)), name === 'expense' ? 'Ausgaben' : 'Einnahmen']}
-                labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
-                contentStyle={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}
-              />
-              <Bar
-                dataKey="expense"
-                fill={EXPENSE_COLOR}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={22}
-                onClick={(bar) => onSelectMonth(bar.payload.month)}
-                className="cursor-pointer"
-              />
-              <Bar
-                dataKey="income"
-                fill={INCOME_COLOR}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={22}
-                onClick={(bar) => onSelectMonth(bar.payload.month)}
-                className="cursor-pointer"
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        {mostExpensiveMonth && (
-          <p className="mt-2 text-xs text-slate-500">
-            Teuerster Monat: <b className="capitalize">{formatMonthLabel(mostExpensiveMonth.month)}</b> mit{' '}
-            {formatMoney(mostExpensiveMonth.expense)}. Tippe auf einen Balken für Details.
-          </p>
-        )}
-      </section>
+      <div className="space-y-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6 lg:space-y-0">
+        <section className="card lg:col-span-2">
+          <div className="mb-3 flex items-center gap-4 text-xs text-slate-500">
+            <LegendItem color={EXPENSE_COLOR} label="Ausgaben" />
+            <LegendItem color={INCOME_COLOR} label="Einnahmen" />
+          </div>
+          <div className="h-64 lg:h-96">
+            <ResponsiveContainer>
+              <BarChart data={monthlyTotals} margin={{ left: -12, right: 4 }}>
+                <CartesianGrid vertical={false} strokeOpacity={0.15} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval={months.length > 12 ? 2 : 0} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} tickFormatter={formatMoneyRounded} width={64} />
+                <Tooltip
+                  cursor={{ fill: 'rgba(99,102,241,0.08)' }}
+                  formatter={(value, name) => [formatMoney(Number(value)), name === 'expense' ? 'Ausgaben' : 'Einnahmen']}
+                  labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
+                  contentStyle={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}
+                />
+                <Bar
+                  dataKey="expense"
+                  fill={EXPENSE_COLOR}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={22}
+                  onClick={(bar) => onSelectMonth(bar.payload.month)}
+                  className="cursor-pointer"
+                />
+                <Bar
+                  dataKey="income"
+                  fill={INCOME_COLOR}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={22}
+                  onClick={(bar) => onSelectMonth(bar.payload.month)}
+                  className="cursor-pointer"
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {mostExpensiveMonth && (
+            <p className="mt-2 text-xs text-slate-500">
+              Teuerster Monat: <b className="capitalize">{formatMonthLabel(mostExpensiveMonth.month)}</b> mit{' '}
+              {formatMoney(mostExpensiveMonth.expense)}. Wähle einen Balken für Details.
+            </p>
+          )}
+        </section>
 
-      <section className="card">
-        <h2 className="mb-3 font-semibold">Größte Ausgaben-Posten ({rangeInMonths} Monate)</h2>
-        {categorySummaries.length === 0 && <p className="text-sm text-slate-500">Noch keine Daten.</p>}
-        <ul className="space-y-3">
-          {categorySummaries.map((summary) => (
-            <li key={summary.id} className="flex items-center gap-3">
-              <CategoryIcon category={summary.category} size="small" />
-              <div className="flex-1">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{getCategoryName(summary.category)}</span>
-                  <span className="font-semibold tabular-nums">{formatMoney(summary.total)}</span>
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <div className="flex-1">
-                    <ProgressBar ratio={summary.share} color={getCategoryColor(summary.category)} />
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Größte Ausgaben-Posten ({rangeInMonths} Monate)</h2>
+          {categorySummaries.length === 0 && <p className="text-sm text-slate-500">Noch keine Daten.</p>}
+          <ul className="space-y-3">
+            {categorySummaries.map((summary) => (
+              <li key={summary.id} className="flex items-center gap-3">
+                <CategoryIcon category={summary.category} size="small" />
+                <div className="flex-1">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">{getCategoryName(summary.category)}</span>
+                    <span className="font-semibold tabular-nums">{formatMoney(summary.total)}</span>
                   </div>
-                  <span className="w-28 text-right text-xs text-slate-500">
-                    Ø {formatMoney(summary.total / Math.max(1, monthsWithEntries.length))}/M
-                  </span>
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="flex-1">
+                      <ProgressBar ratio={summary.share} color={getCategoryColor(summary.category)} />
+                    </div>
+                    <span className="w-28 text-right text-xs text-slate-500">
+                      Ø {formatMoney(summary.total / Math.max(1, monthsWithEntries.length))}/M
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   )
 }

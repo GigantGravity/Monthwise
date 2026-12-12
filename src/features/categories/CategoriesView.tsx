@@ -41,28 +41,30 @@ export function CategoriesView({ month }: { month: MonthKey }) {
         </p>
       )}
 
-      {SECTIONS.map(({ kind, title }) => (
-        <section key={kind} className="card p-2!" aria-label={title}>
-          <h2 className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
-          {categories
-            .filter((category) => category.kind === kind)
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map((category) => (
-              <button
-                key={category.id}
-                onClick={() => setEditedCategory(category)}
-                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <CategoryIcon category={category} />
-                <span className="flex-1 font-medium">{category.name}</span>
-                <span className="text-right text-sm text-slate-500">
-                  {formatMoney(totalsByCategoryId.get(category.id) ?? 0)}
-                  {category.monthlyBudget && <span className="block text-xs">von {formatMoney(category.monthlyBudget)}</span>}
-                </span>
-              </button>
-            ))}
-        </section>
-      ))}
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+        {SECTIONS.map(({ kind, title }) => (
+          <section key={kind} className="card p-2!" aria-label={title}>
+            <h2 className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+            {categories
+              .filter((category) => category.kind === kind)
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((category) => (
+                <button
+                  key={category.id}
+                  onClick={() => setEditedCategory(category)}
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <CategoryIcon category={category} />
+                  <span className="flex-1 font-medium">{category.name}</span>
+                  <span className="text-right text-sm text-slate-500">
+                    {formatMoney(totalsByCategoryId.get(category.id) ?? 0)}
+                    {category.monthlyBudget && <span className="block text-xs">von {formatMoney(category.monthlyBudget)}</span>}
+                  </span>
+                </button>
+              ))}
+          </section>
+        ))}
+      </div>
 
       <p className="px-1 text-xs text-slate-400">
         Tipp: Lege für Ausgaben-Kategorien ein Monatsbudget fest. In der Monatsübersicht siehst du dann, wie viel noch übrig ist.

@@ -1,52 +1,29 @@
-export type AppTab = 'month' | 'trend' | 'categories' | 'settings'
+import { APP_TABS, TabIcon, type NavigationProps } from './navigationTabs'
 
-const TAB_ICONS: Record<AppTab, string> = {
-  month: 'M3 10h18M7 3v4m10-4v4M5 6h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z',
-  trend: 'M4 20V10m6 10V4m6 16v-7m6 7H2',
-  categories: 'M4 6h6v6H4zM14 6h6v6h-6zM4 16h6v4H4zM14 16h6v4h-6z',
-  settings: 'M5 12h.01M12 12h.01M19 12h.01',
-}
-const TAB_LABELS: Record<AppTab, string> = { month: 'Monat', trend: 'Verlauf', categories: 'Kategorien', settings: 'Mehr' }
-
-interface BottomNavigationProps {
-  activeTab: AppTab
-  onTabChange: (tab: AppTab) => void
-  onAddEntry: () => void
-}
-
-export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: BottomNavigationProps) {
-  const renderTab = (tab: AppTab) => {
-    const isActive = tab === activeTab
+/** Tab-Leiste am unteren Rand für Smartphones (ab Desktop-Breite ausgeblendet) */
+export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: NavigationProps) {
+  const [firstHalf, secondHalf] = [APP_TABS.slice(0, 2), APP_TABS.slice(2)]
+  const renderTab = ({ id, mobileLabel, iconPath }: (typeof APP_TABS)[number]) => {
+    const isActive = id === activeTab
     return (
       <button
-        onClick={() => onTabChange(tab)}
+        key={id}
+        onClick={() => onTabChange(id)}
         aria-current={isActive ? 'page' : undefined}
         className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-medium transition ${
           isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
         }`}
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-6 w-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={tab === 'settings' ? 3 : isActive ? 2.2 : 1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d={TAB_ICONS[tab]} />
-        </svg>
-        {TAB_LABELS[tab]}
+        <TabIcon path={iconPath} isActive={isActive} />
+        {mobileLabel}
       </button>
     )
   }
 
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/80 pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/80">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/80 pt-2 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-2xl items-center px-2">
-        {renderTab('month')}
-        {renderTab('trend')}
+        {firstHalf.map(renderTab)}
         <div className="flex flex-1 justify-center">
           <button
             onClick={onAddEntry}
@@ -56,8 +33,7 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: BottomN
             +
           </button>
         </div>
-        {renderTab('categories')}
-        {renderTab('settings')}
+        {secondHalf.map(renderTab)}
       </div>
     </nav>
   )

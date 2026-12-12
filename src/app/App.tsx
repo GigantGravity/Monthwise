@@ -11,7 +11,9 @@ import { MonthView } from '../features/month/MonthView'
 import { SettingsView } from '../features/settings/SettingsView'
 import { TransactionForm } from '../features/transactions/TransactionForm'
 import { TrendView } from '../features/trend/TrendView'
-import { BottomNavigation, type AppTab } from '../ui/BottomNavigation'
+import { BottomNavigation } from '../ui/BottomNavigation'
+import type { AppTab } from '../ui/navigationTabs'
+import { SideNavigation } from '../ui/SideNavigation'
 import { LoadingScreen } from '../ui/LoadingScreen'
 
 export function App() {
@@ -39,9 +41,12 @@ function MainLayout({ email }: { email: string | null }) {
   const [displayedMonth, setDisplayedMonth] = useState(getCurrentMonthKey)
   const [editedTransaction, setEditedTransaction] = useState<Partial<Transaction> | null>(null)
 
+  const navigation = { activeTab, onTabChange: setActiveTab, onAddEntry: () => setEditedTransaction({}) }
+
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl">
-      <main className="safe-top px-4 pb-32">
+    <div className="min-h-dvh lg:flex">
+      <SideNavigation {...navigation} />
+      <main className="safe-top mx-auto w-full max-w-2xl px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
         {activeTab === 'month' && (
           <MonthView month={displayedMonth} onMonthChange={setDisplayedMonth} onEditTransaction={setEditedTransaction} />
         )}
@@ -56,7 +61,7 @@ function MainLayout({ email }: { email: string | null }) {
         {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
         {activeTab === 'settings' && <SettingsView email={email} />}
       </main>
-      <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} onAddEntry={() => setEditedTransaction({})} />
+      <BottomNavigation {...navigation} />
       {editedTransaction && (
         <TransactionForm transaction={editedTransaction} displayedMonth={displayedMonth} onClose={() => setEditedTransaction(null)} />
       )}
