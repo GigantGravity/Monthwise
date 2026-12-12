@@ -100,7 +100,7 @@ export function SettingsView({ email }: { email: string | null }) {
           </section>
         )}
 
-        <section className="card space-y-3">
+        <section className="card space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <h2 className="font-semibold">Deine Daten</h2>
           <p className="text-sm text-slate-500">{transactionCount} Einträge gespeichert.</p>
           <button onClick={() => setIsImportOpen(true)} className="btn-primary w-full">
