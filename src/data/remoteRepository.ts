@@ -12,7 +12,8 @@ export class OfflineError extends Error {
 /** Speicherort der Daten auf dem Server. Der FinanceStore kennt nur diese Schnittstelle, nicht Supabase. */
 export interface RemoteRepository {
   fetchAll(): Promise<FinanceData>
-  applyChange(change: EntityChange): Promise<void>
+  /** Wendet mehrere Änderungen an (in einem Rutsch, damit große Importe schnell sind) */
+  applyChanges(changes: EntityChange[]): Promise<void>
   /** Meldet Änderungen von anderen Geräten. `onReconnect` wird nach jedem (Wieder-)Verbinden aufgerufen. */
   subscribe(onChange: (change: EntityChange) => void, onReconnect: () => void): () => void
   deleteAccount(): Promise<void>

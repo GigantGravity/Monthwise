@@ -18,6 +18,7 @@ export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder'> & {
 
 const EMPTY_DATA: FinanceData = { categories: [], transactions: [] }
 const RETRY_DELAY_MS = 15_000
+const UPLOAD_BATCH_SIZE = 200
 
 const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -69,7 +70,7 @@ export class FinanceStore {
     })
 
     if (!repository) {
-      if (!cachedData) this.replaceData({ categories: createDefaultCategories(), transactions: [] })
+      if (!cachedData) this.replaceLocalData({ categories: createDefaultCategories(), transactions: [] })
       this.setState({ isLoaded: true })
       return
     }
@@ -99,15 +100,16 @@ export class FinanceStore {
     const repository = this.repository
     if (!repository) return
     clearTimeout(this.retryTimer)
-    this.setState({ syncStatus: 'syncing' })
+    this.setState({ syncStatus: 'syncing', lastError: null })
     try {
       await this.uploadPendingChanges()
       const serverData = await repository.fetchAll()
       if (this.repository !== repository) return // inzwischen abgemeldet
-      this.replaceData(serverData)
+      this.applyServerData(serverData)
       if (serverData.categories.length === 0) this.seedDefaultCategories()
       await this.uploadPendingChanges()
-      this.setState({ isLoaded: true, syncStatus: 'synced', lastError: null })
+      this.setState({ isLoaded: true })
+      this.reportUploadResult()
     } catch (error) {
       this.handleSyncError(error)
     }
@@ -118,6 +120,21 @@ export class FinanceStore {
   saveTransaction(input: TransactionInput) {
     const record: Transaction = { ...input, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
     return this.commitChange({ type: 'upsert', entity: 'transactions', record })
+  }
+
+  /** Speichert viele Einträge auf einmal (z. B. CSV-Import) */
+  async saveTransactions(inputs: Array<Omit<TransactionInput, 'id'>>) {
+    const now = new Date().toISOString()
+    const changes: EntityChange[] = inputs.map((input) => ({
+      type: 'upsert',
+      entity: 'transactions',
+      record: { ...input, id: crypto.randomUUID(), updatedAt: now },
+    }))
+    const updated = changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions })
+    this.replaceLocalData(updated)
+    if (!this.repository) return
+    changes.forEach((change) => this.queueChange(change))
+    await this.uploadAndReport()
   }
 
   deleteTransaction(id: string) {
@@ -155,17 +172,18 @@ export class FinanceStore {
     this.listeners.forEach((listener) => listener())
   }
 
-  private replaceData(data: FinanceData) {
+  private applyServerData(serverData: FinanceData) {
     // Noch nicht hochgeladene lokale Änderungen bleiben sichtbar
-    const merged = this.pendingChanges.reduce(applyChange, data)
-    this.setState({ categories: merged.categories, transactions: merged.transactions })
-    this.storage.write(this.dataKey, merged)
+    this.replaceLocalData(this.pendingChanges.reduce(applyChange, serverData))
   }
 
   private applyLocally(change: EntityChange) {
-    const updated = applyChange(this.state, change)
-    this.setState({ categories: updated.categories, transactions: updated.transactions })
-    this.storage.write(this.dataKey, { categories: updated.categories, transactions: updated.transactions })
+    this.replaceLocalData(applyChange(this.state, change))
+  }
+
+  private replaceLocalData({ categories, transactions }: FinanceData) {
+    this.setState({ categories, transactions })
+    this.storage.write(this.dataKey, { categories, transactions })
   }
 
   private receiveRemoteChange = (change: EntityChange) => {
@@ -176,12 +194,22 @@ export class FinanceStore {
     this.applyLocally(change)
     if (!this.repository) return
     this.queueChange(change)
+    await this.uploadAndReport()
+  }
+
+  private async uploadAndReport() {
+    this.setState({ lastError: null })
     try {
       await this.uploadPendingChanges()
-      this.setState({ syncStatus: 'synced', lastError: null })
+      this.reportUploadResult()
     } catch (error) {
       this.handleSyncError(error)
     }
+  }
+
+  /** Abgelehnte Änderungen (lastError) bleiben als Sync-Fehler sichtbar */
+  private reportUploadResult() {
+    this.setState({ syncStatus: this.state.lastError ? 'error' : 'synced' })
   }
 
   private queueChange(change: EntityChange) {
@@ -207,20 +235,37 @@ export class FinanceStore {
     this.isUploading = true
     try {
       while (this.pendingChanges.length > 0) {
-        const change = this.pendingChanges[0]
-        try {
-          await this.repository.applyChange(change)
-        } catch (error) {
-          if (error instanceof OfflineError) throw error
-          // Vom Server abgelehnt (z. B. ungültige Daten): verwerfen, damit die Warteschlange nicht blockiert
-          this.setState({ lastError: getErrorMessage(error) })
-        }
-        this.pendingChanges = this.pendingChanges.slice(1)
+        const batch = this.pendingChanges.slice(0, UPLOAD_BATCH_SIZE)
+        await this.uploadBatch(batch)
+        this.pendingChanges = this.pendingChanges.slice(batch.length)
         this.persistPendingChanges()
       }
     } finally {
       this.isUploading = false
     }
+  }
+
+  /** Lädt ein Paket hoch. Lehnt der Server es ab, wird einzeln wiederholt, damit nur die fehlerhafte Änderung verworfen wird. */
+  private async uploadBatch(batch: EntityChange[]) {
+    const repository = this.repository!
+    try {
+      await repository.applyChanges(batch)
+    } catch (error) {
+      if (error instanceof OfflineError || batch.length === 1) return this.handleRejectedChange(error)
+      for (const change of batch) {
+        try {
+          await repository.applyChanges([change])
+        } catch (singleError) {
+          this.handleRejectedChange(singleError)
+        }
+      }
+    }
+  }
+
+  private handleRejectedChange(error: unknown) {
+    if (error instanceof OfflineError) throw error
+    // Vom Server abgelehnt (z. B. ungültige Daten): verwerfen, damit die Warteschlange nicht blockiert
+    this.setState({ lastError: getErrorMessage(error) })
   }
 
   private handleSyncError(error: unknown) {

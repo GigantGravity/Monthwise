@@ -37,13 +37,28 @@ export class SupabaseRepository implements RemoteRepository {
     }
   }
 
-  async applyChange(change: EntityChange): Promise<void> {
-    const table = this.client.from(TABLE_NAMES[change.entity])
-    let result
-    if (change.type === 'delete') result = await table.delete().eq('id', change.id)
-    else if (change.entity === 'categories') result = await table.upsert(categoryToRow(change.record))
-    else result = await table.upsert(transactionToRow(change.record))
-    if (result.error) throw toError(result.error)
+  async applyChanges(changes: EntityChange[]): Promise<void> {
+    const upsertsOf = <T extends EntityChange['entity']>(entity: T) =>
+      changes.filter(
+        (change): change is Extract<EntityChange, { type: 'upsert'; entity: T }> => change.type === 'upsert' && change.entity === entity,
+      )
+    const deletedIdsOf = (entity: EntityName) =>
+      changes.flatMap((change) => (change.type === 'delete' && change.entity === entity ? [change.id] : []))
+
+    // Reihenfolge wegen Fremdschlüssel: Kategorien vor Einträgen anlegen, Einträge vor Kategorien löschen
+    const categoryRows = upsertsOf('categories').map((change) => categoryToRow(change.record))
+    const transactionRows = upsertsOf('transactions').map((change) => transactionToRow(change.record))
+    if (categoryRows.length) await this.run(this.client.from(TABLE_NAMES.categories).upsert(categoryRows))
+    if (transactionRows.length) await this.run(this.client.from(TABLE_NAMES.transactions).upsert(transactionRows))
+    for (const entity of ['transactions', 'categories'] as const) {
+      const ids = deletedIdsOf(entity)
+      if (ids.length) await this.run(this.client.from(TABLE_NAMES[entity]).delete().in('id', ids))
+    }
+  }
+
+  private async run(request: PromiseLike<{ error: { message: string } | null }>) {
+    const { error } = await request
+    if (error) throw toError(error)
   }
 
   subscribe(onChange: (change: EntityChange) => void, onReconnect: () => void): () => void {

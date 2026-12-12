@@ -16,9 +16,12 @@ class FakeRepository implements RemoteRepository {
     return structuredClone(this.data)
   }
 
-  async applyChange(change: EntityChange) {
+  uploadedBatchSizes: number[] = []
+
+  async applyChanges(changes: EntityChange[]) {
     this.failIfOffline()
-    this.data = applyChange(this.data, change)
+    this.uploadedBatchSizes.push(changes.length)
+    this.data = changes.reduce(applyChange, this.data)
   }
 
   subscribe(onChange: (change: EntityChange) => void) {
@@ -117,6 +120,31 @@ describe('FinanceStore', () => {
     })
 
     expect(store.getState().transactions).toEqual([fromOtherDevice])
+  })
+
+  it('speichert viele Einträge auf einmal und lädt sie in Paketen hoch', async () => {
+    await store.start(repository, 'user-1')
+    repository.uploadedBatchSizes = []
+    await store.saveTransactions(Array.from({ length: 450 }, () => transactionInput))
+
+    expect(store.getState().transactions).toHaveLength(450)
+    expect(repository.data.transactions).toHaveLength(450)
+    expect(repository.uploadedBatchSizes).toEqual([200, 200, 50])
+  })
+
+  it('verwirft bei einer Ablehnung durch den Server nur die fehlerhafte Änderung', async () => {
+    await store.start(repository, 'user-1')
+    const originalApplyChanges = repository.applyChanges.bind(repository)
+    repository.applyChanges = async (changes) => {
+      if (changes.some((change) => change.type === 'upsert' && change.entity === 'transactions' && change.record.amount < 0)) {
+        throw new Error('amount must be positive')
+      }
+      return originalApplyChanges(changes)
+    }
+    await store.saveTransactions([transactionInput, { ...transactionInput, amount: -1 }, transactionInput])
+
+    expect(repository.data.transactions).toHaveLength(2)
+    expect(store.getState()).toMatchObject({ pendingChangeCount: 0, lastError: 'amount must be positive' })
   })
 
   it('entfernt beim Abmelden alle Daten vom Gerät', async () => {
