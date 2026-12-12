@@ -1,57 +1,61 @@
-"""Erzeugt die PNG-App-Icons in public/ (braucht Pillow: pip install pillow)."""
+"""Erzeugt die PNG-App-Icons in public/ passend zu public/favicon.svg (braucht Pillow: pip install pillow)."""
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parent.parent / "public"
-S = 1024  # intern hochauflösend zeichnen, dann verkleinern
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "public"
+CANVAS = 2048  # hochauflösend zeichnen, dann verkleinern (Kantenglättung)
+BACKGROUND = (0x0F, 0x17, 0x2A)
+SEGMENTS = [(42, "#818cf8"), (24, "#34d399"), (18, "#fb923c"), (16, "#f472b6")]  # Anteil, Farbe
+RING_RADIUS = 128 / 512  # relativ zur Kantenlänge, wie im SVG
+RING_WIDTH = 56 / 512
+GAP_DEGREES = 7
 
 
-def gradient():
-    img = Image.new("RGB", (S, S))
-    a, b = (0x63, 0x66, 0xF1), (0x8B, 0x5C, 0xF6)
-    px = img.load()
-    for y in range(S):
-        for x in range(S):
-            t = (x + y) / (2 * S)
-            px[x, y] = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
-    return img
+def hex_to_rgb(value):
+    return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
 
 
-def arc(draw, start_deg, length_deg, color, r=256, w=112):
-    c = S / 2
-    box = [c - r, c - r, c + r, c + r]
-    draw.arc(box, start_deg, start_deg + length_deg, fill=color, width=w)
-    # runde Enden
-    for deg in (start_deg, start_deg + length_deg):
-        rad = math.radians(deg)
-        x, y = c + (r - w / 2) * math.cos(rad), c + (r - w / 2) * math.sin(rad)
-        draw.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=color)
+def draw_ring(scale=1.0):
+    """Ring aus Segmenten mit runden Enden, die sich nicht überlappen"""
+    image = Image.new("RGB", (CANVAS, CANVAS), BACKGROUND)
+    draw = ImageDraw.Draw(image)
+    center = CANVAS / 2
+    radius = RING_RADIUS * CANVAS * scale
+    width = RING_WIDTH * CANVAS * scale
+    cap_degrees = math.degrees(width / radius)  # runde Enden ragen je width/2 über das Bogenende hinaus
+    total = sum(share for share, _ in SEGMENTS)
+    start = -90.0
+    for share, color in SEGMENTS:
+        sweep = 360 * share / total
+        arc_start = start + (GAP_DEGREES + cap_degrees) / 2
+        arc_end = start + sweep - (GAP_DEGREES + cap_degrees) / 2
+        rgb = hex_to_rgb(color)
+        outer = radius + width / 2
+        draw.arc([center - outer, center - outer, center + outer, center + outer], arc_start, arc_end, fill=rgb, width=round(width))
+        for angle in (arc_start, arc_end):
+            x = center + radius * math.cos(math.radians(angle))
+            y = center + radius * math.sin(math.radians(angle))
+            draw.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2], fill=rgb)
+        start += sweep
+    return image
 
 
-def icon(scale=1.0):
-    img = gradient().convert("RGBA")
-    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    r, w = int(256 * scale), int(112 * scale)
-    c = S / 2
-    d.ellipse([c - r, c - r, c + r, c + r], outline=(255, 255, 255, 64), width=w)
-    arc(d, -90, 188, (255, 255, 255, 255), r, w)
-    arc(d, 130, 67, (253, 230, 138, 255), r, w)
-    return Image.alpha_composite(img, layer)
+def with_rounded_corners(image, radius_ratio=116 / 512):
+    mask = Image.new("L", image.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, *image.size], radius=round(image.size[0] * radius_ratio), fill=255)
+    rounded = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    rounded.paste(image, mask=mask)
+    return rounded
 
 
-def rounded(img, radius):
-    mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, *img.size], radius=radius, fill=255)
-    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    out.paste(img, mask=mask)
-    return out
+def save(image, name, size):
+    image.resize((size, size), Image.LANCZOS).save(OUTPUT_DIR / name)
 
 
-full = icon()
-full.convert("RGB").resize((180, 180), Image.LANCZOS).save(OUT / "apple-touch-icon.png")
-rounded(full, 232).resize((192, 192), Image.LANCZOS).save(OUT / "icon-192.png")
-rounded(full, 232).resize((512, 512), Image.LANCZOS).save(OUT / "icon-512.png")
-icon(0.78).convert("RGB").resize((512, 512), Image.LANCZOS).save(OUT / "icon-512-maskable.png")
-print("Icons erzeugt in", OUT)
+icon = draw_ring()
+save(icon, "apple-touch-icon.png", 180)  # iOS rundet die Ecken selbst
+save(with_rounded_corners(icon), "icon-192.png", 192)
+save(with_rounded_corners(icon), "icon-512.png", 512)
+save(draw_ring(scale=0.8), "icon-512-maskable.png", 512)  # Android schneidet bis zu 20 % ab
+print("Icons erzeugt in", OUTPUT_DIR)
