@@ -132,6 +132,32 @@ describe('FinanceStore', () => {
     expect(repository.uploadedBatchSizes).toEqual([200, 200, 50])
   })
 
+  it('legt auf zwei Geräten gleichzeitig die Standardkategorien nur einmal an', async () => {
+    repository.data = { categories: [], transactions: [] }
+    const secondDevice = new FinanceStore(createMemoryStorage())
+
+    await Promise.all([store.start(repository, 'user-1'), secondDevice.start(repository, 'user-1')])
+    await store.synchronize()
+
+    const names = repository.data.categories.map((category) => category.name)
+    expect(names).toContain('Wohnen')
+    expect(new Set(names).size).toBe(names.length)
+    expect(store.getState().categories).toHaveLength(names.length)
+  })
+
+  it('führt doppelte Kategorien zusammen, ohne Einträge zu verlieren', async () => {
+    const housing = buildCategory({ id: 'a', name: 'Wohnen', sortOrder: 0 })
+    const housingCopy = buildCategory({ id: 'b', name: 'Wohnen', sortOrder: 0, monthlyBudget: 900 })
+    const rent = buildTransaction({ categoryId: 'b', note: 'Miete' })
+    repository.data = { categories: [housing, housingCopy], transactions: [rent] }
+
+    await store.start(repository, 'user-1')
+
+    expect(repository.data.categories).toEqual([expect.objectContaining({ id: 'a', monthlyBudget: 900 })])
+    expect(repository.data.transactions).toEqual([expect.objectContaining({ id: rent.id, categoryId: 'a' })])
+    expect(store.getState()).toMatchObject({ pendingChangeCount: 0, syncStatus: 'synced' })
+  })
+
   it('löscht mehrere Einträge in einem Schritt', async () => {
     await store.start(repository, 'user-1')
     await store.saveTransactions([transactionInput, transactionInput, transactionInput])

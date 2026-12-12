@@ -1,4 +1,6 @@
-import { createDefaultCategories } from '../domain/defaultCategories'
+import { findDuplicateCategories } from '../domain/categoryDuplicates'
+import { createDefaultCategories, DEFAULT_CATEGORY_NAMES } from '../domain/defaultCategories'
+import { createStableId } from '../domain/stableId'
 import type { Category, FinanceData, Transaction } from '../domain/types'
 import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
 import { JsonStorage, type KeyValueStorage } from './jsonStorage'
@@ -106,7 +108,8 @@ export class FinanceStore {
       const serverData = await repository.fetchAll()
       if (this.repository !== repository) return // inzwischen abgemeldet
       this.applyServerData(serverData)
-      if (serverData.categories.length === 0) this.seedDefaultCategories()
+      if (serverData.categories.length === 0) await this.seedDefaultCategories()
+      this.mergeDuplicateCategories()
       await this.uploadPendingChanges()
       this.setState({ isLoaded: true })
       this.reportUploadResult()
@@ -193,10 +196,13 @@ export class FinanceStore {
   }
 
   private async commitChanges(changes: EntityChange[]) {
-    this.replaceLocalData(changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions }))
-    if (!this.repository) return
-    changes.forEach((change) => this.queueChange(change))
+    if (!this.repository) return this.applyLocalChanges(changes)
+    this.queueLocalChanges(changes)
     await this.uploadAndReport()
+  }
+
+  private applyLocalChanges(changes: EntityChange[]) {
+    this.replaceLocalData(changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions }))
   }
 
   private async uploadAndReport() {
@@ -224,12 +230,48 @@ export class FinanceStore {
     this.setState({ pendingChangeCount: this.pendingChanges.length })
   }
 
-  private seedDefaultCategories() {
-    for (const category of createDefaultCategories()) {
-      const change: EntityChange = { type: 'upsert', entity: 'categories', record: category }
-      this.applyLocally(change)
-      this.queueChange(change)
+  /** Stabile IDs pro Konto: Melden sich zwei Geräte gleichzeitig zum ersten Mal an, entstehen keine Duplikate */
+  private async seedDefaultCategories() {
+    const ids = await Promise.all(DEFAULT_CATEGORY_NAMES.map((name) => createStableId(`${this.cacheId}:default-category:${name}`)))
+    this.queueLocalChanges(createDefaultCategories(ids).map((record) => ({ type: 'upsert', entity: 'categories', record })))
+  }
+
+  /** Führt doppelte Kategorien zusammen: Einträge wandern zur verbleibenden Kategorie, danach wird das Duplikat gelöscht */
+  private mergeDuplicateCategories() {
+    const keptIdByDuplicateId = findDuplicateCategories(this.state.categories)
+    if (keptIdByDuplicateId.size === 0) return
+    const now = new Date().toISOString()
+    const movedTransactions: EntityChange[] = this.state.transactions
+      .filter((transaction) => transaction.categoryId && keptIdByDuplicateId.has(transaction.categoryId))
+      .map((transaction) => ({
+        type: 'upsert',
+        entity: 'transactions',
+        record: { ...transaction, categoryId: keptIdByDuplicateId.get(transaction.categoryId!)!, updatedAt: now },
+      }))
+    const keptCategoriesWithBudget: EntityChange[] = this.adoptBudgetsFromDuplicates(keptIdByDuplicateId, now)
+    const deletedDuplicates: EntityChange[] = [...keptIdByDuplicateId.keys()].map((id) => ({ type: 'delete', entity: 'categories', id }))
+    this.queueLocalChanges([...movedTransactions, ...keptCategoriesWithBudget, ...deletedDuplicates])
+  }
+
+  /** Hat nur das Duplikat ein Budget, übernimmt die verbleibende Kategorie es */
+  private adoptBudgetsFromDuplicates(keptIdByDuplicateId: Map<string, string>, now: string): EntityChange[] {
+    const categoriesById = new Map(this.state.categories.map((category) => [category.id, category]))
+    const budgetByKeptId = new Map<string, number>()
+    for (const [duplicateId, keptId] of keptIdByDuplicateId) {
+      const duplicateBudget = categoriesById.get(duplicateId)?.monthlyBudget
+      if (duplicateBudget != null && categoriesById.get(keptId)?.monthlyBudget == null) budgetByKeptId.set(keptId, duplicateBudget)
     }
+    return [...budgetByKeptId].map(([keptId, monthlyBudget]) => ({
+      type: 'upsert',
+      entity: 'categories',
+      record: { ...categoriesById.get(keptId)!, monthlyBudget, updatedAt: now },
+    }))
+  }
+
+  /** Lokal anwenden und zum Hochladen vormerken (das Hochladen übernimmt der laufende Sync) */
+  private queueLocalChanges(changes: EntityChange[]) {
+    this.applyLocalChanges(changes)
+    changes.forEach((change) => this.queueChange(change))
   }
 
   private async uploadPendingChanges() {

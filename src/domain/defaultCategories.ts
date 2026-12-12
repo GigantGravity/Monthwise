@@ -68,10 +68,17 @@ export const CATEGORY_ICONS = [
 
 export const FALLBACK_CATEGORY_STYLE = { name: 'Ohne Kategorie', icon: '❔', color: '#94a3b8' }
 
-export function createDefaultCategories(now = new Date()): Category[] {
+/** Namen der Standardkategorien, z. B. um daraus stabile IDs abzuleiten */
+export const DEFAULT_CATEGORY_NAMES = DEFAULT_CATEGORY_TEMPLATES.map((template) => template.name)
+
+/** Ohne `ids` bekommt jede Kategorie eine zufällige ID */
+export function createDefaultCategories(
+  ids: string[] = DEFAULT_CATEGORY_TEMPLATES.map(() => crypto.randomUUID()),
+  now = new Date(),
+): Category[] {
   return DEFAULT_CATEGORY_TEMPLATES.map((template, index) => ({
     ...template,
-    id: crypto.randomUUID(),
+    id: ids[index],
     monthlyBudget: null,
     sortOrder: index,
     updatedAt: now.toISOString(),
