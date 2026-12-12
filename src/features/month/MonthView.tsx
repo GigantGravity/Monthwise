@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useFinanceState } from '../../data/store'
+import { financeStore, useFinanceState } from '../../data/store'
 import { formatMonthLabel, getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
 import { calculateTotals, filterByMonth, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
@@ -65,6 +65,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
           isFiltered={selectedCategoryKey !== null}
           onClearFilter={() => setSelectedCategoryKey(null)}
           onSelectTransaction={onEditTransaction}
+          onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
     </div>

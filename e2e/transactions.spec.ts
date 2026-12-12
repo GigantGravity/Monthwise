@@ -50,3 +50,20 @@ test('Ungültige Eingaben werden abgefangen', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Hinzufügen' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('Bitte eine Kategorie wählen.')
 })
+
+test('Mehrere Einträge auswählen und gemeinsam löschen', async ({ page }) => {
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  await addEntry(page, { amount: '20', category: 'Shopping', note: 'Mütze' })
+  await addEntry(page, { amount: '5', category: 'Shopping', note: 'Schal' })
+
+  const list = entryList(page)
+  await list.getByRole('button', { name: 'Auswählen' }).click()
+  await list.getByRole('checkbox', { name: 'Socken' }).click()
+  await list.getByRole('checkbox', { name: 'Mütze' }).click()
+  await expect(list.getByText('2 ausgewählt')).toBeVisible()
+  await list.getByRole('button', { name: 'Löschen' }).click()
+
+  await expect(monthExpenseTotal(page)).toHaveText('5,00 €')
+  await expect(list.getByText('Schal')).toBeVisible()
+  await expect(list.getByRole('button', { name: 'Auswählen' })).toBeVisible()
+})
