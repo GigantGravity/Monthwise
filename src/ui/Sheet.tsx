@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type FocusEvent, type ReactNode } from 'react'
+import { useVisibleViewportStyle } from './useVisibleViewport'
 
 interface SheetProps {
   title: string
@@ -10,6 +11,7 @@ interface SheetProps {
 
 /** Von unten einfahrendes Fenster (auf dem Desktop zentriert) */
 export function Sheet({ title, onClose, children, isWide = false }: SheetProps) {
+  const viewportStyle = useVisibleViewportStyle()
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
     window.addEventListener('keydown', closeOnEscape)
@@ -21,10 +23,17 @@ export function Sheet({ title, onClose, children, isWide = false }: SheetProps) 
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={viewportStyle}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="animate-fade absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div
-        className={`animate-sheet safe-bottom relative max-h-[92dvh] w-full overflow-y-auto ${isWide ? 'max-w-3xl' : 'max-w-lg'} rounded-t-[2rem] bg-white px-5 pt-3 shadow-2xl sm:rounded-[2rem] sm:pb-5 dark:bg-slate-900`}
+        onFocus={keepFocusedFieldVisible}
+        className={`animate-sheet safe-bottom relative max-h-[92%] w-full overflow-y-auto ${isWide ? 'max-w-3xl' : 'max-w-lg'} rounded-t-[2rem] bg-white px-5 pt-3 shadow-2xl sm:rounded-[2rem] sm:pb-5 dark:bg-slate-900`}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-700" />
         <div className="mb-4 flex items-center justify-between">
@@ -41,4 +50,11 @@ export function Sheet({ title, onClose, children, isWide = false }: SheetProps) 
       </div>
     </div>
   )
+}
+
+/** Nach dem Öffnen der Tastatur das angetippte Feld in den sichtbaren Bereich holen */
+function keepFocusedFieldVisible(event: FocusEvent<HTMLElement>) {
+  const field = event.target
+  if (!field.matches('input, select, textarea')) return
+  setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 300)
 }

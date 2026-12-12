@@ -67,3 +67,10 @@ test('Mehrere Einträge auswählen und gemeinsam löschen', async ({ page }) => 
   await expect(list.getByText('Schal')).toBeVisible()
   await expect(list.getByRole('button', { name: 'Auswählen' })).toBeVisible()
 })
+
+test('Tastatur öffnet sich auf dem Handy erst beim Antippen des Betrags', async ({ page, isMobile }) => {
+  await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
+  const amountField = page.getByRole('dialog', { name: 'Neuer Eintrag' }).getByLabel('Betrag')
+  if (isMobile) await expect(amountField).not.toBeFocused()
+  else await expect(amountField).toBeFocused()
+})

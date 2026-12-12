@@ -5,6 +5,7 @@ import { amountToInputText, parseAmount } from '../../domain/money'
 import type { EntryKind, Transaction } from '../../domain/types'
 import { ENTRY_KIND_OPTIONS, SegmentedControl } from '../../ui/SegmentedControl'
 import { Sheet } from '../../ui/Sheet'
+import { hasFinePointer } from '../../ui/deviceCapabilities'
 
 interface TransactionFormProps {
   /** Leeres Objekt = neuer Eintrag */
@@ -52,7 +53,8 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
 
         <div className="relative">
           <input
-            autoFocus={!isEditing}
+            // Auf dem Handy erst beim Antippen fokussieren, sonst öffnet sich die Tastatur sofort
+            autoFocus={!isEditing && hasFinePointer()}
             inputMode="decimal"
             placeholder="0,00"
             aria-label="Betrag"
