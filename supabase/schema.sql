@@ -1,0 +1,111 @@
+-- Finanzblick: Datenbank-Schema für Supabase
+-- Im Supabase-Dashboard unter "SQL Editor" einfügen und ausführen. Mehrfaches Ausführen ist unschädlich.
+--
+-- Sicherheitskonzept:
+--   * Der "anon key" im Frontend ist öffentlich. Schutz entsteht allein durch Row Level Security (RLS):
+--     Jede Zeile gehört genau einem Nutzer (user_id), und nur dieser darf sie lesen oder ändern.
+--   * Nicht angemeldete Nutzer (Rolle "anon") haben keinerlei Zugriff auf die Tabellen.
+--   * Einträge können nur auf eigene Kategorien verweisen (zusammengesetzter Fremdschlüssel).
+--   * delete_my_account() löscht das eigene Konto inkl. aller Daten (DSGVO Art. 17).
+
+-- ---------------------------------------------------------------------------
+-- Tabellen
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.categories (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 40),
+  icon text not null default '📦' check (char_length(icon) <= 16),
+  color text not null default '#64748b' check (color ~ '^#[0-9a-fA-F]{6}$'),
+  kind text not null default 'expense' check (kind in ('expense', 'income')),
+  budget numeric(12, 2) check (budget is null or budget >= 0),
+  sort integer not null default 0,
+  updated_at timestamptz not null default now(),
+  unique (id, user_id)
+);
+
+create table if not exists public.transactions (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind text not null default 'expense' check (kind in ('expense', 'income')),
+  amount numeric(12, 2) not null check (amount >= 0 and amount < 1000000000),
+  category_id uuid,
+  date date not null,
+  note text not null default '' check (char_length(note) <= 200),
+  updated_at timestamptz not null default now(),
+  -- Verweis nur auf Kategorien desselben Nutzers; beim Löschen der Kategorie bleibt der Eintrag erhalten
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
+);
+
+create index if not exists transactions_user_date_idx on public.transactions (user_id, date desc);
+create index if not exists transactions_category_idx on public.transactions (category_id);
+create index if not exists categories_user_idx on public.categories (user_id);
+
+-- ---------------------------------------------------------------------------
+-- Zugriffsrechte und Row Level Security
+-- ---------------------------------------------------------------------------
+
+revoke all on public.categories, public.transactions from anon;
+grant select, insert, update, delete on public.categories, public.transactions to authenticated;
+
+alter table public.categories enable row level security;
+alter table public.transactions enable row level security;
+
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array['categories', 'transactions'] loop
+    execute format('drop policy if exists "own rows: select" on public.%I', table_name);
+    execute format('drop policy if exists "own rows: insert" on public.%I', table_name);
+    execute format('drop policy if exists "own rows: update" on public.%I', table_name);
+    execute format('drop policy if exists "own rows: delete" on public.%I', table_name);
+
+    execute format('create policy "own rows: select" on public.%I for select to authenticated using ((select auth.uid()) = user_id)', table_name);
+    execute format('create policy "own rows: insert" on public.%I for insert to authenticated with check ((select auth.uid()) = user_id)', table_name);
+    execute format('create policy "own rows: update" on public.%I for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', table_name);
+    execute format('create policy "own rows: delete" on public.%I for delete to authenticated using ((select auth.uid()) = user_id)', table_name);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Konto löschen (Recht auf Löschung, DSGVO Art. 17)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  -- Kategorien und Einträge werden über "on delete cascade" mitgelöscht
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Live-Synchronisierung zwischen Geräten (Supabase Realtime beachtet RLS)
+-- ---------------------------------------------------------------------------
+
+alter table public.categories replica identity full;
+alter table public.transactions replica identity full;
+
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.categories;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.transactions;
+  exception when duplicate_object then null;
+  end;
+end $$;
