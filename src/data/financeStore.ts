@@ -1,5 +1,11 @@
 import { findDuplicateCategories } from '../domain/categoryDuplicates'
 import { createDefaultCategories, DEFAULT_CATEGORY_NAMES } from '../domain/defaultCategories'
+import {
+  createSavingsBookingNote,
+  findCategoryByName,
+  SAVINGS_CATEGORY_TEMPLATES,
+  type SavingsBookingDirection,
+} from '../domain/savingsGoals'
 import { createStableId } from '../domain/stableId'
 import type { Category, FinanceData, SavingsGoal, Transaction } from '../domain/types'
 import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
@@ -164,6 +170,37 @@ export class FinanceStore {
 
   deleteSavingsGoal(id: string) {
     return this.commitChange({ type: 'delete', entity: 'savingsGoals', id })
+  }
+
+  /**
+   * Bucht einen Betrag für ein Sparziel als Eintrag, damit er in der Monatsübersicht erscheint.
+   * Die Kategorie „Sparen“ bzw. „Aus Ersparnissen“ wird bei Bedarf angelegt.
+   */
+  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string) {
+    const template = SAVINGS_CATEGORY_TEMPLATES[direction]
+    const existingCategory = findCategoryByName(this.state.categories, template)
+    const category: Category = existingCategory ?? {
+      ...template,
+      // Stabile ID: legen zwei Geräte die Kategorie gleichzeitig an, entsteht sie nur einmal
+      id: await createStableId(`${this.cacheId}:savings-category:${template.name}`),
+      monthlyBudget: null,
+      sortOrder: this.getNextCategorySortOrder(),
+      updatedAt: new Date().toISOString(),
+    }
+    const transaction: Transaction = {
+      id: crypto.randomUUID(),
+      kind: template.kind,
+      amount,
+      categoryId: category.id,
+      date,
+      note: createSavingsBookingNote(savingsGoal),
+      savingsGoalId: savingsGoal.id,
+      updatedAt: new Date().toISOString(),
+    }
+    return this.commitChanges([
+      ...(existingCategory ? [] : [{ type: 'upsert', entity: 'categories', record: category } satisfies EntityChange]),
+      { type: 'upsert', entity: 'transactions', record: transaction },
+    ])
   }
 
   async deleteAccount() {

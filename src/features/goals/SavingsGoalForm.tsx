@@ -31,7 +31,10 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
   }
 
   function handleDelete() {
-    if (savingsGoal.id && confirm(`Sparziel „${savingsGoal.name}“ löschen?`)) {
+    if (
+      savingsGoal.id &&
+      confirm(`Sparziel „${savingsGoal.name}“ löschen? Gebuchte Beträge bleiben als Einträge in der Monatsübersicht erhalten.`)
+    ) {
       void financeStore.deleteSavingsGoal(savingsGoal.id)
       onClose()
     }
@@ -68,8 +71,12 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
 
         <div className="grid grid-cols-2 gap-3">
           <AmountField label="Zielbetrag" placeholder="z. B. 1500" value={targetAmountText} onChange={setTargetAmountText} />
-          <AmountField label="Schon gespart" placeholder="0" value={savedAmountText} onChange={setSavedAmountText} />
+          <AmountField label="Vorher gespart" placeholder="0" value={savedAmountText} onChange={setSavedAmountText} />
         </div>
+        <p className="text-xs text-slate-400">
+          „Vorher gespart“ ist, was du schon vor der App zurückgelegt hast. Neue Beträge buchst du über „Betrag buchen“, sie erscheinen dann
+          als Eintrag in der Monatsübersicht.
+        </p>
 
         {validationError && (
           <p role="alert" className="text-sm text-rose-600">

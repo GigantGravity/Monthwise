@@ -1,27 +1,27 @@
 import { useState, type FormEvent } from 'react'
 import { financeStore } from '../../data/store'
+import { getTodayISO } from '../../domain/date'
 import { formatMoney, parseAmount } from '../../domain/money'
-import { applyDeposit } from '../../domain/savingsGoals'
+import { SAVINGS_CATEGORY_TEMPLATES, type SavingsBookingDirection } from '../../domain/savingsGoals'
 import type { SavingsGoal } from '../../domain/types'
 import { hasFinePointer } from '../../ui/deviceCapabilities'
 import { SegmentedControl } from '../../ui/SegmentedControl'
 import { Sheet } from '../../ui/Sheet'
 
-type DepositDirection = 'deposit' | 'withdrawal'
-
-const DIRECTION_OPTIONS: Array<{ value: DepositDirection; label: string }> = [
+const DIRECTION_OPTIONS: Array<{ value: SavingsBookingDirection; label: string }> = [
   { value: 'deposit', label: 'Einzahlen' },
   { value: 'withdrawal', label: 'Entnehmen' },
 ]
 
 interface SavingsGoalDepositFormProps {
   savingsGoal: SavingsGoal
+  savedAmount: number
   onClose: () => void
 }
 
-/** Betrag zu einem Sparziel hinzufügen oder wieder herausnehmen */
-export function SavingsGoalDepositForm({ savingsGoal, onClose }: SavingsGoalDepositFormProps) {
-  const [direction, setDirection] = useState<DepositDirection>('deposit')
+/** Betrag für ein Sparziel buchen: erscheint als Eintrag in der Monatsübersicht */
+export function SavingsGoalDepositForm({ savingsGoal, savedAmount, onClose }: SavingsGoalDepositFormProps) {
+  const [direction, setDirection] = useState<SavingsBookingDirection>('deposit')
   const [amountText, setAmountText] = useState('')
   const [validationError, setValidationError] = useState('')
 
@@ -29,16 +29,25 @@ export function SavingsGoalDepositForm({ savingsGoal, onClose }: SavingsGoalDepo
     event.preventDefault()
     const amount = parseAmount(amountText)
     if (!amount) return setValidationError('Bitte einen gültigen Betrag eingeben.')
-    const savedAmount = applyDeposit(savingsGoal.savedAmount, direction === 'deposit' ? amount : -amount)
-    void financeStore.saveSavingsGoal({ ...savingsGoal, savedAmount })
+    if (direction === 'withdrawal' && amount > savedAmount) {
+      return setValidationError(`Du kannst höchstens ${formatMoney(savedAmount)} entnehmen.`)
+    }
+    void financeStore.bookSavingsAmount(savingsGoal, amount, direction, getTodayISO())
     onClose()
   }
 
   return (
     <Sheet title={`${savingsGoal.icon} ${savingsGoal.name}`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
-        <p className="text-sm text-slate-500">Bisher gespart: {formatMoney(savingsGoal.savedAmount)}</p>
-        <SegmentedControl options={DIRECTION_OPTIONS} value={direction} onChange={setDirection} />
+        <p className="text-sm text-slate-500">Bisher gespart: {formatMoney(savedAmount)}</p>
+        <SegmentedControl
+          options={DIRECTION_OPTIONS}
+          value={direction}
+          onChange={(value) => {
+            setDirection(value)
+            setValidationError('')
+          }}
+        />
         <div className="relative">
           <input
             // Auf dem Handy erst beim Antippen fokussieren, sonst öffnet sich die Tastatur sofort
@@ -55,6 +64,10 @@ export function SavingsGoalDepositForm({ savingsGoal, onClose }: SavingsGoalDepo
           />
           <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xl font-semibold text-slate-400">€</span>
         </div>
+        <p className="text-xs text-slate-400">
+          Wird heute als {direction === 'deposit' ? 'Ausgabe' : 'Einnahme'} „{SAVINGS_CATEGORY_TEMPLATES[direction].name}“ in der
+          Monatsübersicht eingetragen.
+        </p>
         {validationError && (
           <p role="alert" className="text-sm text-rose-600">
             {validationError}

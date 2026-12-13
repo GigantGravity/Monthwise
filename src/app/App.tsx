@@ -8,7 +8,8 @@ import { getCurrentMonthKey } from '../domain/date'
 import type { Transaction } from '../domain/types'
 import { AuthScreen } from '../features/auth/AuthScreen'
 import { useSession } from '../features/auth/useSession'
-import { BudgetView } from '../features/budget/BudgetView'
+import { CategoriesView } from '../features/categories/CategoriesView'
+import { SavingsGoalsView } from '../features/goals/SavingsGoalsView'
 import { MonthView } from '../features/month/MonthView'
 import { SearchView } from '../features/search/SearchView'
 import { SettingsView } from '../features/settings/SettingsView'
@@ -88,7 +89,8 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
                 }}
               />
             )}
-            {activeTab === 'budget' && <BudgetView month={displayedMonth} />}
+            {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
+            {activeTab === 'goals' && <SavingsGoalsView />}
             {activeTab === 'settings' && <SettingsView email={email} onSignInRequested={onSignInRequested} />}
           </>
         )}

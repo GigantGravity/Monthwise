@@ -1,27 +1,28 @@
 import { useMemo, useState } from 'react'
 import { useFinanceState } from '../../data/store'
 import { formatMoney } from '../../domain/money'
-import { sortSavingsGoals } from '../../domain/savingsGoals'
+import { calculateSavedAmounts, sortSavingsGoals } from '../../domain/savingsGoals'
 import type { SavingsGoal } from '../../domain/types'
 import { SavingsGoalCard } from './SavingsGoalCard'
 import { SavingsGoalDepositForm } from './SavingsGoalDepositForm'
 import { SavingsGoalForm } from './SavingsGoalForm'
 
-export function SavingsGoalsSection() {
+export function SavingsGoalsView() {
   const savingsGoals = useFinanceState((state) => state.savingsGoals)
+  const transactions = useFinanceState((state) => state.transactions)
+  const savedAmounts = useMemo(() => calculateSavedAmounts(savingsGoals, transactions), [savingsGoals, transactions])
+  const getSavedAmount = (savingsGoal: SavingsGoal) => savedAmounts.get(savingsGoal.id) ?? savingsGoal.savedAmount
   const sortedSavingsGoals = useMemo(() => sortSavingsGoals(savingsGoals), [savingsGoals])
   const [editedSavingsGoal, setEditedSavingsGoal] = useState<Partial<SavingsGoal> | null>(null)
   // Nur die ID merken, damit das Fenster immer den aktuellen Stand zeigt (z. B. nach Sync von einem anderen Gerät)
   const [depositSavingsGoalId, setDepositSavingsGoalId] = useState<string | null>(null)
   const depositSavingsGoal = savingsGoals.find((savingsGoal) => savingsGoal.id === depositSavingsGoalId)
-  const totalSaved = savingsGoals.reduce((sum, savingsGoal) => sum + savingsGoal.savedAmount, 0)
+  const totalSaved = savingsGoals.reduce((sum, savingsGoal) => sum + getSavedAmount(savingsGoal), 0)
 
   return (
-    <section className="space-y-4" aria-labelledby="savings-goals-heading">
+    <div className="space-y-4">
       <header className="flex items-center justify-between pt-2">
-        <h2 id="savings-goals-heading" className="text-2xl font-bold">
-          Sparziele
-        </h2>
+        <h1 className="text-2xl font-bold">Sparziele</h1>
         <button onClick={() => setEditedSavingsGoal({})} className="btn-ghost py-2! text-sm">
           + Neues Ziel
         </button>
@@ -48,6 +49,7 @@ export function SavingsGoalsSection() {
               <SavingsGoalCard
                 key={savingsGoal.id}
                 savingsGoal={savingsGoal}
+                savedAmount={getSavedAmount(savingsGoal)}
                 onEdit={() => setEditedSavingsGoal(savingsGoal)}
                 onDeposit={() => setDepositSavingsGoalId(savingsGoal.id)}
               />
@@ -57,7 +59,13 @@ export function SavingsGoalsSection() {
       )}
 
       {editedSavingsGoal && <SavingsGoalForm savingsGoal={editedSavingsGoal} onClose={() => setEditedSavingsGoal(null)} />}
-      {depositSavingsGoal && <SavingsGoalDepositForm savingsGoal={depositSavingsGoal} onClose={() => setDepositSavingsGoalId(null)} />}
-    </section>
+      {depositSavingsGoal && (
+        <SavingsGoalDepositForm
+          savingsGoal={depositSavingsGoal}
+          savedAmount={getSavedAmount(depositSavingsGoal)}
+          onClose={() => setDepositSavingsGoalId(null)}
+        />
+      )}
+    </div>
   )
 }

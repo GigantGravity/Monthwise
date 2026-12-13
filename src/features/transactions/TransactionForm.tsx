@@ -35,7 +35,16 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
     const amount = parseAmount(amountText)
     if (!amount) return setValidationError('Bitte einen gültigen Betrag eingeben.')
     if (!selectedCategoryId) return setValidationError('Bitte eine Kategorie wählen.')
-    void financeStore.saveTransaction({ id: transaction.id, kind, amount, date, note: note.trim(), categoryId: selectedCategoryId })
+    void financeStore.saveTransaction({
+      id: transaction.id,
+      kind,
+      amount,
+      date,
+      note: note.trim(),
+      categoryId: selectedCategoryId,
+      // Gebuchte Beträge eines Sparziels bleiben beim Bearbeiten mit dem Ziel verknüpft
+      savingsGoalId: transaction.savingsGoalId ?? null,
+    })
     onClose()
   }
 

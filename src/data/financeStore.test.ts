@@ -47,7 +47,7 @@ const createMemoryStorage = () => {
   }
 }
 
-const transactionInput = { kind: 'expense' as const, amount: 12.5, categoryId: null, date: '2026-12-12', note: 'Rewe' }
+const transactionInput = { kind: 'expense' as const, amount: 12.5, categoryId: null, date: '2026-12-12', note: 'Rewe', savingsGoalId: null }
 
 describe('FinanceStore', () => {
   let repository: FakeRepository
@@ -216,6 +216,28 @@ describe('FinanceStore', () => {
 
     await store.deleteSavingsGoal(savingsGoal.id)
     expect(repository.data.savingsGoals).toEqual([])
+  })
+
+  it('bucht Beträge für ein Sparziel als Einträge und legt die Kategorie nur einmal an', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0 })
+    const [savingsGoal] = store.getState().savingsGoals
+
+    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12')
+    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13')
+    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14')
+
+    const bookings = repository.data.transactions.map(({ kind, amount, note, savingsGoalId }) => ({ kind, amount, note, savingsGoalId }))
+    expect(bookings).toEqual([
+      { kind: 'expense', amount: 50, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+      { kind: 'expense', amount: 30, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+      { kind: 'income', amount: 20, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+    ])
+    const savingCategories = repository.data.categories.filter((category) => category.icon === '🐷')
+    expect(savingCategories.map(({ name, kind }) => ({ name, kind }))).toEqual([
+      { name: 'Sparen', kind: 'expense' },
+      { name: 'Aus Ersparnissen', kind: 'income' },
+    ])
   })
 
   it('liest gespeicherte Daten älterer Versionen ohne Sparziele', async () => {

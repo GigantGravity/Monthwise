@@ -20,6 +20,7 @@ export interface TransactionRow {
   category_id: string | null
   date: string
   note: string | null
+  savings_goal_id: string | null
   updated_at: string
 }
 
@@ -62,6 +63,7 @@ export const transactionFromRow = (row: TransactionRow): Transaction => ({
   categoryId: row.category_id,
   date: row.date,
   note: row.note ?? '',
+  savingsGoalId: row.savings_goal_id ?? null,
   updatedAt: row.updated_at,
 })
 
@@ -72,6 +74,8 @@ export const transactionToRow = (transaction: Transaction): TransactionRow => ({
   category_id: transaction.categoryId,
   date: transaction.date,
   note: transaction.note,
+  // Ältere zwischengespeicherte Einträge kennen das Feld noch nicht
+  savings_goal_id: transaction.savingsGoalId ?? null,
   updated_at: transaction.updatedAt,
 })
 

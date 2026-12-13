@@ -25,6 +25,7 @@ export function buildTransaction(overrides: Partial<Transaction> = {}): Transact
     categoryId: null,
     date: '2026-12-01',
     note: '',
+    savingsGoalId: null,
     updatedAt: '2026-12-01T10:00:00.000Z',
     ...overrides,
   }

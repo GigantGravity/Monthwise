@@ -5,7 +5,7 @@
 --   * Der "anon key" im Frontend ist öffentlich. Schutz entsteht allein durch Row Level Security (RLS):
 --     Jede Zeile gehört genau einem Nutzer (user_id), und nur dieser darf sie lesen oder ändern.
 --   * Nicht angemeldete Nutzer (Rolle "anon") haben keinerlei Zugriff auf die Tabellen.
---   * Einträge können nur auf eigene Kategorien verweisen (zusammengesetzter Fremdschlüssel).
+--   * Einträge können nur auf eigene Kategorien und Sparziele verweisen (zusammengesetzte Fremdschlüssel).
 --   * delete_my_account() löscht das eigene Konto inkl. aller Daten (DSGVO Art. 17).
 
 -- ---------------------------------------------------------------------------
@@ -44,14 +44,29 @@ create table if not exists public.savings_goals (
   name text not null check (char_length(name) between 1 and 40),
   icon text not null default '🎯' check (char_length(icon) <= 16),
   target_amount numeric(12, 2) not null check (target_amount > 0 and target_amount < 1000000000),
+  -- Startbetrag; gebuchte Ein- und Auszahlungen sind Einträge mit savings_goal_id
   saved_amount numeric(12, 2) not null default 0 check (saved_amount >= 0 and saved_amount < 1000000000),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (id, user_id)
 );
+
+-- Ein Eintrag kann eine Ein- oder Auszahlung für ein eigenes Sparziel sein (nachträglich ergänzt, deshalb per alter table)
+alter table public.transactions add column if not exists savings_goal_id uuid;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'transactions_savings_goal_fkey') then
+    -- Beim Löschen des Ziels bleibt der Eintrag erhalten, verliert aber die Verknüpfung
+    alter table public.transactions add constraint transactions_savings_goal_fkey
+      foreign key (savings_goal_id, user_id) references public.savings_goals (id, user_id) on delete set null (savings_goal_id);
+  end if;
+end $$;
 
 create index if not exists transactions_user_date_idx on public.transactions (user_id, date desc);
 create index if not exists transactions_category_idx on public.transactions (category_id);
 create index if not exists categories_user_idx on public.categories (user_id);
 create index if not exists savings_goals_user_idx on public.savings_goals (user_id);
+create index if not exists transactions_savings_goal_idx on public.transactions (savings_goal_id);
 
 -- ---------------------------------------------------------------------------
 -- Zugriffsrechte und Row Level Security

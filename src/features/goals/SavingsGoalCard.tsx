@@ -8,12 +8,14 @@ const REACHED_COLOR = '#10b981'
 
 interface SavingsGoalCardProps {
   savingsGoal: SavingsGoal
+  /** Startbetrag plus gebuchte Beträge */
+  savedAmount: number
   onEdit: () => void
   onDeposit: () => void
 }
 
-export function SavingsGoalCard({ savingsGoal, onEdit, onDeposit }: SavingsGoalCardProps) {
-  const progress = calculateSavingsGoalProgress(savingsGoal)
+export function SavingsGoalCard({ savingsGoal, savedAmount, onEdit, onDeposit }: SavingsGoalCardProps) {
+  const progress = calculateSavingsGoalProgress(savingsGoal.targetAmount, savedAmount)
   return (
     <article className="card space-y-3" aria-label={`Sparziel ${savingsGoal.name}`}>
       <button onClick={onEdit} className="flex w-full items-center gap-3 text-left" aria-label={`${savingsGoal.name} bearbeiten`}>
@@ -23,7 +25,7 @@ export function SavingsGoalCard({ savingsGoal, onEdit, onDeposit }: SavingsGoalC
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{savingsGoal.name}</p>
           <p className="text-sm text-slate-500">
-            <b className="text-slate-700 tabular-nums dark:text-slate-200">{formatMoney(savingsGoal.savedAmount)}</b> von{' '}
+            <b className="text-slate-700 tabular-nums dark:text-slate-200">{formatMoney(savedAmount)}</b> von{' '}
             <span className="tabular-nums">{formatMoney(savingsGoal.targetAmount)}</span>
           </p>
         </div>

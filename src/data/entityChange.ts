@@ -28,7 +28,16 @@ export function applyChange(data: FinanceData, change: EntityChange): FinanceDat
   }
   const withoutDeleted = <T extends { id: string }>(records: T[]) => records.filter((record) => record.id !== change.id)
   if (change.entity === 'transactions') return { ...data, transactions: withoutDeleted(data.transactions) }
-  if (change.entity === 'savingsGoals') return { ...data, savingsGoals: withoutDeleted(data.savingsGoals) }
+  if (change.entity === 'savingsGoals') {
+    // Gebuchte Beträge bleiben als Einträge erhalten, gehören aber zu keinem Ziel mehr (wie in der Datenbank)
+    return {
+      ...data,
+      savingsGoals: withoutDeleted(data.savingsGoals),
+      transactions: data.transactions.map((transaction) =>
+        transaction.savingsGoalId === change.id ? { ...transaction, savingsGoalId: null } : transaction,
+      ),
+    }
+  }
   // Gelöschte Kategorie: Einträge bleiben erhalten, verlieren aber ihre Kategorie (wie in der Datenbank)
   return {
     ...data,

@@ -19,6 +19,8 @@ insert into public.transactions (id, amount, category_id, date)
   values ('20000000-0000-0000-0000-00000000000a', 12.5, '10000000-0000-0000-0000-00000000000a', '2026-12-01');
 insert into public.savings_goals (id, name, target_amount, saved_amount)
   values ('30000000-0000-0000-0000-00000000000a', 'Urlaub A', 1500, 200);
+insert into public.transactions (id, amount, date, savings_goal_id)
+  values ('20000000-0000-0000-0000-0000000000a2', 50, '2026-12-02', '30000000-0000-0000-0000-00000000000a');
 
 -- Nutzer B legt Daten an
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
@@ -56,6 +58,12 @@ begin
     insert into public.transactions (id, amount, category_id, date)
       values ('20000000-0000-0000-0000-0000000000ff', 1, '10000000-0000-0000-0000-00000000000a', '2026-12-01');
     raise exception 'B konnte auf eine fremde Kategorie verweisen';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    insert into public.transactions (id, amount, date, savings_goal_id)
+      values ('20000000-0000-0000-0000-0000000000fe', 1, '2026-12-01', '30000000-0000-0000-0000-00000000000a');
+    raise exception 'B konnte auf ein fremdes Sparziel verweisen';
   exception when foreign_key_violation then null;
   end;
 
@@ -100,6 +108,14 @@ do $$
 begin
   assert (select category_id from public.transactions where id = '20000000-0000-0000-0000-00000000000a') is null,
     'Eintrag sollte nach Löschen der Kategorie ohne Kategorie bestehen bleiben';
+end $$;
+
+-- Gelöschtes Sparziel: gebuchter Eintrag bleibt, Verknüpfung wird entfernt
+delete from public.savings_goals where id = '30000000-0000-0000-0000-00000000000a';
+do $$
+begin
+  assert (select savings_goal_id from public.transactions where id = '20000000-0000-0000-0000-0000000000a2') is null,
+    'Eintrag sollte nach Löschen des Sparziels ohne Verknüpfung bestehen bleiben';
 end $$;
 
 -- 7. Nicht angemeldet: kein Zugriff

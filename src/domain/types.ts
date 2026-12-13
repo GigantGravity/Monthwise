@@ -20,6 +20,8 @@ export interface Transaction {
   /** ISO-Datum YYYY-MM-DD */
   date: string
   note: string
+  /** Ein- oder Auszahlung für dieses Sparziel, sonst null */
+  savingsGoalId: string | null
   updatedAt: string
 }
 
@@ -29,7 +31,7 @@ export interface SavingsGoal {
   icon: string
   /** Zielbetrag in Euro */
   targetAmount: number
-  /** Bisher zurückgelegt in Euro */
+  /** Schon vor dem ersten gebuchten Betrag gespart, in Euro. Gebuchte Beträge sind Einträge mit savingsGoalId. */
   savedAmount: number
   updatedAt: string
 }

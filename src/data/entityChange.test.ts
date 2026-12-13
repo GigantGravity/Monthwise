@@ -23,6 +23,16 @@ describe('applyChange', () => {
     expect(result).toEqual({ categories: [], transactions: [{ ...transaction, categoryId: null }], savingsGoals: [] })
   })
 
+  it('löst beim Löschen eines Sparziels die Verknüpfung, die gebuchten Einträge bleiben', () => {
+    const savingsGoal = buildSavingsGoal()
+    const deposit = buildTransaction({ savingsGoalId: savingsGoal.id })
+    const result = applyChange(
+      { categories: [], transactions: [deposit], savingsGoals: [savingsGoal] },
+      { type: 'delete', entity: 'savingsGoals', id: savingsGoal.id },
+    )
+    expect(result).toEqual({ categories: [], transactions: [{ ...deposit, savingsGoalId: null }], savingsGoals: [] })
+  })
+
   it('legt Sparziele an und löscht sie wieder', () => {
     const savingsGoal = buildSavingsGoal()
     const empty = { categories: [], transactions: [], savingsGoals: [] }

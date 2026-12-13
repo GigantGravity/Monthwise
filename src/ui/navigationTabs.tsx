@@ -1,4 +1,4 @@
-export type AppTab = 'month' | 'trend' | 'budget' | 'settings'
+export type AppTab = 'month' | 'trend' | 'goals' | 'categories' | 'settings'
 
 interface TabDefinition {
   id: AppTab
@@ -19,9 +19,16 @@ export const APP_TABS: TabDefinition[] = [
   },
   { id: 'trend', mobileLabel: 'Verlauf', desktopLabel: 'Verlauf', iconPath: 'M4 20V10m6 10V4m6 16v-7m6 7H2' },
   {
-    id: 'budget',
-    mobileLabel: 'Budget',
-    desktopLabel: 'Budget & Ziele',
+    id: 'goals',
+    mobileLabel: 'Ziele',
+    desktopLabel: 'Sparziele',
+    // Zielscheibe
+    iconPath: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+  },
+  {
+    id: 'categories',
+    mobileLabel: 'Kategorien',
+    desktopLabel: 'Kategorien',
     iconPath: 'M4 6h6v6H4zM14 6h6v6h-6zM4 16h6v4H4zM14 16h6v4h-6z',
   },
   { id: 'settings', mobileLabel: 'Mehr', desktopLabel: 'Einstellungen', iconPath: GEAR_ICON },

@@ -30,7 +30,7 @@ export function CategoriesView({ month }: { month: MonthKey }) {
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-2">
-        <h2 className="text-2xl font-bold">Kategorien</h2>
+        <h1 className="text-2xl font-bold">Kategorien</h1>
         <button onClick={() => setEditedCategory({ kind: 'expense' })} className="btn-ghost py-2! text-sm">
           + Neu
         </button>

@@ -1,43 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { buildSavingsGoal } from '../testing/factories'
-import { applyDeposit, calculateSavingsGoalProgress, sortSavingsGoals } from './savingsGoals'
+import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
+import { calculateSavedAmounts, calculateSavingsGoalProgress, findCategoryByName, sortSavingsGoals } from './savingsGoals'
 
-describe('calculateSavingsGoalProgress', () => {
-  it('berechnet Fortschritt und fehlenden Betrag', () => {
-    expect(calculateSavingsGoalProgress({ targetAmount: 1500, savedAmount: 450 })).toEqual({
-      ratio: 0.3,
-      remaining: 1050,
-      isReached: false,
-    })
-  })
-
-  it('meldet ein erreichtes Ziel, auch wenn mehr gespart wurde', () => {
-    expect(calculateSavingsGoalProgress({ targetAmount: 1500, savedAmount: 1600 })).toEqual({
-      ratio: 1600 / 1500,
-      remaining: 0,
-      isReached: true,
-    })
+describe('calculateSavedAmounts', () => {
+  it('rechnet zum Startbetrag Einzahlungen hinzu und zieht Entnahmen ab, auf den Cent genau', () => {
+    const vacation = buildSavingsGoal({ savedAmount: 100 })
+    const laptop = buildSavingsGoal({ savedAmount: 0 })
+    const savedAmounts = calculateSavedAmounts(
+      [vacation, laptop],
+      [
+        buildTransaction({ savingsGoalId: vacation.id, kind: 'expense', amount: 0.1 }),
+        buildTransaction({ savingsGoalId: vacation.id, kind: 'expense', amount: 0.2 }),
+        buildTransaction({ savingsGoalId: vacation.id, kind: 'income', amount: 30 }),
+        buildTransaction({ savingsGoalId: null, amount: 999 }),
+        buildTransaction({ savingsGoalId: 'deleted-goal', amount: 999 }),
+      ],
+    )
+    expect(savedAmounts.get(vacation.id)).toBe(70.3)
+    expect(savedAmounts.get(laptop.id)).toBe(0)
   })
 })
 
-describe('applyDeposit', () => {
-  it('rechnet auf den Cent genau', () => {
-    expect(applyDeposit(0.1, 0.2)).toBe(0.3)
+describe('calculateSavingsGoalProgress', () => {
+  it('berechnet Fortschritt und fehlenden Betrag', () => {
+    expect(calculateSavingsGoalProgress(1500, 450)).toEqual({ ratio: 0.3, remaining: 1050, isReached: false })
   })
 
-  it('entnimmt Geld, aber nie mehr als gespart wurde', () => {
-    expect(applyDeposit(100, -30)).toBe(70)
-    expect(applyDeposit(100, -130)).toBe(0)
+  it('meldet ein erreichtes Ziel, auch wenn mehr gespart wurde', () => {
+    expect(calculateSavingsGoalProgress(1500, 1600)).toEqual({ ratio: 1600 / 1500, remaining: 0, isReached: true })
+  })
+})
+
+describe('findCategoryByName', () => {
+  it('findet eine Kategorie gleicher Art unabhängig von Groß- und Kleinschreibung', () => {
+    const saving = buildCategory({ name: ' sparen ', kind: 'expense' })
+    const categories = [buildCategory({ name: 'Sparen', kind: 'income' }), saving]
+    expect(findCategoryByName(categories, { name: 'Sparen', kind: 'expense' })).toBe(saving)
+    expect(findCategoryByName(categories, { name: 'Urlaub', kind: 'expense' })).toBeUndefined()
   })
 })
 
 describe('sortSavingsGoals', () => {
   it('sortiert alphabetisch mit deutschen Umlauten', () => {
-    const names = sortSavingsGoals([
-      buildSavingsGoal({ name: 'Urlaub' }),
-      buildSavingsGoal({ name: 'Auto' }),
-      buildSavingsGoal({ name: 'Ärztin' }),
-    ]).map((goal) => goal.name)
-    expect(names).toEqual(['Ärztin', 'Auto', 'Urlaub'])
+    const goals = [buildSavingsGoal({ name: 'Urlaub' }), buildSavingsGoal({ name: 'Auto' }), buildSavingsGoal({ name: 'Ärztin' })]
+    expect(sortSavingsGoals(goals).map((goal) => goal.name)).toEqual(['Ärztin', 'Auto', 'Urlaub'])
   })
 })
