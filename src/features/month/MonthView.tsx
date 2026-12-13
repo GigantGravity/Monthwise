@@ -19,9 +19,10 @@ interface MonthViewProps {
   month: MonthKey
   onMonthChange: (month: MonthKey) => void
   onEditTransaction: (transaction: Transaction) => void
+  onOpenSearch: () => void
 }
 
-export function MonthView({ month, onMonthChange, onEditTransaction }: MonthViewProps) {
+export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearch }: MonthViewProps) {
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useFinanceState((state) => state.categories)
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null)
@@ -65,8 +66,11 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
           </h1>
           <MonthStepButton label="Nächster Monat" symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
-        <div className="lg:hidden">
-          <SyncStatusBadge />
+        <div className="flex items-center gap-1">
+          <div className="lg:hidden">
+            <SyncStatusBadge />
+          </div>
+          <SearchButton onClick={onOpenSearch} />
         </div>
       </header>
       {month !== getCurrentMonthKey() && (
@@ -92,13 +96,27 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
         <TransactionList
           transactions={visibleTransactions}
           categories={categories}
-          isFiltered={selectedCategoryKey !== null}
-          onClearFilter={() => setSelectedCategoryKey(null)}
+          onClearFilter={selectedCategoryKey ? () => setSelectedCategoryKey(null) : undefined}
           onSelectTransaction={onEditTransaction}
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
     </div>
+  )
+}
+
+function SearchButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Einträge suchen"
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </button>
   )
 }
 
