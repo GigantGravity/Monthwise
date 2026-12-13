@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { addEntry, openApp } from './helpers'
 
 async function setFoodBudget(page: Page, budget: string) {
-  await page.getByRole('button', { name: 'Kategorien' }).click()
+  await page.getByRole('button', { name: /^Budget/ }).click()
   await page
     .getByRole('region', { name: 'Ausgaben' })
     .getByRole('button', { name: /Lebensmittel/ })

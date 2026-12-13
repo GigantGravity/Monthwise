@@ -7,7 +7,9 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Ausgaben und Einnahmen in Sekunden erfassen (Betrag, Kategorie, Datum, Notiz)
 - Monatsübersicht: Ausgaben, Einnahmen, was übrig bleibt, Vergleich zum Vormonat
 - Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen filtert die Einträge
-- Monatsbudgets pro Kategorie mit Fortschrittsbalken
+- Monatsbudgets pro Kategorie mit Fortschrittsbalken und Warnung, sobald 80 % erreicht sind
+- Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken, Einzahlen und Entnehmen
+- Suche über alle Einträge nach Text (Notiz, Kategorie), Betrag und Zeitraum
 - Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Emoji und Farbe
 - Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
@@ -49,6 +51,8 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 4. Im Projektordner die Datei `.env.example` nach `.env` kopieren und die beiden Werte eintragen.
 5. Optional: Unter **Authentication → Sign In / Providers → Email** „Confirm email" ausschalten, dann musst du nach der Registrierung keine Bestätigungs-Mail anklicken.
 6. `npm run dev` neu starten, Konto anlegen, fertig.
+
+**Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (z. B. neue Tabelle `savings_goals` für Sparziele), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
 
 ## Online stellen (damit das iPhone die App erreicht)
 
