@@ -1,7 +1,7 @@
 import { findDuplicateCategories } from '../domain/categoryDuplicates'
 import { createDefaultCategories, DEFAULT_CATEGORY_NAMES } from '../domain/defaultCategories'
 import { createStableId } from '../domain/stableId'
-import type { Category, FinanceData, Transaction } from '../domain/types'
+import type { Category, FinanceData, SavingsGoal, Transaction } from '../domain/types'
 import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
 import { JsonStorage, type KeyValueStorage } from './jsonStorage'
 import { OfflineError, type RemoteRepository } from './remoteRepository'
@@ -17,8 +17,9 @@ export interface FinanceState extends FinanceData {
 
 export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt'> & { id?: string }
 export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder'> & { id?: string; sortOrder?: number }
+export type SavingsGoalInput = Omit<SavingsGoal, 'id' | 'updatedAt'> & { id?: string }
 
-const EMPTY_DATA: FinanceData = { categories: [], transactions: [] }
+const EMPTY_DATA: FinanceData = { categories: [], transactions: [], savingsGoals: [] }
 /** Datenbestand ohne Konto (nur auf diesem Gerät) */
 export const LOCAL_CACHE_ID = 'local'
 const createDataKey = (cacheId: string) => `monthwise:data:${cacheId}`
@@ -64,7 +65,7 @@ export class FinanceStore {
     this.repository = repository
     this.cacheId = cacheId
     this.pendingChanges = this.storage.read<EntityChange[]>(this.pendingChangesKey, [])
-    const cachedData = this.storage.read<FinanceData | null>(this.dataKey, null)
+    const cachedData = this.readCachedData(this.dataKey)
 
     this.setState({
       ...(cachedData ?? EMPTY_DATA),
@@ -75,7 +76,7 @@ export class FinanceStore {
     })
 
     if (!repository) {
-      if (!cachedData) this.replaceLocalData({ categories: createDefaultCategories(), transactions: [] })
+      if (!cachedData) this.replaceLocalData({ ...EMPTY_DATA, categories: createDefaultCategories() })
       this.setState({ isLoaded: true })
       return
     }
@@ -156,6 +157,15 @@ export class FinanceStore {
     return this.commitChange({ type: 'delete', entity: 'categories', id })
   }
 
+  saveSavingsGoal(input: SavingsGoalInput) {
+    const record: SavingsGoal = { ...input, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    return this.commitChange({ type: 'upsert', entity: 'savingsGoals', record })
+  }
+
+  deleteSavingsGoal(id: string) {
+    return this.commitChange({ type: 'delete', entity: 'savingsGoals', id })
+  }
+
   async deleteAccount() {
     if (!this.repository) throw new Error('Kein Konto verbunden')
     await this.repository.deleteAccount()
@@ -166,6 +176,17 @@ export class FinanceStore {
 
   private get dataKey() {
     return createDataKey(this.cacheId)
+  }
+
+  /** Ältere App-Versionen haben noch nicht alle Datenarten gespeichert, fehlende sind leer */
+  private readCachedData(key: string): FinanceData | null {
+    const cachedData = this.storage.read<Partial<FinanceData> | null>(key, null)
+    return cachedData && { ...EMPTY_DATA, ...cachedData }
+  }
+
+  private get currentData(): FinanceData {
+    const { categories, transactions, savingsGoals } = this.state
+    return { categories, transactions, savingsGoals }
   }
 
   private get pendingChangesKey() {
@@ -183,16 +204,16 @@ export class FinanceStore {
   }
 
   private applyLocally(change: EntityChange) {
-    this.replaceLocalData(applyChange(this.state, change))
+    this.replaceLocalData(applyChange(this.currentData, change))
   }
 
-  private replaceLocalData({ categories, transactions }: FinanceData) {
-    this.setState({ categories, transactions })
-    this.storage.write(this.dataKey, { categories, transactions })
+  private replaceLocalData(data: FinanceData) {
+    this.setState(data)
+    this.storage.write(this.dataKey, data)
   }
 
   private receiveRemoteChange = (change: EntityChange) => {
-    if (!isOutdated(change, this.state)) this.applyLocally(change)
+    if (!isOutdated(change, this.currentData)) this.applyLocally(change)
   }
 
   private commitChange(change: EntityChange) {
@@ -206,7 +227,7 @@ export class FinanceStore {
   }
 
   private applyLocalChanges(changes: EntityChange[]) {
-    this.replaceLocalData(changes.reduce(applyChange, { categories: this.state.categories, transactions: this.state.transactions }))
+    this.replaceLocalData(changes.reduce(applyChange, this.currentData))
   }
 
   private async uploadAndReport() {
@@ -235,16 +256,16 @@ export class FinanceStore {
   }
 
   /**
-   * Wer die App erst ohne Konto genutzt hat und sich dann anmeldet, behält seine Einträge:
+   * Wer die App erst ohne Konto genutzt hat und sich dann anmeldet, behält seine Einträge und Sparziele:
    * Sie werden ins Konto übernommen und danach vom lokalen Speicher entfernt.
    * Gleichnamige Kategorien führt der anschließende Sync zusammen.
    */
   private adoptDataWithoutAccount() {
     const localDataKey = createDataKey(LOCAL_CACHE_ID)
-    const localData = this.storage.read<FinanceData | null>(localDataKey, null)
+    const localData = this.readCachedData(localDataKey)
     if (!localData) return
     this.storage.remove(localDataKey)
-    if (localData.transactions.length === 0) return
+    if (localData.transactions.length === 0 && localData.savingsGoals.length === 0) return
     const now = new Date().toISOString()
     this.queueLocalChanges([
       ...localData.categories.map((category): EntityChange => ({
@@ -256,6 +277,11 @@ export class FinanceStore {
         type: 'upsert',
         entity: 'transactions',
         record: { ...transaction, updatedAt: now },
+      })),
+      ...localData.savingsGoals.map((savingsGoal): EntityChange => ({
+        type: 'upsert',
+        entity: 'savingsGoals',
+        record: { ...savingsGoal, updatedAt: now },
       })),
     ])
   }

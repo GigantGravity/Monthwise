@@ -23,9 +23,21 @@ export interface Transaction {
   updatedAt: string
 }
 
+export interface SavingsGoal {
+  id: string
+  name: string
+  icon: string
+  /** Zielbetrag in Euro */
+  targetAmount: number
+  /** Bisher zurückgelegt in Euro */
+  savedAmount: number
+  updatedAt: string
+}
+
 export interface FinanceData {
   categories: Category[]
   transactions: Transaction[]
+  savingsGoals: SavingsGoal[]
 }
 
 export type EntityName = keyof FinanceData

@@ -17,6 +17,8 @@ select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 insert into public.categories (id, name) values ('10000000-0000-0000-0000-00000000000a', 'Lebensmittel A');
 insert into public.transactions (id, amount, category_id, date)
   values ('20000000-0000-0000-0000-00000000000a', 12.5, '10000000-0000-0000-0000-00000000000a', '2026-12-01');
+insert into public.savings_goals (id, name, target_amount, saved_amount)
+  values ('30000000-0000-0000-0000-00000000000a', 'Urlaub A', 1500, 200);
 
 -- Nutzer B legt Daten an
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
@@ -27,16 +29,25 @@ begin
   -- 1. B sieht keine Daten von A
   assert (select count(*) from public.transactions) = 0, 'B darf die Einträge von A nicht sehen';
   assert (select count(*) from public.categories) = 1, 'B darf nur die eigene Kategorie sehen';
+  assert (select count(*) from public.savings_goals) = 0, 'B darf die Sparziele von A nicht sehen';
 
   -- 2. B kann Daten von A weder ändern noch löschen (betrifft 0 Zeilen)
   update public.transactions set amount = 0 where id = '20000000-0000-0000-0000-00000000000a';
   delete from public.categories where id = '10000000-0000-0000-0000-00000000000a';
+  update public.savings_goals set saved_amount = 0 where id = '30000000-0000-0000-0000-00000000000a';
+  delete from public.savings_goals where id = '30000000-0000-0000-0000-00000000000a';
 
   -- 3. B kann keine Zeilen im Namen von A anlegen
   begin
     insert into public.categories (id, user_id, name)
       values ('10000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-00000000000a', 'untergeschoben');
     raise exception 'B konnte eine Kategorie für A anlegen';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.savings_goals (id, user_id, name, target_amount)
+      values ('30000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-00000000000a', 'untergeschoben', 1);
+    raise exception 'B konnte ein Sparziel für A anlegen';
   exception when insufficient_privilege then null;
   end;
 
@@ -63,6 +74,24 @@ do $$
 begin
   assert (select amount from public.transactions where id = '20000000-0000-0000-0000-00000000000a') = 12.5, 'Eintrag von A wurde verändert';
   assert (select count(*) from public.categories) = 1, 'Kategorie von A wurde gelöscht';
+  assert (select saved_amount from public.savings_goals where id = '30000000-0000-0000-0000-00000000000a') = 200,
+    'Sparziel von A wurde verändert oder gelöscht';
+end $$;
+
+-- Ungültige Sparziele werden von der Datenbank abgelehnt
+do $$
+begin
+  begin
+    insert into public.savings_goals (id, name, target_amount) values ('30000000-0000-0000-0000-0000000000a1', 'Ohne Ziel', 0);
+    raise exception 'Sparziel ohne Zielbetrag wurde angenommen';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.savings_goals (id, name, target_amount, saved_amount)
+      values ('30000000-0000-0000-0000-0000000000a2', 'Negativ', 100, -1);
+    raise exception 'Sparziel mit negativem Betrag wurde angenommen';
+  exception when check_violation then null;
+  end;
 end $$;
 
 -- 6. Gelöschte Kategorie: Eintrag bleibt, Kategorie wird entfernt
@@ -78,9 +107,16 @@ reset role;
 set role anon;
 do $$
 begin
-  perform 1 from public.transactions;
-  raise exception 'anon darf die Tabelle nicht lesen';
-exception when insufficient_privilege then null;
+  begin
+    perform 1 from public.transactions;
+    raise exception 'anon darf die Einträge nicht lesen';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.savings_goals;
+    raise exception 'anon darf die Sparziele nicht lesen';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- 8. Konto löschen entfernt alle eigenen Daten, fremde bleiben
@@ -93,6 +129,7 @@ do $$
 begin
   assert not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'Konto A existiert noch';
   assert not exists (select 1 from public.transactions where user_id = '00000000-0000-0000-0000-00000000000a'), 'Daten von A existieren noch';
+  assert not exists (select 1 from public.savings_goals where user_id = '00000000-0000-0000-0000-00000000000a'), 'Sparziele von A existieren noch';
   assert exists (select 1 from public.categories where user_id = '00000000-0000-0000-0000-00000000000b'), 'Daten von B wurden mitgelöscht';
 end $$;
 
