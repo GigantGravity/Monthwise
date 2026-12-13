@@ -5,6 +5,7 @@ import { CategoryIcon, getCategoryColor, getCategoryName } from '../../ui/Catego
 import { ProgressBar } from '../../ui/ProgressBar'
 
 const OVER_BUDGET_COLOR = '#ef4444'
+const BUDGET_WARNING_COLOR = '#f59e0b'
 
 interface CategoryBreakdownProps {
   summaries: CategorySummary[]
@@ -70,7 +71,11 @@ export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCate
 
 function CategorySummaryRow({ summary, isSelected, onClick }: { summary: CategorySummary; isSelected: boolean; onClick: () => void }) {
   const budgetStatus = calculateBudgetStatus(summary.total, summary.category?.monthlyBudget ?? null)
-  const barColor = budgetStatus?.isExceeded ? OVER_BUDGET_COLOR : getCategoryColor(summary.category)
+  const barColor = budgetStatus?.isExceeded
+    ? OVER_BUDGET_COLOR
+    : budgetStatus?.isWarning
+      ? BUDGET_WARNING_COLOR
+      : getCategoryColor(summary.category)
   return (
     <button
       onClick={onClick}
@@ -92,7 +97,15 @@ function CategorySummaryRow({ summary, isSelected, onClick }: { summary: Categor
               {formatPercent(summary.share)} · {summary.count} {summary.count === 1 ? 'Eintrag' : 'Einträge'}
             </span>
             {budgetStatus && (
-              <span className={budgetStatus.isExceeded ? 'font-medium text-rose-500' : ''}>
+              <span
+                className={
+                  budgetStatus.isExceeded
+                    ? 'font-medium text-rose-500'
+                    : budgetStatus.isWarning
+                      ? 'font-medium text-amber-600 dark:text-amber-400'
+                      : ''
+                }
+              >
                 {budgetStatus.isExceeded
                   ? `${formatMoney(-budgetStatus.remaining)} über Budget`
                   : `${formatMoney(budgetStatus.remaining)} übrig`}

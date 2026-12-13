@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { formatMonthLabel, getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
-import { calculateTotals, filterByMonth, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
+import { calculateTotals, filterByMonth, findBudgetAlerts, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useSwipe } from '../../ui/useSwipe'
 import { TransactionList } from '../transactions/TransactionList'
+import { BudgetAlerts } from './BudgetAlerts'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { MonthSummaryCard } from './MonthSummaryCard'
 
@@ -30,6 +31,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
   const monthTransactions = useMemo(() => filterByMonth(transactions, month), [transactions, month])
   const previousMonthTotals = useMemo(() => calculateTotals(filterByMonth(transactions, shiftMonth(month, -1))), [transactions, month])
   const categorySummaries = useMemo(() => summarizeByCategory(monthTransactions, categories), [monthTransactions, categories])
+  const budgetAlerts = useMemo(() => findBudgetAlerts(categorySummaries), [categorySummaries])
   const visibleTransactions = selectedCategoryKey
     ? monthTransactions.filter((transaction) => getCategoryKey(transaction) === selectedCategoryKey)
     : monthTransactions
@@ -81,6 +83,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
       >
         <div className="space-y-4 lg:sticky lg:top-8">
           <MonthSummaryCard totals={calculateTotals(monthTransactions)} previousTotals={previousMonthTotals} />
+          {budgetAlerts.length > 0 && <BudgetAlerts alerts={budgetAlerts} />}
 
           {categorySummaries.length > 0 && (
             <CategoryBreakdown summaries={categorySummaries} selectedCategoryKey={selectedCategoryKey} onToggleCategory={toggleCategory} />
