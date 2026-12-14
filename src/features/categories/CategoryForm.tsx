@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { financeStore } from '../../data/store'
-import { CATEGORY_COLORS, CATEGORY_ICON_GROUPS, DEFAULT_CATEGORY_ICON } from '../../domain/defaultCategories'
+import { financeStore, useFinanceState } from '../../data/store'
+import { CATEGORY_COLORS, findUsedColors, pickUnusedColor, resolveCategoryColor } from '../../domain/categoryColors'
+import { CATEGORY_ICON_GROUPS, CATEGORY_ICON_LABELS, DEFAULT_CATEGORY_ICON, resolveCategoryIcon } from '../../domain/categoryIcons'
 import { amountToInputText, parseAmount } from '../../domain/money'
 import type { Category, EntryKind } from '../../domain/types'
 import { CategoryIcon } from '../../ui/CategoryIcon'
@@ -15,9 +16,12 @@ interface CategoryFormProps {
 
 export function CategoryForm({ category, onClose }: CategoryFormProps) {
   const [name, setName] = useState(category.name ?? '')
-  const [icon, setIcon] = useState(category.icon ?? DEFAULT_CATEGORY_ICON)
-  const [color, setColor] = useState(category.color ?? CATEGORY_COLORS[0])
+  const [icon, setIcon] = useState(resolveCategoryIcon(category.icon ?? DEFAULT_CATEGORY_ICON))
+  const categories = useFinanceState((state) => state.categories)
   const [kind, setKind] = useState<EntryKind>(category.kind ?? 'expense')
+  // Neue Kategorien bekommen eine noch freie Farbe, damit sie sich im Diagramm klar abheben
+  const [color, setColor] = useState(() => (category.color ? resolveCategoryColor(category.color) : pickUnusedColor(categories, kind)))
+  const usedColors = findUsedColors(categories, kind, category.id)
   const [budgetText, setBudgetText] = useState(amountToInputText(category.monthlyBudget))
 
   function handleSubmit(event: FormEvent) {
@@ -40,7 +44,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
     <Sheet title={category.id ? 'Kategorie bearbeiten' : 'Neue Kategorie'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
         <div className="flex gap-3">
-          <CategoryIcon category={{ icon, color }} size="large" />
+          <CategoryIcon category={{ icon }} size="large" />
           <input
             className="field"
             placeholder="Name"
@@ -54,7 +58,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
 
         <SegmentedControl options={ENTRY_KIND_OPTIONS} value={kind} onChange={setKind} />
 
-        <div className="max-h-64 space-y-3 overflow-y-auto pr-1" role="radiogroup" aria-label="Symbol">
+        <div className="max-h-64 space-y-3 overflow-y-auto p-1" role="radiogroup" aria-label="Symbol">
           {CATEGORY_ICON_GROUPS.map((group) => (
             <div key={group.label}>
               <p className="mb-1.5 text-xs font-medium text-slate-500">{group.label}</p>
@@ -65,12 +69,14 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
                     key={iconOption}
                     role="radio"
                     aria-checked={icon === iconOption}
+                    aria-label={CATEGORY_ICON_LABELS[iconOption]}
+                    title={CATEGORY_ICON_LABELS[iconOption]}
                     onClick={() => setIcon(iconOption)}
-                    className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${
+                    className={`grid h-12 w-12 place-items-center rounded-xl ${
                       icon === iconOption ? 'bg-indigo-100 ring-2 ring-indigo-500 dark:bg-indigo-500/20' : 'bg-slate-50 dark:bg-slate-800'
                     }`}
                   >
-                    {iconOption}
+                    <CategoryIcon category={{ icon: iconOption }} size="small" />
                   </button>
                 ))}
               </div>
@@ -79,18 +85,25 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
         </div>
 
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Farbe">
-          {CATEGORY_COLORS.map((colorOption) => (
-            <button
-              type="button"
-              key={colorOption}
-              role="radio"
-              aria-checked={color === colorOption}
-              aria-label={colorOption}
-              onClick={() => setColor(colorOption)}
-              className={`h-8 w-8 rounded-full ${color === colorOption ? 'ring-2 ring-slate-400 ring-offset-2 dark:ring-offset-slate-900' : ''}`}
-              style={{ background: colorOption }}
-            />
-          ))}
+          {CATEGORY_COLORS.map(({ value, label }) => {
+            const isUsed = usedColors.has(value)
+            return (
+              <button
+                type="button"
+                key={value}
+                role="radio"
+                aria-checked={color === value}
+                aria-label={isUsed ? `${label} (schon vergeben)` : label}
+                title={isUsed ? `${label}, schon vergeben` : label}
+                onClick={() => setColor(value)}
+                className={`grid h-8 w-8 place-items-center rounded-full ${color === value ? 'ring-2 ring-slate-400 ring-offset-2 dark:ring-offset-slate-900' : ''}`}
+                style={{ background: value }}
+              >
+                {/* Vergebene Farben sind wählbar, aber markiert: jede Kategorie soll möglichst eine eigene Farbe haben */}
+                {isUsed && <span className="h-2 w-2 rounded-full bg-white/90 ring-1 ring-slate-900/30" aria-hidden="true" />}
+              </button>
+            )
+          })}
         </div>
 
         {kind === 'expense' && (

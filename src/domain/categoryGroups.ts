@@ -1,4 +1,4 @@
-import { CATEGORY_ICON_GROUPS } from './defaultCategories'
+import { CATEGORY_ICON_GROUPS, resolveCategoryIcon } from './categoryIcons'
 import type { Category } from './types'
 
 export interface CategoryGroup {
@@ -11,7 +11,7 @@ const OTHER_GROUP_LABEL = 'Sonstiges'
 
 /**
  * Ordnet Kategorien über ihr Symbol denselben Bereichen zu wie die Symbolauswahl.
- * So braucht es kein eigenes Feld in der Datenbank. Unbekannte Symbole landen unter „Sonstiges“.
+ * So braucht es kein eigenes Feld in der Datenbank. Alte Emojis zählen wie ihr neues Symbol, unbekannte Symbole landen unter „Sonstiges“.
  */
 export function groupCategoriesByArea(categories: Category[]): CategoryGroup[] {
   const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder)
@@ -22,5 +22,5 @@ export function groupCategoriesByArea(categories: Category[]): CategoryGroup[] {
 }
 
 function findAreaLabel(icon: string): string {
-  return CATEGORY_ICON_GROUPS.find((group) => group.icons.includes(icon))?.label ?? OTHER_GROUP_LABEL
+  return CATEGORY_ICON_GROUPS.find((group) => group.icons.includes(resolveCategoryIcon(icon)))?.label ?? OTHER_GROUP_LABEL
 }

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { groupCategoriesByArea } from '../../domain/categoryGroups'
 import type { Category } from '../../domain/types'
+import { CategoryIcon, getCategoryColor } from '../../ui/CategoryIcon'
 
 interface CategoryPickerProps {
   categories: Category[]
@@ -32,9 +33,9 @@ export function CategoryPicker({ categories, selectedCategoryId, onSelect }: Cat
                     className={`flex items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium ring-2 transition ${
                       isSelected ? 'ring-indigo-500' : 'bg-slate-50 ring-transparent dark:bg-slate-800/60'
                     }`}
-                    style={isSelected ? { background: `${category.color}22` } : undefined}
+                    style={isSelected ? { background: `${getCategoryColor(category)}22` } : undefined}
                   >
-                    <span className="text-xl">{category.icon}</span>
+                    <CategoryIcon category={category} size="tiny" />
                     {category.name}
                   </button>
                 )

@@ -233,7 +233,7 @@ describe('FinanceStore', () => {
       { kind: 'expense', amount: 30, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
       { kind: 'income', amount: 20, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
     ])
-    const savingCategories = repository.data.categories.filter((category) => category.icon === '🐷')
+    const savingCategories = repository.data.categories.filter((category) => category.icon === 'piggy-bank')
     expect(savingCategories.map(({ name, kind }) => ({ name, kind }))).toEqual([
       { name: 'Sparen', kind: 'expense' },
       { name: 'Aus Ersparnissen', kind: 'income' },

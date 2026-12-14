@@ -174,7 +174,7 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
               <option value="">Ohne Kategorie</option>
               {categoriesByKind[row.kind].map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.icon} {category.name}
+                  {category.name}
                 </option>
               ))}
             </select>
