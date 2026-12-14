@@ -6,7 +6,7 @@ const EYE_PATH = 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 
 const EYE_OFF_PATH =
   'M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2'
 
-/** Passwortfeld mit Augen-Symbol, um das Eingetippte kurz sichtbar zu machen */
+/** Passwortfeld mit Augen-Symbol: durchgestrichen, solange das Passwort verborgen ist */
 export function PasswordInput(props: PasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false)
 
@@ -30,7 +30,7 @@ export function PasswordInput(props: PasswordInputProps) {
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d={isVisible ? EYE_OFF_PATH : EYE_PATH} />
+          <path d={isVisible ? EYE_PATH : EYE_OFF_PATH} />
         </svg>
       </button>
     </div>
