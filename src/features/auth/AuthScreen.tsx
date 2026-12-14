@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { signIn, signUp } from '../../data/auth'
+import { isPasswordStrong, MIN_PASSWORD_LENGTH } from '../../domain/passwordRules'
 import { SegmentedControl } from '../../ui/SegmentedControl'
+import { PasswordRequirements } from './PasswordRequirements'
 
 type AuthMode = 'signIn' | 'signUp'
 type Feedback = { isSuccess: boolean; text: string }
@@ -9,20 +11,30 @@ const MODE_OPTIONS = [
   { value: 'signIn' as const, label: 'Anmelden' },
   { value: 'signUp' as const, label: 'Registrieren' },
 ]
-const MIN_PASSWORD_LENGTH = 8
 
 export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () => void }) {
   const [mode, setMode] = useState<AuthMode>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
+  const isSignUp = mode === 'signUp'
+
+  function findSignUpProblem() {
+    if (!isPasswordStrong(password)) return 'Dein Passwort erfüllt noch nicht alle Anforderungen.'
+    if (password !== passwordConfirmation) return 'Die Passwörter stimmen nicht überein.'
+    return null
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const signUpProblem = isSignUp ? findSignUpProblem() : null
+    if (signUpProblem) return setFeedback({ isSuccess: false, text: signUpProblem })
     setIsSubmitting(true)
     setFeedback(null)
-    const result = mode === 'signIn' ? await signIn(email, password) : await signUp(email, password)
+    const result = isSignUp ? await signUp(email, password) : await signIn(email, password)
     setIsSubmitting(false)
     if (!result.ok) return setFeedback({ isSuccess: false, text: result.message })
     if (result.needsEmailConfirmation) {
@@ -31,6 +43,7 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
         text: 'Fast geschafft! Bestätige deine E-Mail über den Link, den wir dir geschickt haben, und melde dich dann an.',
       })
       setMode('signIn')
+      setPasswordConfirmation('')
     }
   }
 
@@ -67,16 +80,32 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
         <input
           className="field"
           type="password"
-          autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-          placeholder={`Passwort (mind. ${MIN_PASSWORD_LENGTH} Zeichen)`}
+          autoComplete={isSignUp ? 'new-password' : 'current-password'}
+          placeholder="Passwort"
           aria-label="Passwort"
-          minLength={MIN_PASSWORD_LENGTH}
+          aria-describedby={isSignUp ? 'password-requirements' : undefined}
+          minLength={isSignUp ? MIN_PASSWORD_LENGTH : undefined}
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        {isSignUp && (
+          <>
+            <input
+              className="field"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Passwort wiederholen"
+              aria-label="Passwort wiederholen"
+              required
+              value={passwordConfirmation}
+              onChange={(event) => setPasswordConfirmation(event.target.value)}
+            />
+            <PasswordRequirements password={password} passwordConfirmation={passwordConfirmation} />
+          </>
+        )}
         <button className="btn-primary w-full" disabled={isSubmitting}>
-          {isSubmitting ? '…' : mode === 'signIn' ? 'Anmelden' : 'Konto erstellen'}
+          {isSubmitting ? '…' : isSignUp ? 'Konto erstellen' : 'Anmelden'}
         </button>
       </form>
 
@@ -99,7 +128,7 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
           {feedback.text}
         </p>
       )}
-      {mode === 'signUp' && (
+      {isSignUp && (
         <p className="mt-6 text-center text-xs text-slate-400">
           Gespeichert werden nur deine E-Mail-Adresse und deine eigenen Einträge. Kein Tracking, keine Weitergabe. Du kannst dein Konto
           jederzeit löschen.
