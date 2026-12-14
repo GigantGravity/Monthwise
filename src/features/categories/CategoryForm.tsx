@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { financeStore } from '../../data/store'
-import { CATEGORY_COLORS, CATEGORY_ICON_GROUPS, DEFAULT_CATEGORY_ICON } from '../../domain/defaultCategories'
+import { CATEGORY_ICON_GROUPS, CATEGORY_ICON_LABELS, DEFAULT_CATEGORY_ICON, resolveCategoryIcon } from '../../domain/categoryIcons'
+import { CATEGORY_COLORS } from '../../domain/defaultCategories'
 import { amountToInputText, parseAmount } from '../../domain/money'
 import type { Category, EntryKind } from '../../domain/types'
 import { CategoryIcon } from '../../ui/CategoryIcon'
@@ -15,7 +16,7 @@ interface CategoryFormProps {
 
 export function CategoryForm({ category, onClose }: CategoryFormProps) {
   const [name, setName] = useState(category.name ?? '')
-  const [icon, setIcon] = useState(category.icon ?? DEFAULT_CATEGORY_ICON)
+  const [icon, setIcon] = useState(resolveCategoryIcon(category.icon ?? DEFAULT_CATEGORY_ICON))
   const [color, setColor] = useState(category.color ?? CATEGORY_COLORS[0])
   const [kind, setKind] = useState<EntryKind>(category.kind ?? 'expense')
   const [budgetText, setBudgetText] = useState(amountToInputText(category.monthlyBudget))
@@ -40,7 +41,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
     <Sheet title={category.id ? 'Kategorie bearbeiten' : 'Neue Kategorie'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
         <div className="flex gap-3">
-          <CategoryIcon category={{ icon, color }} size="large" />
+          <CategoryIcon category={{ icon }} size="large" />
           <input
             className="field"
             placeholder="Name"
@@ -54,7 +55,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
 
         <SegmentedControl options={ENTRY_KIND_OPTIONS} value={kind} onChange={setKind} />
 
-        <div className="max-h-64 space-y-3 overflow-y-auto pr-1" role="radiogroup" aria-label="Symbol">
+        <div className="max-h-64 space-y-3 overflow-y-auto p-1" role="radiogroup" aria-label="Symbol">
           {CATEGORY_ICON_GROUPS.map((group) => (
             <div key={group.label}>
               <p className="mb-1.5 text-xs font-medium text-slate-500">{group.label}</p>
@@ -65,12 +66,14 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
                     key={iconOption}
                     role="radio"
                     aria-checked={icon === iconOption}
+                    aria-label={CATEGORY_ICON_LABELS[iconOption]}
+                    title={CATEGORY_ICON_LABELS[iconOption]}
                     onClick={() => setIcon(iconOption)}
-                    className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${
+                    className={`grid h-12 w-12 place-items-center rounded-xl ${
                       icon === iconOption ? 'bg-indigo-100 ring-2 ring-indigo-500 dark:bg-indigo-500/20' : 'bg-slate-50 dark:bg-slate-800'
                     }`}
                   >
-                    {iconOption}
+                    <CategoryIcon category={{ icon: iconOption }} size="small" />
                   </button>
                 ))}
               </div>

@@ -80,6 +80,6 @@ test('Kategorien im Eintragsformular sind nach Bereichen gruppiert', async ({ pa
   const dialog = page.getByRole('dialog', { name: 'Neuer Eintrag' })
 
   const foodGroup = dialog.getByRole('group', { name: 'Essen & Trinken' })
-  await expect(foodGroup.getByRole('button')).toHaveText(['🛒Lebensmittel', '🍽️Restaurant & Café'])
+  await expect(foodGroup.getByRole('button')).toHaveText(['Lebensmittel', 'Restaurant & Café'])
   await expect(dialog.getByRole('group', { name: 'Mobilität' }).getByRole('button', { name: 'Reisen' })).toBeVisible()
 })

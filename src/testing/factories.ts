@@ -7,7 +7,7 @@ export function buildCategory(overrides: Partial<Category> = {}): Category {
   return {
     id: createId(),
     name: 'Lebensmittel',
-    icon: '🛒',
+    icon: 'cart',
     color: '#22c55e',
     kind: 'expense',
     monthlyBudget: null,

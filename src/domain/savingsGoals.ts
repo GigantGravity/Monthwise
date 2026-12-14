@@ -9,8 +9,8 @@ export type SavingsBookingDirection = 'deposit' | 'withdrawal'
  * Entnehmen eine Einnahme (es steht wieder zur Verfügung).
  */
 export const SAVINGS_CATEGORY_TEMPLATES: Record<SavingsBookingDirection, Pick<Category, 'name' | 'icon' | 'color' | 'kind'>> = {
-  deposit: { name: 'Sparen', icon: '🐷', color: '#8b5cf6', kind: 'expense' },
-  withdrawal: { name: 'Aus Ersparnissen', icon: '🐷', color: '#8b5cf6', kind: 'income' },
+  deposit: { name: 'Sparen', icon: 'piggy-bank', color: '#8b5cf6', kind: 'expense' },
+  withdrawal: { name: 'Aus Ersparnissen', icon: 'piggy-bank', color: '#8b5cf6', kind: 'income' },
 }
 
 const normalizeName = (name: string) => name.trim().toLocaleLowerCase('de-DE')

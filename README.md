@@ -11,7 +11,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken; Einzahlungen und Entnahmen erscheinen als Einträge in der Monatsübersicht
 - Suche über alle Einträge nach Text (Notiz, Kategorie), Betrag und Zeitraum
 - Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
-- Eigene Kategorien mit Emoji und Farbe
+- Eigene Kategorien mit Farbe und eigens gezeichneten Symbolen (alte Emoji-Symbole werden automatisch zugeordnet)
 - Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
 - Auch ohne Konto nutzbar (Daten nur auf dem Gerät); beim späteren Anmelden werden die Einträge ins Konto übernommen
