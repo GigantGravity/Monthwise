@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 4173
+/** Zweiter Build mit (vorgetäuschtem) Supabase, damit die Anmeldeseite erscheint */
+export const AUTH_PORT = 4174
 
 export default defineConfig({
   testDir: 'e2e',
@@ -19,10 +21,18 @@ export default defineConfig({
     { name: 'iPhone-Größe', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium', channel: 'chrome' } },
     { name: 'Desktop', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
   ],
-  webServer: {
-    command: `npx vite build --mode e2e && npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npx vite build --mode e2e && npx vite preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `npx vite build --mode e2e-auth --outDir dist-e2e-auth && npx vite preview --outDir dist-e2e-auth --port ${AUTH_PORT} --strictPort --bypass-lock`,
+      url: `http://localhost:${AUTH_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 })

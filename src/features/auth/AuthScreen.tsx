@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { signIn, signUp } from '../../data/auth'
+import { isEmailValid } from '../../domain/emailAddress'
+import { isPasswordStrong } from '../../domain/passwordRules'
+import { PasswordInput } from '../../ui/PasswordInput'
 import { SegmentedControl } from '../../ui/SegmentedControl'
+import { PasswordRequirements } from './PasswordRequirements'
 
 type AuthMode = 'signIn' | 'signUp'
 type Feedback = { isSuccess: boolean; text: string }
@@ -9,20 +13,38 @@ const MODE_OPTIONS = [
   { value: 'signIn' as const, label: 'Anmelden' },
   { value: 'signUp' as const, label: 'Registrieren' },
 ]
-const MIN_PASSWORD_LENGTH = 8
 
 export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () => void }) {
   const [mode, setMode] = useState<AuthMode>('signIn')
   const [email, setEmail] = useState('')
+  const [isEmailTouched, setIsEmailTouched] = useState(false)
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
+  const isSignUp = mode === 'signUp'
+
+  const isEmailErrorShown = isEmailTouched && !isEmailValid(email)
+
+  function findInputProblem() {
+    if (!isEmailValid(email)) return 'Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com.'
+    if (!password) return 'Bitte gib dein Passwort ein.'
+    if (!isSignUp) return null
+    if (!isPasswordStrong(password)) return 'Dein Passwort erfüllt noch nicht alle Anforderungen.'
+    if (password !== passwordConfirmation) return 'Die Passwörter stimmen nicht überein.'
+    return null
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    setIsEmailTouched(true)
+    const inputProblem = findInputProblem()
+    if (inputProblem) return setFeedback({ isSuccess: false, text: inputProblem })
     setIsSubmitting(true)
     setFeedback(null)
-    const result = mode === 'signIn' ? await signIn(email, password) : await signUp(email, password)
+    const trimmedEmail = email.trim()
+    const result = isSignUp ? await signUp(trimmedEmail, password) : await signIn(trimmedEmail, password)
     setIsSubmitting(false)
     if (!result.ok) return setFeedback({ isSuccess: false, text: result.message })
     if (result.needsEmailConfirmation) {
@@ -31,6 +53,7 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
         text: 'Fast geschafft! Bestätige deine E-Mail über den Link, den wir dir geschickt haben, und melde dich dann an.',
       })
       setMode('signIn')
+      setPasswordConfirmation('')
     }
   }
 
@@ -53,30 +76,50 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
         />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      {/* Eigene Prüfung statt der Browser-Blasen: einheitlich auf Deutsch und streng bei der E-Mail-Endung */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <input
-          className="field"
+          className="field aria-invalid:ring-2 aria-invalid:ring-rose-500"
           type="email"
           autoComplete="email"
           placeholder="E-Mail"
           aria-label="E-Mail"
+          aria-invalid={isEmailErrorShown}
+          aria-describedby={isEmailErrorShown ? 'email-error' : undefined}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          onBlur={() => setIsEmailTouched(email.length > 0)}
         />
-        <input
-          className="field"
-          type="password"
-          autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-          placeholder={`Passwort (mind. ${MIN_PASSWORD_LENGTH} Zeichen)`}
+        {isEmailErrorShown && (
+          <p id="email-error" className="px-1 text-sm text-rose-600 dark:text-rose-400">
+            Das ist keine gültige E-Mail-Adresse.
+          </p>
+        )}
+        <PasswordInput
+          autoComplete={isSignUp ? 'new-password' : 'current-password'}
+          placeholder="Passwort"
           aria-label="Passwort"
-          minLength={MIN_PASSWORD_LENGTH}
+          aria-describedby={isSignUp ? 'password-requirements' : undefined}
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        {isSignUp && (
+          <>
+            <PasswordInput
+              autoComplete="new-password"
+              placeholder="Passwort wiederholen"
+              aria-label="Passwort wiederholen"
+              required
+              value={passwordConfirmation}
+              onChange={(event) => setPasswordConfirmation(event.target.value)}
+            />
+            <PasswordRequirements password={password} passwordConfirmation={passwordConfirmation} />
+          </>
+        )}
         <button className="btn-primary w-full" disabled={isSubmitting}>
-          {isSubmitting ? '…' : mode === 'signIn' ? 'Anmelden' : 'Konto erstellen'}
+          {isSubmitting ? '…' : isSignUp ? 'Konto erstellen' : 'Anmelden'}
         </button>
       </form>
 
@@ -99,7 +142,7 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
           {feedback.text}
         </p>
       )}
-      {mode === 'signUp' && (
+      {isSignUp && (
         <p className="mt-6 text-center text-xs text-slate-400">
           Gespeichert werden nur deine E-Mail-Adresse und deine eigenen Einträge. Kein Tracking, keine Weitergabe. Du kannst dein Konto
           jederzeit löschen.

@@ -7,6 +7,9 @@ function translateAuthError(message: string) {
   if (/invalid login/i.test(message)) return 'E-Mail oder Passwort ist falsch.'
   if (/already registered/i.test(message)) return 'Diese E-Mail ist bereits registriert. Bitte melde dich an.'
   if (/email not confirmed/i.test(message)) return 'Bitte bestätige zuerst deine E-Mail-Adresse.'
+  // Greift, falls in Supabase strengere Passwortregeln eingestellt sind als in der App
+  if (/password should|weak password|known to be weak/i.test(message))
+    return 'Das Passwort ist zu schwach. Bitte wähle ein längeres Passwort mit Groß- und Kleinbuchstaben und Zahlen.'
   return message
 }
 

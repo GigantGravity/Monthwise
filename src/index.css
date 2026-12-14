@@ -114,3 +114,8 @@ textarea {
     animation: none;
   }
 }
+
+/* Edge blendet in Passwortfeldern ein eigenes Auge ein, wir haben schon eines (PasswordInput) */
+input::-ms-reveal {
+  display: none;
+}
