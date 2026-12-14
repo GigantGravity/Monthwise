@@ -6,6 +6,7 @@ import type { EntryKind, Transaction } from '../../domain/types'
 import { ENTRY_KIND_OPTIONS, SegmentedControl } from '../../ui/SegmentedControl'
 import { Sheet } from '../../ui/Sheet'
 import { hasFinePointer } from '../../ui/deviceCapabilities'
+import { CategoryPicker } from './CategoryPicker'
 
 interface TransactionFormProps {
   /** Leeres Objekt = neuer Eintrag */
@@ -24,10 +25,7 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
   const [categoryId, setCategoryId] = useState<string | null>(transaction.categoryId ?? null)
   const [validationError, setValidationError] = useState('')
 
-  const categoriesOfKind = useMemo(
-    () => categories.filter((category) => category.kind === kind).sort((a, b) => a.sortOrder - b.sortOrder),
-    [categories, kind],
-  )
+  const categoriesOfKind = useMemo(() => categories.filter((category) => category.kind === kind), [categories, kind])
   const selectedCategoryId = categoriesOfKind.some((category) => category.id === categoryId) ? categoryId : null
 
   function handleSubmit(event: FormEvent) {
@@ -77,32 +75,14 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
           <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-2xl font-semibold text-slate-400">€</span>
         </div>
 
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium text-slate-500">Kategorie</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {categoriesOfKind.map((category) => {
-              const isSelected = selectedCategoryId === category.id
-              return (
-                <button
-                  type="button"
-                  key={category.id}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setCategoryId(category.id)
-                    setValidationError('')
-                  }}
-                  className={`flex flex-col items-center gap-1 rounded-2xl p-2.5 text-xs font-medium ring-2 transition ${
-                    isSelected ? 'ring-indigo-500' : 'bg-slate-50 ring-transparent dark:bg-slate-800/60'
-                  }`}
-                  style={isSelected ? { background: `${category.color}22` } : undefined}
-                >
-                  <span className="text-2xl">{category.icon}</span>
-                  <span className="line-clamp-1 w-full text-center">{category.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+        <CategoryPicker
+          categories={categoriesOfKind}
+          selectedCategoryId={selectedCategoryId}
+          onSelect={(newCategoryId) => {
+            setCategoryId(newCategoryId)
+            setValidationError('')
+          }}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block min-w-0">

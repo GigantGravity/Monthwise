@@ -74,3 +74,12 @@ test('Tastatur öffnet sich auf dem Handy erst beim Antippen des Betrags', async
   if (isMobile) await expect(amountField).not.toBeFocused()
   else await expect(amountField).toBeFocused()
 })
+
+test('Kategorien im Eintragsformular sind nach Bereichen gruppiert', async ({ page }) => {
+  await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Neuer Eintrag' })
+
+  const foodGroup = dialog.getByRole('group', { name: 'Essen & Trinken' })
+  await expect(foodGroup.getByRole('button')).toHaveText(['🛒Lebensmittel', '🍽️Restaurant & Café'])
+  await expect(dialog.getByRole('group', { name: 'Mobilität' }).getByRole('button', { name: 'Reisen' })).toBeVisible()
+})
