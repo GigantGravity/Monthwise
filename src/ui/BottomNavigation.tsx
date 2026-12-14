@@ -2,9 +2,12 @@ import { APP_TABS, TabIcon, type NavigationProps } from './navigationTabs'
 
 /** Tab-Leiste am unteren Rand für Smartphones (ab Desktop-Breite ausgeblendet) */
 export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: NavigationProps) {
-  const [firstHalf, secondHalf] = [APP_TABS.slice(0, 2), APP_TABS.slice(2)]
+  const mobileTabs = APP_TABS.filter((tab) => !tab.mobileParent)
+  const [firstHalf, secondHalf] = [mobileTabs.slice(0, 2), mobileTabs.slice(2)]
+  // Unterseiten wie „Kategorien“ markieren ihren Tab in der Leiste („Mehr“)
+  const activeMobileTab = APP_TABS.find((tab) => tab.id === activeTab)?.mobileParent ?? activeTab
   const renderTab = ({ id, mobileLabel, iconPath }: (typeof APP_TABS)[number]) => {
-    const isActive = id === activeTab
+    const isActive = id === activeMobileTab
     return (
       <button
         key={id}
@@ -22,10 +25,9 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: Navigat
 
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/80 pt-2 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-slate-950/80">
-      {/* Beide Hälften gleich breit, damit der Plus-Knopf mittig bleibt, auch bei ungerader Tab-Zahl */}
-      <div className="mx-auto flex max-w-2xl items-center px-1">
-        <div className="flex flex-1">{firstHalf.map(renderTab)}</div>
-        <div className="flex w-16 shrink-0 justify-center">
+      <div className="mx-auto flex max-w-2xl items-center px-2">
+        {firstHalf.map(renderTab)}
+        <div className="flex flex-1 justify-center">
           <button
             onClick={onAddEntry}
             aria-label="Eintrag hinzufügen"
@@ -34,7 +36,7 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: Navigat
             +
           </button>
         </div>
-        <div className="flex flex-1">{secondHalf.map(renderTab)}</div>
+        {secondHalf.map(renderTab)}
       </div>
     </nav>
   )

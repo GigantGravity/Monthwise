@@ -57,9 +57,11 @@ interface SettingsViewProps {
   email: string | null
   /** Aus dem Modus ohne Konto zur Anmeldung wechseln */
   onSignInRequested: () => void
+  /** Auf dem Handy liegen die Kategorien hier unter „Mehr“ */
+  onOpenCategories: () => void
 }
 
-export function SettingsView({ email, onSignInRequested }: SettingsViewProps) {
+export function SettingsView({ email, onSignInRequested, onOpenCategories }: SettingsViewProps) {
   const transactionCount = useFinanceState((state) => state.transactions.length)
   const syncStatus = useFinanceState((state) => state.syncStatus)
   const lastError = useFinanceState((state) => state.lastError)
@@ -75,6 +77,19 @@ export function SettingsView({ email, onSignInRequested }: SettingsViewProps) {
       {/* Am Desktop zwei Spalten, auf dem Handy untereinander */}
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         <div className="space-y-4 lg:space-y-6">
+          <button
+            onClick={onOpenCategories}
+            className="card flex w-full items-center gap-3 text-left hover:bg-slate-50 lg:hidden dark:hover:bg-slate-800/50"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-xl dark:bg-indigo-500/15">🗂️</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Kategorien & Budgets</span>
+              <span className="block text-sm text-slate-500">Kategorien anlegen und Monatsbudgets festlegen</span>
+            </span>
+            <span aria-hidden className="text-xl text-slate-400">
+              ›
+            </span>
+          </button>
           <section className="card space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Konto & Synchronisierung</h2>

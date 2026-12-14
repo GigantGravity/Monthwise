@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addEntry, openApp } from './helpers'
+import { addEntry, openApp, openCategories } from './helpers'
 
 async function setFoodBudget(page: Page, budget: string) {
-  await page.getByRole('button', { name: 'Kategorien' }).click()
+  await openCategories(page)
   await page
     .getByRole('region', { name: 'Ausgaben' })
     .getByRole('button', { name: /Lebensmittel/ })
@@ -39,4 +39,17 @@ test('Warnung, sobald 80 % des Budgets erreicht sind', async ({ page }) => {
   await addEntry(page, { amount: '20', category: 'Lebensmittel' })
   await expect(alerts).toContainText('Budget überschritten')
   await expect(alerts).toContainText('5,00 € über Budget')
+})
+
+test('Kategorien liegen auf dem Handy unter „Mehr“', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Am Desktop stehen die Kategorien in der Seitenleiste')
+  await openApp(page)
+  const tabBar = page.getByRole('navigation').last()
+  await expect(tabBar.getByRole('button')).toHaveText(['Monat', 'Verlauf', '+', 'Ziele', 'Mehr'])
+
+  await openCategories(page)
+  await expect(page.getByRole('heading', { name: 'Kategorien' })).toBeVisible()
+  await expect(tabBar.getByRole('button', { name: 'Mehr' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: 'Zurück zu Mehr' }).click()
+  await expect(page.getByRole('button', { name: /Kategorien & Budgets/ })).toBeVisible()
 })

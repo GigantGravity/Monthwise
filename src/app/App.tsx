@@ -89,9 +89,11 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
                 }}
               />
             )}
-            {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
+            {activeTab === 'categories' && <CategoriesView month={displayedMonth} onBack={() => changeTab('settings')} />}
             {activeTab === 'goals' && <SavingsGoalsView />}
-            {activeTab === 'settings' && <SettingsView email={email} onSignInRequested={onSignInRequested} />}
+            {activeTab === 'settings' && (
+              <SettingsView email={email} onSignInRequested={onSignInRequested} onOpenCategories={() => changeTab('categories')} />
+            )}
           </>
         )}
       </main>
