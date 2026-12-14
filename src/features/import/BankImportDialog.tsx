@@ -32,7 +32,7 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
     setRows(
       result.candidates.map((candidate) => ({
         ...candidate,
-        isSelected: !candidate.isDuplicate && !candidate.isPayPalPayment,
+        isSelected: !candidate.isDuplicate && !candidate.isPayPalPayment && !candidate.isCashWithdrawal,
         categoryId: candidate.suggestedCategoryId,
       })),
     )
@@ -109,6 +109,7 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
   const selectedCount = rows.filter((row) => row.isSelected).length
   const duplicateCount = rows.filter((row) => row.isDuplicate).length
   const payPalCount = rows.filter((row) => row.isPayPalPayment && !row.isDuplicate).length
+  const cashWithdrawalCount = rows.filter((row) => row.isCashWithdrawal && !row.isDuplicate).length
   const categoriesByKind = useMemo(
     () => ({
       expense: categories.filter((category) => category.kind === 'expense').sort((a, b) => a.sortOrder - b.sortOrder),
@@ -129,6 +130,12 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
           CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler und nichts wird doppelt gezählt.
         </p>
       )}
+      {cashWithdrawalCount > 0 && (
+        <p className="rounded-2xl bg-sky-50 p-3 text-sm text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" data-testid="cash-hint">
+          {cashWithdrawalCount === 1 ? 'Eine Bargeldabhebung ist' : `${cashWithdrawalCount} Bargeldabhebungen sind`} abgewählt. Abheben ist
+          noch keine Ausgabe: Trag lieber ein, wofür du das Bargeld ausgibst, dann wird nichts doppelt gezählt.
+        </p>
+      )}
 
       <ul className="max-h-[50dvh] divide-y divide-slate-100 overflow-y-auto rounded-2xl ring-1 ring-black/5 dark:divide-slate-800 dark:ring-white/10">
         {rows.map((row, index) => (
@@ -147,7 +154,9 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
               <p className="truncate text-sm font-medium">{row.note || 'Ohne Beschreibung'}</p>
               <p className="text-xs text-slate-500">
                 {formatShortDate(row.date)}
-                {row.isDuplicate ? ' · bereits vorhanden' : row.isPayPalPayment && ' · über PayPal'}
+                {row.isDuplicate
+                  ? ' · bereits vorhanden'
+                  : (row.isPayPalPayment && ' · über PayPal') || (row.isCashWithdrawal && ' · Bargeld abgehoben')}
               </p>
             </div>
             <span
