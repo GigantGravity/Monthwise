@@ -5,6 +5,8 @@ interface TabDefinition {
   mobileLabel: string
   desktopLabel: string
   iconPath: string
+  /** Auf dem Handy nicht in der Tab-Leiste, sondern über diesen Tab erreichbar (damit die Leiste nicht zu eng wird) */
+  mobileParent?: AppTab
 }
 
 const GEAR_ICON =
@@ -30,6 +32,7 @@ export const APP_TABS: TabDefinition[] = [
     mobileLabel: 'Kategorien',
     desktopLabel: 'Kategorien',
     iconPath: 'M4 6h6v6H4zM14 6h6v6h-6zM4 16h6v4H4zM14 16h6v4h-6z',
+    mobileParent: 'settings',
   },
   { id: 'settings', mobileLabel: 'Mehr', desktopLabel: 'Einstellungen', iconPath: GEAR_ICON },
 ]

@@ -12,7 +12,13 @@ const SECTIONS: Array<{ kind: EntryKind; title: string }> = [
   { kind: 'income', title: 'Einnahmen' },
 ]
 
-export function CategoriesView({ month }: { month: MonthKey }) {
+interface CategoriesViewProps {
+  month: MonthKey
+  /** Auf dem Handy zurück zu „Mehr“, wo die Kategorien liegen */
+  onBack: () => void
+}
+
+export function CategoriesView({ month, onBack }: CategoriesViewProps) {
   const categories = useFinanceState((state) => state.categories)
   const transactions = useFinanceState((state) => state.transactions)
   const [editedCategory, setEditedCategory] = useState<Partial<Category> | null>(null)
@@ -30,7 +36,16 @@ export function CategoriesView({ month }: { month: MonthKey }) {
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-bold">Kategorien</h1>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={onBack}
+            aria-label="Zurück zu Mehr"
+            className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-slate-500 hover:bg-black/5 lg:hidden dark:hover:bg-white/10"
+          >
+            ‹
+          </button>
+          <h1 className="text-2xl font-bold">Kategorien</h1>
+        </div>
         <button onClick={() => setEditedCategory({ kind: 'expense' })} className="btn-ghost py-2! text-sm">
           + Neu
         </button>

@@ -40,3 +40,11 @@ export async function swipe(locator: Locator, deltaX: number, deltaY = 0) {
   }
   await locator.dispatchEvent('pointerup', { ...pointer, clientX: startX + deltaX, clientY: startY + deltaY })
 }
+
+/** Am Desktop direkt in der Seitenleiste, auf dem Handy unter „Mehr“ */
+export async function openCategories(page: Page) {
+  const sidebarEntry = page.getByRole('button', { name: 'Kategorien', exact: true })
+  if (await sidebarEntry.isVisible()) return sidebarEntry.click()
+  await page.getByRole('button', { name: 'Mehr' }).click()
+  await page.getByRole('button', { name: /Kategorien & Budgets/ }).click()
+}
