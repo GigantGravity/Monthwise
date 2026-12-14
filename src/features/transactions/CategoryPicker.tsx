@@ -1,0 +1,48 @@
+import { useMemo } from 'react'
+import { groupCategoriesByArea } from '../../domain/categoryGroups'
+import type { Category } from '../../domain/types'
+
+interface CategoryPickerProps {
+  categories: Category[]
+  selectedCategoryId: string | null
+  onSelect: (categoryId: string) => void
+}
+
+/** Kategorien nach Bereichen gruppiert, wie in der Symbolauswahl beim Anlegen einer Kategorie */
+export function CategoryPicker({ categories, selectedCategoryId, onSelect }: CategoryPickerProps) {
+  const categoryGroups = useMemo(() => groupCategoriesByArea(categories), [categories])
+
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-slate-500">Kategorie</legend>
+      {/* Ab Tablet-Breite zwei Spalten, damit das Formular am Desktop ohne Scrollen passt */}
+      <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-x-4 sm:gap-y-2.5 sm:space-y-0">
+        {categoryGroups.map((group) => (
+          <div key={group.label} role="group" aria-label={group.label}>
+            <p className="mb-1.5 text-xs font-medium text-slate-400">{group.label}</p>
+            <div className="flex flex-wrap gap-2">
+              {group.categories.map((category) => {
+                const isSelected = selectedCategoryId === category.id
+                return (
+                  <button
+                    type="button"
+                    key={category.id}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelect(category.id)}
+                    className={`flex items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium ring-2 transition ${
+                      isSelected ? 'ring-indigo-500' : 'bg-slate-50 ring-transparent dark:bg-slate-800/60'
+                    }`}
+                    style={isSelected ? { background: `${category.color}22` } : undefined}
+                  >
+                    <span className="text-xl">{category.icon}</span>
+                    {category.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
