@@ -70,3 +70,38 @@ test('fragt beim Anmelden nur ein Passwort ab', async ({ page }) => {
   await expect(page.getByLabel('Passwort wiederholen')).toHaveCount(0)
   await expect(page.getByRole('list', { name: 'Passwort-Anforderungen' })).toHaveCount(0)
 })
+
+test('prüft die E-Mail-Adresse, bevor etwas abgeschickt wird', async ({ page }) => {
+  const signUpRequests = catchSignUpRequests(page)
+  await openSignUp(page)
+  const emailField = page.getByLabel('E-Mail')
+
+  await emailField.fill('max@example')
+  await page.getByLabel('Passwort', { exact: true }).focus()
+  await expect(page.getByText('Das ist keine gültige E-Mail-Adresse.')).toBeVisible()
+  await expect(emailField).toHaveAttribute('aria-invalid', 'true')
+
+  await page.getByLabel('Passwort', { exact: true }).fill('Sommer2026')
+  await page.getByLabel('Passwort wiederholen').fill('Sommer2026')
+  await page.getByRole('button', { name: 'Konto erstellen' }).click()
+  await expect(page.getByRole('status')).toContainText('Bitte gib eine gültige E-Mail-Adresse ein')
+  expect(signUpRequests).toHaveLength(0)
+
+  await emailField.fill('max@example.com')
+  await expect(page.getByText('Das ist keine gültige E-Mail-Adresse.')).toBeHidden()
+})
+
+test('Augen-Symbol zeigt das eingetippte Passwort an und verbirgt es wieder', async ({ page }) => {
+  await openSignUp(page)
+  const passwordField = page.getByLabel('Passwort', { exact: true })
+  await passwordField.fill('Sommer2026')
+  await expect(passwordField).toHaveAttribute('type', 'password')
+
+  await page.getByRole('button', { name: 'Passwort anzeigen' }).first().click()
+  await expect(passwordField).toHaveAttribute('type', 'text')
+  await expect(passwordField).toHaveValue('Sommer2026')
+  await expect(page.getByLabel('Passwort wiederholen')).toHaveAttribute('type', 'password')
+
+  await page.getByRole('button', { name: 'Passwort verbergen' }).click()
+  await expect(passwordField).toHaveAttribute('type', 'password')
+})
