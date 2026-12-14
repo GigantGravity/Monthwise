@@ -50,7 +50,8 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 3. Unter **Project Settings → API** die **Project URL** und den **anon public key** kopieren.
 4. Im Projektordner die Datei `.env.example` nach `.env` kopieren und die beiden Werte eintragen.
 5. Optional: Unter **Authentication → Sign In / Providers → Email** „Confirm email" ausschalten, dann musst du nach der Registrierung keine Bestätigungs-Mail anklicken.
-6. `npm run dev` neu starten, Konto anlegen, fertig.
+6. Unter **Authentication → Sign In / Providers → Email** dieselben Passwortregeln wie in der App einstellen: **Minimum password length** `8` und **Password requirements** „Lowercase, uppercase letters and digits“, dann **Save**. So gelten die Regeln auch, wenn jemand die App umgeht.
+7. `npm run dev` neu starten, Konto anlegen, fertig.
 
 **Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (z. B. neue Tabelle `savings_goals` und Spalte `transactions.savings_goal_id` für Sparziele), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
 
