@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { formatMonthLabel, getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
-import { calculateTotals, filterByMonth, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
+import { calculateTotals, filterByMonth, findBudgetAlerts, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useSwipe } from '../../ui/useSwipe'
 import { TransactionList } from '../transactions/TransactionList'
+import { BudgetAlerts } from './BudgetAlerts'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { MonthSummaryCard } from './MonthSummaryCard'
 
@@ -18,9 +19,10 @@ interface MonthViewProps {
   month: MonthKey
   onMonthChange: (month: MonthKey) => void
   onEditTransaction: (transaction: Transaction) => void
+  onOpenSearch: () => void
 }
 
-export function MonthView({ month, onMonthChange, onEditTransaction }: MonthViewProps) {
+export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearch }: MonthViewProps) {
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useFinanceState((state) => state.categories)
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null)
@@ -30,6 +32,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
   const monthTransactions = useMemo(() => filterByMonth(transactions, month), [transactions, month])
   const previousMonthTotals = useMemo(() => calculateTotals(filterByMonth(transactions, shiftMonth(month, -1))), [transactions, month])
   const categorySummaries = useMemo(() => summarizeByCategory(monthTransactions, categories), [monthTransactions, categories])
+  const budgetAlerts = useMemo(() => findBudgetAlerts(categorySummaries), [categorySummaries])
   const visibleTransactions = selectedCategoryKey
     ? monthTransactions.filter((transaction) => getCategoryKey(transaction) === selectedCategoryKey)
     : monthTransactions
@@ -63,8 +66,11 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
           </h1>
           <MonthStepButton label="Nächster Monat" symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
-        <div className="lg:hidden">
-          <SyncStatusBadge />
+        <div className="flex items-center gap-1">
+          <div className="lg:hidden">
+            <SyncStatusBadge />
+          </div>
+          <SearchButton onClick={onOpenSearch} />
         </div>
       </header>
       {month !== getCurrentMonthKey() && (
@@ -81,6 +87,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
       >
         <div className="space-y-4 lg:sticky lg:top-8">
           <MonthSummaryCard totals={calculateTotals(monthTransactions)} previousTotals={previousMonthTotals} />
+          {budgetAlerts.length > 0 && <BudgetAlerts alerts={budgetAlerts} />}
 
           {categorySummaries.length > 0 && (
             <CategoryBreakdown summaries={categorySummaries} selectedCategoryKey={selectedCategoryKey} onToggleCategory={toggleCategory} />
@@ -89,13 +96,27 @@ export function MonthView({ month, onMonthChange, onEditTransaction }: MonthView
         <TransactionList
           transactions={visibleTransactions}
           categories={categories}
-          isFiltered={selectedCategoryKey !== null}
-          onClearFilter={() => setSelectedCategoryKey(null)}
+          onClearFilter={selectedCategoryKey ? () => setSelectedCategoryKey(null) : undefined}
           onSelectTransaction={onEditTransaction}
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
     </div>
+  )
+}
+
+function SearchButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Einträge suchen"
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </button>
   )
 }
 

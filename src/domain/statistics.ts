@@ -76,13 +76,35 @@ export function groupByDay(transactions: Transaction[]): Array<[string, Transact
 /** Saldo eines Tages: Einnahmen positiv, Ausgaben negativ */
 export const calculateNetAmount = (transactions: Transaction[]) => calculateTotals(transactions).balance
 
+/** Ab diesem Anteil des Budgets wird gewarnt, damit man vor dem Überschreiten gegensteuern kann */
+export const BUDGET_WARNING_RATIO = 0.8
+
 export interface BudgetStatus {
   usedRatio: number
   remaining: number
+  /** Budget fast aufgebraucht (ab 80 %), aber noch nicht überschritten */
+  isWarning: boolean
   isExceeded: boolean
 }
 
 export function calculateBudgetStatus(spent: number, monthlyBudget: number | null): BudgetStatus | null {
   if (!monthlyBudget) return null
-  return { usedRatio: spent / monthlyBudget, remaining: monthlyBudget - spent, isExceeded: spent > monthlyBudget }
+  const usedRatio = spent / monthlyBudget
+  const isExceeded = spent > monthlyBudget
+  return { usedRatio, remaining: monthlyBudget - spent, isWarning: !isExceeded && usedRatio >= BUDGET_WARNING_RATIO, isExceeded }
+}
+
+export interface BudgetAlert {
+  summary: CategorySummary
+  status: BudgetStatus
+}
+
+/** Kategorien, deren Budget fast aufgebraucht oder überschritten ist, die am stärksten ausgeschöpften zuerst */
+export function findBudgetAlerts(summaries: CategorySummary[]): BudgetAlert[] {
+  return summaries
+    .flatMap((summary) => {
+      const status = calculateBudgetStatus(summary.total, summary.category?.monthlyBudget ?? null)
+      return status && (status.isWarning || status.isExceeded) ? [{ summary, status }] : []
+    })
+    .sort((a, b) => b.status.usedRatio - a.status.usedRatio)
 }

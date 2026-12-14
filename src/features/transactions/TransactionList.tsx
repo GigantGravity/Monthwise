@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatDayLabel } from '../../domain/date'
 import { formatMoney } from '../../domain/money'
 import { calculateNetAmount, groupByDay } from '../../domain/statistics'
@@ -12,8 +12,10 @@ const DELETE_SWIPE_DISTANCE = 90
 interface TransactionListProps {
   transactions: Transaction[]
   categories: Category[]
-  isFiltered: boolean
-  onClearFilter: () => void
+  /** Nur gesetzt, wenn ein Filter aktiv ist, den man entfernen kann */
+  onClearFilter?: () => void
+  /** Ersetzt den Standard-Hinweis, wenn es keine Einträge gibt */
+  emptyState?: ReactNode
   onSelectTransaction: (transaction: Transaction) => void
   onDeleteTransactions: (ids: string[]) => void
 }
@@ -21,8 +23,8 @@ interface TransactionListProps {
 export function TransactionList({
   transactions,
   categories,
-  isFiltered,
   onClearFilter,
+  emptyState = <EmptyMonthHint />,
   onSelectTransaction,
   onDeleteTransactions,
 }: TransactionListProps) {
@@ -60,7 +62,7 @@ export function TransactionList({
       <div className="flex items-center justify-between gap-3 px-1">
         <h2 className="font-semibold">Einträge</h2>
         <div className="flex items-center gap-4 text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          {isFiltered && !isSelecting && <button onClick={onClearFilter}>Filter entfernen ✕</button>}
+          {onClearFilter && !isSelecting && <button onClick={onClearFilter}>Filter entfernen ✕</button>}
           {isSelecting && (
             <button onClick={() => setSelectedIds(areAllSelected ? new Set() : new Set(transactions.map((transaction) => transaction.id)))}>
               {areAllSelected ? 'Keine auswählen' : 'Alle auswählen'}
@@ -72,15 +74,7 @@ export function TransactionList({
         </div>
       </div>
 
-      {transactionsByDay.length === 0 && (
-        <div className="card text-center text-slate-500">
-          <p className="text-3xl">🧾</p>
-          <p className="mt-2">Noch keine Einträge in diesem Monat.</p>
-          <p className="text-sm">
-            Tippe auf <b>+</b>, um eine Ausgabe hinzuzufügen.
-          </p>
-        </div>
-      )}
+      {transactionsByDay.length === 0 && emptyState}
 
       {transactionsByDay.map(([day, dayTransactions]) => (
         <div key={day} className="card p-2!">
@@ -110,6 +104,18 @@ export function TransactionList({
         </div>
       )}
     </section>
+  )
+}
+
+function EmptyMonthHint() {
+  return (
+    <div className="card text-center text-slate-500">
+      <p className="text-3xl">🧾</p>
+      <p className="mt-2">Noch keine Einträge in diesem Monat.</p>
+      <p className="text-sm">
+        Tippe auf <b>+</b>, um eine Ausgabe hinzuzufügen.
+      </p>
+    </div>
   )
 }
 

@@ -6,9 +6,13 @@ import {
   TABLE_NAMES,
   categoryFromRow,
   categoryToRow,
+  savingsGoalFromRow,
+  savingsGoalToRow,
   transactionFromRow,
   transactionToRow,
+  upsertChangeFromRow,
   type CategoryRow,
+  type SavingsGoalRow,
   type TransactionRow,
 } from './supabaseRowMapping'
 
@@ -25,15 +29,16 @@ export class SupabaseRepository implements RemoteRepository {
   ) {}
 
   async fetchAll(): Promise<FinanceData> {
-    const [categoryResult, transactionResult] = await Promise.all([
+    const [categoryResult, transactionResult, savingsGoalResult] = await Promise.all([
       this.client.from(TABLE_NAMES.categories).select('*').order('sort'),
       this.client.from(TABLE_NAMES.transactions).select('*').order('date', { ascending: false }),
+      this.client.from(TABLE_NAMES.savingsGoals).select('*'),
     ])
-    if (categoryResult.error) throw toError(categoryResult.error)
-    if (transactionResult.error) throw toError(transactionResult.error)
+    for (const { error } of [categoryResult, transactionResult, savingsGoalResult]) if (error) throw toError(error)
     return {
       categories: (categoryResult.data as CategoryRow[]).map(categoryFromRow),
       transactions: (transactionResult.data as TransactionRow[]).map(transactionFromRow),
+      savingsGoals: (savingsGoalResult.data as SavingsGoalRow[]).map(savingsGoalFromRow),
     }
   }
 
@@ -45,12 +50,14 @@ export class SupabaseRepository implements RemoteRepository {
     const deletedIdsOf = (entity: EntityName) =>
       changes.flatMap((change) => (change.type === 'delete' && change.entity === entity ? [change.id] : []))
 
-    // Reihenfolge wegen Fremdschlüssel: Kategorien vor Einträgen anlegen, Einträge vor Kategorien löschen
+    // Reihenfolge wegen Fremdschlüssel: Kategorien und Sparziele vor Einträgen anlegen, Einträge zuerst löschen
     const categoryRows = upsertsOf('categories').map((change) => categoryToRow(change.record))
     const transactionRows = upsertsOf('transactions').map((change) => transactionToRow(change.record))
+    const savingsGoalRows = upsertsOf('savingsGoals').map((change) => savingsGoalToRow(change.record))
     if (categoryRows.length) await this.run(this.client.from(TABLE_NAMES.categories).upsert(categoryRows))
+    if (savingsGoalRows.length) await this.run(this.client.from(TABLE_NAMES.savingsGoals).upsert(savingsGoalRows))
     if (transactionRows.length) await this.run(this.client.from(TABLE_NAMES.transactions).upsert(transactionRows))
-    for (const entity of ['transactions', 'categories'] as const) {
+    for (const entity of ['transactions', 'savingsGoals', 'categories'] as const) {
       const ids = deletedIdsOf(entity)
       if (ids.length) await this.run(this.client.from(TABLE_NAMES[entity]).delete().in('id', ids))
     }
@@ -71,10 +78,8 @@ export class SupabaseRepository implements RemoteRepository {
           if (payload.eventType === 'DELETE') {
             const deletedId = (payload.old as { id?: string }).id
             if (deletedId) onChange({ type: 'delete', entity, id: deletedId })
-          } else if (entity === 'categories') {
-            onChange({ type: 'upsert', entity, record: categoryFromRow(payload.new as CategoryRow) })
           } else {
-            onChange({ type: 'upsert', entity, record: transactionFromRow(payload.new as TransactionRow) })
+            onChange(upsertChangeFromRow(entity, payload.new))
           }
         },
       )

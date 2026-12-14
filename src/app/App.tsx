@@ -9,7 +9,9 @@ import type { Transaction } from '../domain/types'
 import { AuthScreen } from '../features/auth/AuthScreen'
 import { useSession } from '../features/auth/useSession'
 import { CategoriesView } from '../features/categories/CategoriesView'
+import { SavingsGoalsView } from '../features/goals/SavingsGoalsView'
 import { MonthView } from '../features/month/MonthView'
+import { SearchView } from '../features/search/SearchView'
 import { SettingsView } from '../features/settings/SettingsView'
 import { TransactionForm } from '../features/transactions/TransactionForm'
 import { TrendView } from '../features/trend/TrendView'
@@ -54,26 +56,44 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('month')
   const [displayedMonth, setDisplayedMonth] = useState(getCurrentMonthKey)
   const [editedTransaction, setEditedTransaction] = useState<Partial<Transaction> | null>(null)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
 
-  const navigation = { activeTab, onTabChange: setActiveTab, onAddEntry: () => setEditedTransaction({}) }
+  function changeTab(tab: AppTab) {
+    setIsSearchOpen(false)
+    setActiveTab(tab)
+  }
+
+  const navigation = { activeTab, onTabChange: changeTab, onAddEntry: () => setEditedTransaction({}) }
 
   return (
     <div className="min-h-dvh lg:flex">
       <SideNavigation {...navigation} />
       <main className="safe-top mx-auto w-full max-w-2xl px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
-        {activeTab === 'month' && (
-          <MonthView month={displayedMonth} onMonthChange={setDisplayedMonth} onEditTransaction={setEditedTransaction} />
+        {isSearchOpen ? (
+          <SearchView onClose={() => setIsSearchOpen(false)} onEditTransaction={setEditedTransaction} />
+        ) : (
+          <>
+            {activeTab === 'month' && (
+              <MonthView
+                month={displayedMonth}
+                onMonthChange={setDisplayedMonth}
+                onEditTransaction={setEditedTransaction}
+                onOpenSearch={() => setIsSearchOpen(true)}
+              />
+            )}
+            {activeTab === 'trend' && (
+              <TrendView
+                onSelectMonth={(month) => {
+                  setDisplayedMonth(month)
+                  setActiveTab('month')
+                }}
+              />
+            )}
+            {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
+            {activeTab === 'goals' && <SavingsGoalsView />}
+            {activeTab === 'settings' && <SettingsView email={email} onSignInRequested={onSignInRequested} />}
+          </>
         )}
-        {activeTab === 'trend' && (
-          <TrendView
-            onSelectMonth={(month) => {
-              setDisplayedMonth(month)
-              setActiveTab('month')
-            }}
-          />
-        )}
-        {activeTab === 'categories' && <CategoriesView month={displayedMonth} />}
-        {activeTab === 'settings' && <SettingsView email={email} onSignInRequested={onSignInRequested} />}
       </main>
       <BottomNavigation {...navigation} />
       {editedTransaction && (

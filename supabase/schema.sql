@@ -5,7 +5,7 @@
 --   * Der "anon key" im Frontend ist öffentlich. Schutz entsteht allein durch Row Level Security (RLS):
 --     Jede Zeile gehört genau einem Nutzer (user_id), und nur dieser darf sie lesen oder ändern.
 --   * Nicht angemeldete Nutzer (Rolle "anon") haben keinerlei Zugriff auf die Tabellen.
---   * Einträge können nur auf eigene Kategorien verweisen (zusammengesetzter Fremdschlüssel).
+--   * Einträge können nur auf eigene Kategorien und Sparziele verweisen (zusammengesetzte Fremdschlüssel).
 --   * delete_my_account() löscht das eigene Konto inkl. aller Daten (DSGVO Art. 17).
 
 -- ---------------------------------------------------------------------------
@@ -38,25 +38,52 @@ create table if not exists public.transactions (
   foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
 );
 
+create table if not exists public.savings_goals (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 40),
+  icon text not null default '🎯' check (char_length(icon) <= 16),
+  target_amount numeric(12, 2) not null check (target_amount > 0 and target_amount < 1000000000),
+  -- Startbetrag; gebuchte Ein- und Auszahlungen sind Einträge mit savings_goal_id
+  saved_amount numeric(12, 2) not null default 0 check (saved_amount >= 0 and saved_amount < 1000000000),
+  updated_at timestamptz not null default now(),
+  unique (id, user_id)
+);
+
+-- Ein Eintrag kann eine Ein- oder Auszahlung für ein eigenes Sparziel sein (nachträglich ergänzt, deshalb per alter table)
+alter table public.transactions add column if not exists savings_goal_id uuid;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'transactions_savings_goal_fkey') then
+    -- Beim Löschen des Ziels bleibt der Eintrag erhalten, verliert aber die Verknüpfung
+    alter table public.transactions add constraint transactions_savings_goal_fkey
+      foreign key (savings_goal_id, user_id) references public.savings_goals (id, user_id) on delete set null (savings_goal_id);
+  end if;
+end $$;
+
 create index if not exists transactions_user_date_idx on public.transactions (user_id, date desc);
 create index if not exists transactions_category_idx on public.transactions (category_id);
 create index if not exists categories_user_idx on public.categories (user_id);
+create index if not exists savings_goals_user_idx on public.savings_goals (user_id);
+create index if not exists transactions_savings_goal_idx on public.transactions (savings_goal_id);
 
 -- ---------------------------------------------------------------------------
 -- Zugriffsrechte und Row Level Security
 -- ---------------------------------------------------------------------------
 
-revoke all on public.categories, public.transactions from anon;
-grant select, insert, update, delete on public.categories, public.transactions to authenticated;
+revoke all on public.categories, public.transactions, public.savings_goals from anon;
+grant select, insert, update, delete on public.categories, public.transactions, public.savings_goals to authenticated;
 
 alter table public.categories enable row level security;
 alter table public.transactions enable row level security;
+alter table public.savings_goals enable row level security;
 
 do $$
 declare
   table_name text;
 begin
-  foreach table_name in array array['categories', 'transactions'] loop
+  foreach table_name in array array['categories', 'transactions', 'savings_goals'] loop
     execute format('drop policy if exists "own rows: select" on public.%I', table_name);
     execute format('drop policy if exists "own rows: insert" on public.%I', table_name);
     execute format('drop policy if exists "own rows: update" on public.%I', table_name);
@@ -83,7 +110,7 @@ begin
   if auth.uid() is null then
     raise exception 'not authenticated';
   end if;
-  -- Kategorien und Einträge werden über "on delete cascade" mitgelöscht
+  -- Kategorien, Einträge und Sparziele werden über "on delete cascade" mitgelöscht
   delete from auth.users where id = auth.uid();
 end;
 $$;
@@ -97,6 +124,7 @@ grant execute on function public.delete_my_account() to authenticated;
 
 alter table public.categories replica identity full;
 alter table public.transactions replica identity full;
+alter table public.savings_goals replica identity full;
 
 do $$
 begin
@@ -106,6 +134,10 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.transactions;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.savings_goals;
   exception when duplicate_object then null;
   end;
 end $$;

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinanceData } from '../domain/types'
-import { buildCategory, buildTransaction } from '../testing/factories'
+import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
 import { applyChange, type EntityChange } from './entityChange'
 import { FinanceStore } from './financeStore'
 import { OfflineError, type RemoteRepository } from './remoteRepository'
 
 /** Server im Arbeitsspeicher, der sich offline schalten lässt */
 class FakeRepository implements RemoteRepository {
-  data: FinanceData = { categories: [buildCategory()], transactions: [] }
+  data: FinanceData = { categories: [buildCategory()], transactions: [], savingsGoals: [] }
   isOffline = false
   pushRemoteChange: (change: EntityChange) => void = () => {}
 
@@ -30,7 +30,7 @@ class FakeRepository implements RemoteRepository {
   }
 
   async deleteAccount() {
-    this.data = { categories: [], transactions: [] }
+    this.data = { categories: [], transactions: [], savingsGoals: [] }
   }
 
   private failIfOffline() {
@@ -47,7 +47,7 @@ const createMemoryStorage = () => {
   }
 }
 
-const transactionInput = { kind: 'expense' as const, amount: 12.5, categoryId: null, date: '2026-12-12', note: 'Rewe' }
+const transactionInput = { kind: 'expense' as const, amount: 12.5, categoryId: null, date: '2026-12-12', note: 'Rewe', savingsGoalId: null }
 
 describe('FinanceStore', () => {
   let repository: FakeRepository
@@ -87,7 +87,7 @@ describe('FinanceStore', () => {
   })
 
   it('legt beim ersten Login Standard-Kategorien auf dem Server an', async () => {
-    repository.data = { categories: [], transactions: [] }
+    repository.data = { categories: [], transactions: [], savingsGoals: [] }
     await store.start(repository, 'user-1')
     expect(repository.data.categories.length).toBeGreaterThan(5)
   })
@@ -133,7 +133,7 @@ describe('FinanceStore', () => {
   })
 
   it('legt auf zwei Geräten gleichzeitig die Standardkategorien nur einmal an', async () => {
-    repository.data = { categories: [], transactions: [] }
+    repository.data = { categories: [], transactions: [], savingsGoals: [] }
     const secondDevice = new FinanceStore(createMemoryStorage())
 
     await Promise.all([store.start(repository, 'user-1'), secondDevice.start(repository, 'user-1')])
@@ -149,7 +149,7 @@ describe('FinanceStore', () => {
     const housing = buildCategory({ id: 'a', name: 'Wohnen', sortOrder: 0 })
     const housingCopy = buildCategory({ id: 'b', name: 'Wohnen', sortOrder: 0, monthlyBudget: 900 })
     const rent = buildTransaction({ categoryId: 'b', note: 'Miete' })
-    repository.data = { categories: [housing, housingCopy], transactions: [rent] }
+    repository.data = { categories: [housing, housingCopy], transactions: [rent], savingsGoals: [] }
 
     await store.start(repository, 'user-1')
 
@@ -163,7 +163,7 @@ describe('FinanceStore', () => {
     const localHousing = store.getState().categories.find((category) => category.name === 'Wohnen')!
     await store.saveTransaction({ ...transactionInput, categoryId: localHousing.id, note: 'Miete' })
     const accountHousing = buildCategory({ name: 'Wohnen', sortOrder: -1 })
-    repository.data = { categories: [accountHousing], transactions: [] }
+    repository.data = { categories: [accountHousing], transactions: [], savingsGoals: [] }
 
     await store.start(repository, 'user-1')
 
@@ -204,6 +204,62 @@ describe('FinanceStore', () => {
 
     expect(repository.data.transactions).toHaveLength(2)
     expect(store.getState()).toMatchObject({ pendingChangeCount: 0, lastError: 'amount must be positive' })
+  })
+
+  it('speichert Sparziele und lädt sie hoch', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 200 })
+    const [savingsGoal] = store.getState().savingsGoals
+    await store.saveSavingsGoal({ ...savingsGoal, savedAmount: 250 })
+
+    expect(repository.data.savingsGoals).toEqual([expect.objectContaining({ id: savingsGoal.id, savedAmount: 250 })])
+
+    await store.deleteSavingsGoal(savingsGoal.id)
+    expect(repository.data.savingsGoals).toEqual([])
+  })
+
+  it('bucht Beträge für ein Sparziel als Einträge und legt die Kategorie nur einmal an', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0 })
+    const [savingsGoal] = store.getState().savingsGoals
+
+    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12')
+    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13')
+    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14')
+
+    const bookings = repository.data.transactions.map(({ kind, amount, note, savingsGoalId }) => ({ kind, amount, note, savingsGoalId }))
+    expect(bookings).toEqual([
+      { kind: 'expense', amount: 50, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+      { kind: 'expense', amount: 30, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+      { kind: 'income', amount: 20, note: 'Sparziel: Urlaub', savingsGoalId: savingsGoal.id },
+    ])
+    const savingCategories = repository.data.categories.filter((category) => category.icon === '🐷')
+    expect(savingCategories.map(({ name, kind }) => ({ name, kind }))).toEqual([
+      { name: 'Sparen', kind: 'expense' },
+      { name: 'Aus Ersparnissen', kind: 'income' },
+    ])
+  })
+
+  it('liest gespeicherte Daten älterer Versionen ohne Sparziele', async () => {
+    storage.setItem('monthwise:data:local', JSON.stringify({ categories: [buildCategory()], transactions: [] }))
+    await store.start(null)
+    expect(store.getState().savingsGoals).toEqual([])
+  })
+
+  it('übernimmt beim Anmelden die Sparziele, die ohne Konto angelegt wurden', async () => {
+    await store.start(null)
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 300 })
+
+    await store.start(repository, 'user-1')
+
+    expect(repository.data.savingsGoals).toEqual([expect.objectContaining({ name: 'Urlaub', savedAmount: 300 })])
+  })
+
+  it('übernimmt Sparziele von anderen Geräten', async () => {
+    await store.start(repository, 'user-1')
+    const fromOtherDevice = buildSavingsGoal({ updatedAt: '2026-12-12T12:00:00Z' })
+    repository.pushRemoteChange({ type: 'upsert', entity: 'savingsGoals', record: fromOtherDevice })
+    expect(store.getState().savingsGoals).toEqual([fromOtherDevice])
   })
 
   it('entfernt beim Abmelden alle Daten vom Gerät', async () => {

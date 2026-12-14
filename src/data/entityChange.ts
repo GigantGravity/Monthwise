@@ -1,9 +1,10 @@
-import type { Category, EntityName, FinanceData, Transaction } from '../domain/types'
+import type { Category, EntityName, FinanceData, SavingsGoal, Transaction } from '../domain/types'
 
 /** Eine Änderung an einem Datensatz: lokal (wartet auf Upload) oder vom Server empfangen */
 export type EntityChange =
   | { type: 'upsert'; entity: 'categories'; record: Category }
   | { type: 'upsert'; entity: 'transactions'; record: Transaction }
+  | { type: 'upsert'; entity: 'savingsGoals'; record: SavingsGoal }
   | { type: 'delete'; entity: EntityName; id: string }
 
 export const getChangedRecordId = (change: EntityChange) => (change.type === 'delete' ? change.id : change.record.id)
@@ -16,16 +17,31 @@ function upsertById<T extends { id: string }>(records: T[], record: T): T[] {
 /** Wendet eine Änderung auf den Datenbestand an (unveränderlich, gibt neuen Bestand zurück) */
 export function applyChange(data: FinanceData, change: EntityChange): FinanceData {
   if (change.type === 'upsert') {
-    return change.entity === 'categories'
-      ? { ...data, categories: upsertById(data.categories, change.record) }
-      : { ...data, transactions: upsertById(data.transactions, change.record) }
+    switch (change.entity) {
+      case 'categories':
+        return { ...data, categories: upsertById(data.categories, change.record) }
+      case 'transactions':
+        return { ...data, transactions: upsertById(data.transactions, change.record) }
+      case 'savingsGoals':
+        return { ...data, savingsGoals: upsertById(data.savingsGoals, change.record) }
+    }
   }
-  if (change.entity === 'transactions') {
-    return { ...data, transactions: data.transactions.filter((transaction) => transaction.id !== change.id) }
+  const withoutDeleted = <T extends { id: string }>(records: T[]) => records.filter((record) => record.id !== change.id)
+  if (change.entity === 'transactions') return { ...data, transactions: withoutDeleted(data.transactions) }
+  if (change.entity === 'savingsGoals') {
+    // Gebuchte Beträge bleiben als Einträge erhalten, gehören aber zu keinem Ziel mehr (wie in der Datenbank)
+    return {
+      ...data,
+      savingsGoals: withoutDeleted(data.savingsGoals),
+      transactions: data.transactions.map((transaction) =>
+        transaction.savingsGoalId === change.id ? { ...transaction, savingsGoalId: null } : transaction,
+      ),
+    }
   }
   // Gelöschte Kategorie: Einträge bleiben erhalten, verlieren aber ihre Kategorie (wie in der Datenbank)
   return {
-    categories: data.categories.filter((category) => category.id !== change.id),
+    ...data,
+    categories: withoutDeleted(data.categories),
     transactions: data.transactions.map((transaction) =>
       transaction.categoryId === change.id ? { ...transaction, categoryId: null } : transaction,
     ),

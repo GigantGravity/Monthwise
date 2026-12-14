@@ -7,6 +7,7 @@ import {
   calculateSavingsRate,
   calculateTotals,
   filterByMonth,
+  findBudgetAlerts,
   groupByDay,
   summarizeByCategory,
 } from './statistics'
@@ -95,7 +96,35 @@ describe('calculateBudgetStatus', () => {
   })
 
   it('meldet Restbetrag und Überschreitung', () => {
-    expect(calculateBudgetStatus(300, 400)).toEqual({ usedRatio: 0.75, remaining: 100, isExceeded: false })
-    expect(calculateBudgetStatus(500, 400)).toEqual({ usedRatio: 1.25, remaining: -100, isExceeded: true })
+    expect(calculateBudgetStatus(300, 400)).toEqual({ usedRatio: 0.75, remaining: 100, isWarning: false, isExceeded: false })
+    expect(calculateBudgetStatus(500, 400)).toEqual({ usedRatio: 1.25, remaining: -100, isWarning: false, isExceeded: true })
+  })
+
+  it('warnt ab 80 % des Budgets', () => {
+    expect(calculateBudgetStatus(319.99, 400)?.isWarning).toBe(false)
+    expect(calculateBudgetStatus(320, 400)?.isWarning).toBe(true)
+    expect(calculateBudgetStatus(400, 400)).toMatchObject({ isWarning: true, isExceeded: false })
+  })
+})
+
+describe('findBudgetAlerts', () => {
+  it('meldet nur fast aufgebrauchte und überschrittene Budgets, am stärksten ausgeschöpfte zuerst', () => {
+    const food = buildCategory({ name: 'Lebensmittel', monthlyBudget: 100 })
+    const leisure = buildCategory({ name: 'Freizeit', monthlyBudget: 100 })
+    const shopping = buildCategory({ name: 'Shopping', monthlyBudget: 100 })
+    const rent = buildCategory({ name: 'Wohnen', monthlyBudget: null })
+    const summaries = summarizeByCategory(
+      [
+        buildTransaction({ categoryId: food.id, amount: 85 }),
+        buildTransaction({ categoryId: leisure.id, amount: 120 }),
+        buildTransaction({ categoryId: shopping.id, amount: 50 }),
+        buildTransaction({ categoryId: rent.id, amount: 900 }),
+      ],
+      [food, leisure, shopping, rent],
+    )
+    expect(findBudgetAlerts(summaries).map(({ summary, status }) => [summary.category?.name, status.isExceeded])).toEqual([
+      ['Freizeit', true],
+      ['Lebensmittel', false],
+    ])
   })
 })

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildCategory, buildTransaction } from '../testing/factories'
-import { categoryFromRow, categoryToRow, transactionFromRow, transactionToRow } from './supabaseRowMapping'
+import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
+import {
+  categoryFromRow,
+  categoryToRow,
+  savingsGoalFromRow,
+  savingsGoalToRow,
+  transactionFromRow,
+  transactionToRow,
+  upsertChangeFromRow,
+} from './supabaseRowMapping'
 
 describe('Supabase-Zeilen', () => {
   it('wandelt Kategorien verlustfrei hin und zurück', () => {
@@ -11,6 +19,17 @@ describe('Supabase-Zeilen', () => {
   it('wandelt Einträge verlustfrei hin und zurück', () => {
     const transaction = buildTransaction({ categoryId: 'category-1', note: 'Rewe' })
     expect(transactionFromRow(transactionToRow(transaction))).toEqual(transaction)
+  })
+
+  it('wandelt Sparziele verlustfrei hin und zurück', () => {
+    const savingsGoal = buildSavingsGoal({ savedAmount: 320.5 })
+    expect(savingsGoalFromRow(savingsGoalToRow(savingsGoal))).toEqual(savingsGoal)
+  })
+
+  it('macht aus einer Realtime-Zeile die passende Änderung', () => {
+    const savingsGoal = buildSavingsGoal()
+    const row = { ...savingsGoalToRow(savingsGoal), user_id: 'user-1', target_amount: '1500.00' }
+    expect(upsertChangeFromRow('savingsGoals', row)).toEqual({ type: 'upsert', entity: 'savingsGoals', record: savingsGoal })
   })
 
   it('liest numeric-Spalten, die Postgres als Text liefert', () => {

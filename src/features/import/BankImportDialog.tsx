@@ -45,7 +45,7 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
     if (!rows) return
     const selectedRows = rows.filter((row) => row.isSelected)
     await financeStore.saveTransactions(
-      selectedRows.map(({ kind, amount, date, note, categoryId }) => ({ kind, amount, date, note, categoryId })),
+      selectedRows.map(({ kind, amount, date, note, categoryId }) => ({ kind, amount, date, note, categoryId, savingsGoalId: null })),
     )
     setImportedCount(selectedRows.length)
   }
