@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { resolveCategoryColor } from '../domain/categoryColors'
 import { resolveCategoryIcon } from '../domain/categoryIcons'
 import { FALLBACK_CATEGORY_STYLE } from '../domain/defaultCategories'
 import type { Category } from '../domain/types'
@@ -74,4 +75,5 @@ function CategoryArtwork({ artwork, className }: CategoryArtworkProps) {
 }
 
 export const getCategoryName = (category: Pick<Category, 'name'> | null | undefined) => category?.name ?? FALLBACK_CATEGORY_STYLE.name
-export const getCategoryColor = (category: Pick<Category, 'color'> | null | undefined) => category?.color ?? FALLBACK_CATEGORY_STYLE.color
+export const getCategoryColor = (category: Pick<Category, 'color'> | null | undefined) =>
+  resolveCategoryColor(category?.color ?? FALLBACK_CATEGORY_STYLE.color)
