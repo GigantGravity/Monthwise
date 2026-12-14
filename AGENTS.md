@@ -99,7 +99,7 @@ Ein Commit = eine logische Änderung. Jeder Commit soll bauen und die Tests best
 ## CI/CD
 
 - **CI** (GitHub Actions, `.github/workflows/ci.yml`) bei jedem Push und Pull Request: Lint, Format, Typen, Unit-Tests, Build, `npm audit`, E2E-Tests, Datenbank-Tests.
-- **CD** über GitHub Pages: Der Job `deploy` in `ci.yml` veröffentlicht `main`, wenn alle anderen Jobs grün sind. Die App läuft dort unter `/<repo-name>/`, deshalb nie absolute Pfade wie `/favicon.svg` im Code: `import.meta.env.BASE_URL` verwenden.
+- **CD** über GitHub Pages: Die Jobs `build-pages` und `deploy` in `ci.yml` veröffentlichen `main`, wenn alle Prüfungen grün sind. Schlägt nur das Veröffentlichen fehl, reicht „Re-run failed jobs“. Die App läuft dort unter `/<repo-name>/`, deshalb nie absolute Pfade wie `/favicon.svg` im Code: `import.meta.env.BASE_URL` verwenden.
 - Supabase-Werte kommen im Deploy aus den Actions-Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`, nie aus dem Code.
 - `main` ist immer auslieferbar. Rote CI wird sofort repariert, nicht ignoriert.
 
