@@ -235,6 +235,17 @@ describe('readBankStatement mit PayPal', () => {
     expect(result.ok && result.candidates.map((candidate) => candidate.isPayPalPayment)).toEqual([true, false])
   })
 
+  it('markiert Bargeldabhebungen im Bankauszug, weil Barkäufe einzeln eingetragen werden', () => {
+    const csv = [
+      'Buchungstag;Name Zahlungsbeteiligter;Buchungstext;Verwendungszweck;Betrag',
+      '12.12.2026;;Auszahlung GAA;GA NR00001234 BLZ12345678 0 12.12/10:31;-100,00',
+      '11.12.2026;Max Mustermann;Bargeldeinzahlung;Bareinzahlung;50,00',
+      '10.12.2026;REWE Markt GmbH;Kartenzahlung;REWE SAGT DANKE;-12,00',
+    ].join('\n')
+    const result = readBankStatement(csv, categories, [])
+    expect(result.ok && result.candidates.map((candidate) => candidate.isCashWithdrawal)).toEqual([true, false, false])
+  })
+
   it('liest auch den monatlichen PayPal-Kontoauszug (Spalte "Beschreibung" statt "Typ")', () => {
     const csv = [
       '\uFEFFDatum,"Uhrzeit","Zeitzone","Beschreibung","Währung","Brutto","Entgelt","Netto","Guthaben","Transaktionscode","Absender E-Mail-Adresse","Name","Name der Bank","Bankkonto","Versand- und Bearbeitungsgebühr","Umsatzsteuer","Rechnungsnummer","Zugehöriger Transaktionscode"',

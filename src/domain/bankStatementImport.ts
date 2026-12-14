@@ -1,3 +1,4 @@
+import { isCashWithdrawal } from './cashWithdrawal'
 import { createCategorySuggester, normalizeForMatching } from './categorySuggestion'
 import { parseCsv } from './csvParser'
 import { isPayPalActivityHeader, readPayPalEntries } from './payPalActivity'
@@ -14,6 +15,8 @@ export interface ImportCandidate {
   isDuplicate: boolean
   /** Abbuchung durch PayPal im Bankauszug: die Einzelheiten kommen aus dem PayPal-Import */
   isPayPalPayment: boolean
+  /** Abhebung am Geldautomaten: Bargeld ist noch nicht ausgegeben, Barkäufe werden einzeln eingetragen */
+  isCashWithdrawal: boolean
 }
 
 export { parseBankDate, parseSignedAmount }
@@ -37,6 +40,7 @@ const COLUMN_NAMES = {
     'payee',
     'name',
   ],
+  bookingText: ['buchungstext', 'umsatzart', 'transactiontype'],
   purpose: ['verwendungszweck', 'paymentreference', 'buchungstext', 'buchungsinformation'],
 }
 type ColumnRole = keyof typeof COLUMN_NAMES
@@ -80,7 +84,9 @@ function readBankEntries(headers: string[], dataRows: string[][]): StatementEntr
     // DKB trennt Empfänger (bei Ausgaben) und Zahlungspflichtige (bei Einnahmen)
     const directionalParty = signedAmount < 0 ? cellOf(row, 'payee') : cellOf(row, 'payer')
     const purpose = cellOf(row, 'purpose')
-    entries.push({ date, signedAmount, note: directionalParty || cellOf(row, 'counterparty') || purpose, details: purpose })
+    // Die Art der Buchung (z. B. "Auszahlung GAA") steht oft nur im Buchungstext
+    const details = [cellOf(row, 'bookingText'), purpose].filter(Boolean).join(' ')
+    entries.push({ date, signedAmount, note: directionalParty || cellOf(row, 'counterparty') || purpose, details })
   }
   return entries
 }
@@ -89,7 +95,7 @@ function createCandidates(
   entries: StatementEntry[],
   categories: Category[],
   existingTransactions: Transaction[],
-  shouldMarkPayPalPayments: boolean,
+  isBankStatement: boolean,
 ): ImportCandidate[] {
   const suggestCategoryId = createCategorySuggester(categories, existingTransactions)
   const existingKeys = new Set(
@@ -110,7 +116,8 @@ function createCandidates(
       note,
       suggestedCategoryId: suggestCategoryId(kind, note, details),
       isDuplicate,
-      isPayPalPayment: shouldMarkPayPalPayments && kind === 'expense' && normalizeForMatching(note).includes('paypal'),
+      isPayPalPayment: isBankStatement && kind === 'expense' && normalizeForMatching(note).includes('paypal'),
+      isCashWithdrawal: isBankStatement && kind === 'expense' && isCashWithdrawal(`${note} ${details}`),
     }
   })
 }

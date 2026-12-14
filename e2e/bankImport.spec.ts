@@ -63,3 +63,14 @@ test('Datei ohne Kontoumsätze wird abgelehnt', async ({ page }) => {
     .setInputFiles({ name: 'kontakte.csv', mimeType: 'text/csv', buffer: Buffer.from('Name;Telefon\nMax;123') })
   await expect(page.getByRole('alert')).toContainText('keine Spalten für Datum und Betrag')
 })
+
+test('Bargeldabhebungen im Kontoauszug sind abgewählt, damit sie nicht doppelt zählen', async ({ page }) => {
+  await openApp(page)
+  const cashRow = 'Girokonto;DE00;GENO;Volksbank;{day};{day};Volksbank Geldautomat;;;Auszahlung GAA;GA NR00001234;-100,00;EUR;0'
+  await importCsv(page, createVolksbankCsv([cashRow]))
+
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  await expect(dialog.getByTestId('cash-hint')).toContainText('Eine Bargeldabhebung ist abgewählt')
+  await expect(dialog.getByLabel('Volksbank Geldautomat übernehmen')).not.toBeChecked()
+  await expect(dialog.getByRole('button', { name: '3 Umsätze importieren' })).toBeVisible()
+})
