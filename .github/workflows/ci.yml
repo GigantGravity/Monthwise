@@ -68,19 +68,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/supabase-stub.sql -f supabase/schema.sql -f supabase/tests/rls.test.sql
 
-  deploy:
-    name: Auf GitHub Pages veröffentlichen
+  build-pages:
+    name: Für GitHub Pages bauen
     # Nur wenn alle Prüfungen auf main grün sind
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [quality, e2e, database]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -97,5 +90,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  # Eigener Job, damit „Fehlgeschlagene Jobs erneut ausführen“ nur das Veröffentlichen wiederholt.
+  # Läge der Upload im selben Job, gäbe es danach zwei Artefakte „github-pages“ und deploy-pages bricht ab.
+  deploy:
+    name: Auf GitHub Pages veröffentlichen
+    needs: build-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
