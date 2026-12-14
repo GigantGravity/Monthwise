@@ -8,3 +8,4 @@ playwright-report
 dev-dist
 coverage
 .idea
+dist-e2e-auth
