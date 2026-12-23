@@ -12,10 +12,12 @@ interface SheetProps {
   children: ReactNode
   /** Breiter auf großen Bildschirmen, z. B. für Tabellen */
   isWide?: boolean
+  /** Bleibt unter dem scrollenden Inhalt immer sichtbar */
+  footer?: ReactNode
 }
 
 /** Von unten einfahrendes Fenster (auf dem Desktop zentriert) */
-export function Sheet({ title, onClose, children, isWide = false }: SheetProps) {
+export function Sheet({ title, onClose, children, isWide = false, footer }: SheetProps) {
   const { t } = useI18n()
   const viewportStyle = useVisibleViewportStyle()
   const { distance, isSwiping, swipeHandlers } = useSwipe({
@@ -45,23 +47,25 @@ export function Sheet({ title, onClose, children, isWide = false }: SheetProps) 
       <div
         onFocus={keepFocusedFieldVisible}
         style={{ transform: offset ? `translateY(${offset}px)` : undefined, transition: isSwiping ? 'none' : 'transform 200ms ease-out' }}
-        className={`animate-sheet safe-bottom relative max-h-[92%] w-full overflow-y-auto ${isWide ? 'max-w-3xl' : 'max-w-lg'} rounded-t-[2rem] bg-white px-5 pt-3 shadow-2xl sm:rounded-[2rem] sm:pb-5 dark:bg-slate-900`}
+        className={`animate-sheet safe-bottom relative flex max-h-[92%] w-full flex-col ${isWide ? 'max-w-3xl' : 'max-w-lg'} rounded-t-[2rem] bg-white px-5 pt-3 shadow-2xl sm:rounded-[2rem] sm:pb-5 dark:bg-slate-900`}
       >
         {/* Griff und Titelzeile: nach unten wischen schließt */}
-        <div className="-mx-5 -mt-3 touch-none px-5 pt-3" data-testid="sheet-grabber" {...swipeHandlers}>
+        <div className="-mx-5 -mt-3 shrink-0 touch-none px-5 pt-3" data-testid="sheet-grabber" {...swipeHandlers}>
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-700" />
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-bold">{title}</h2>
             <button
               onClick={onClose}
-              className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"
+              className="text-muted grid h-11 w-11 place-items-center rounded-full bg-slate-100 dark:bg-slate-800"
               aria-label={t.common.close}
             >
               ✕
             </button>
           </div>
         </div>
-        {children}
+        {/* Eigener Scrollbereich, damit Titel und Fußzeile stehen bleiben. pt-1: Platz für den Fokusrahmen */}
+        <div className="relative -mx-5 min-h-0 overflow-y-auto overscroll-contain px-5 pt-1">{children}</div>
+        {footer && <div className="-mx-5 shrink-0 border-t border-slate-200 px-5 pt-3 dark:border-slate-800">{footer}</div>}
       </div>
     </div>
   )
