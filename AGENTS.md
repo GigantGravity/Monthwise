@@ -87,6 +87,11 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **PayPal-Abbuchungen** im Kontoauszug sind vorab abgewählt. Die echten Händler stehen in der CSV-Datei aus PayPal, beides zusammen würde doppelt zählen.
 - **Bargeldabhebungen** sind vorab abgewählt. Abheben ist noch keine Ausgabe, Barkäufe werden einzeln eingetragen.
 - Abgewählte Umsätze bleiben sichtbar und lassen sich von Hand wieder auswählen.
+- **Neue Bankformate** über die Spaltennamen in `src/domain/bankEntries.ts` ergänzen, nicht mit einem eigenen Parser je Bank. Jedes Format bekommt einen Test mit erfundenen Umsätzen, aber echter Kopfzeile.
+- **Währung:** Steht sie in der Datei, gilt sie, sonst die im Dialog gewählte. Umsätze in unbekannten Währungen werden nicht übernommen, sondern gezählt und gemeldet.
+- **Datum mit Schrägstrich** (`03/04/2026`): Ein Tag über 12 entscheidet für die ganze Datei, sonst typische US-Spalten oder US-Dollar (Monat zuerst).
+- **Positive Ausgaben:** Manche Kreditkarten schreiben Ausgaben ohne Minus. Bekannte Formate werden erkannt, sonst schaltet man in der Vorschau um.
+- **Vorgemerkte und abgelehnte Umsätze** werden übersprungen, weil sie sich ändern und später doppelt kämen.
 
 ## Tests
 

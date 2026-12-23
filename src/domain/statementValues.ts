@@ -1,34 +1,25 @@
+import type { Currency } from './currency'
 import { stripCurrency } from './money'
 
 /** Spaltenname vereinheitlichen: klein, nur Buchstaben ("Name Zahlungsbeteiligter" → "namezahlungsbeteiligter") */
 export const normalizeHeader = (header: string) => header.toLowerCase().replace(/[^a-zäöüß]/g, '')
 
-/** Index der ersten Spalte, deren Name in der Liste vorkommt (Liste nach Priorität sortiert), sonst -1 */
-export function findColumnIndex(headers: string[], candidateNames: readonly string[]): number {
+/** Alle Spalten, deren Name in der Liste vorkommt, in der Reihenfolge der Liste */
+export function findColumnIndexes(headers: string[], candidateNames: readonly string[]): number[] {
   const normalized = headers.map(normalizeHeader)
-  for (const name of candidateNames) {
-    const index = normalized.indexOf(name)
-    if (index >= 0) return index
-  }
-  return -1
+  return candidateNames.flatMap((name) => normalized.flatMap((header, index) => (header === name ? [index] : [])))
 }
 
-/** "12.12.2026", "12.12.26" oder "2026-12-12" → "2026-12-12" */
-export function parseBankDate(value: string): string | null {
-  const german = value.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/)
-  if (german) {
-    const [, day, month, year] = german
-    const fullYear = year.length === 2 ? `20${year}` : year
-    return `${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-  }
-  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : null
-}
+/** Index der wichtigsten passenden Spalte, sonst -1 */
+export const findColumnIndex = (headers: string[], candidateNames: readonly string[]): number =>
+  findColumnIndexes(headers, candidateNames)[0] ?? -1
 
 /** "-1.234,56", "1234.56", "-12,50 €" → Zahl mit Vorzeichen */
 export function parseSignedAmount(value: string): number | null {
   let normalized = stripCurrency(value).replace(/^\+/, '')
   if (!normalized) return null
+  // Drei Ziffern am Ende sind immer Tausender, Beträge haben höchstens zwei Nachkommastellen
+  if (/^-?\d{1,3}([.,]\d{3})+$/.test(normalized)) return Number(normalized.replace(/[.,]/g, ''))
   const lastComma = normalized.lastIndexOf(',')
   const lastDot = normalized.lastIndexOf('.')
   if (lastComma > lastDot) normalized = normalized.replace(/\./g, '').replace(',', '.')
@@ -42,6 +33,7 @@ export interface StatementEntry {
   date: string
   /** negativ = Ausgabe, positiv = Einnahme */
   signedAmount: number
+  currency: Currency
   note: string
   /** Zusatztext für die Kategorie-Erkennung (z. B. Verwendungszweck) */
   details: string

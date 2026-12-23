@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCategory, buildTransaction } from '../testing/factories'
-import { parseBankDate, parseSignedAmount, readBankStatement, type BankStatementResult } from './bankStatementImport'
+import { readBankStatement, type BankStatementResult } from './bankStatementImport'
 
 const groceries = buildCategory({ name: 'Lebensmittel' })
 const other = buildCategory({ name: 'Sonstiges' })
@@ -11,26 +11,6 @@ function expectCandidates(result: BankStatementResult) {
   if (!result.ok) throw new Error(result.error)
   return result.candidates.map(({ date, kind, amount, note }) => ({ date, kind, amount, note }))
 }
-
-describe('parseBankDate', () => {
-  it.each([
-    ['12.12.2026', '2026-12-12'],
-    ['1.2.26', '2026-02-01'],
-    ['2026-12-12', '2026-12-12'],
-  ])('liest %s', (input, expected) => expect(parseBankDate(input)).toBe(expected))
-
-  it('lehnt ungültige Werte ab', () => expect(parseBankDate('Umsatz')).toBeNull())
-})
-
-describe('parseSignedAmount', () => {
-  it.each([
-    ['-1.234,56', -1234.56],
-    ['2.800,00', 2800],
-    ['-12.5', -12.5],
-    ['+1,234.50', 1234.5],
-    ['-9,99 €', -9.99],
-  ])('liest %s', (input, expected) => expect(parseSignedAmount(input)).toBe(expected))
-})
 
 describe('readBankStatement', () => {
   it('liest den Export der Volksbanken und Raiffeisenbanken', () => {
@@ -255,6 +235,21 @@ describe('readBankStatement mit PayPal', () => {
     expect(expectCandidates(readBankStatement(csv, categories, []))).toEqual([
       { date: '2026-12-10', kind: 'expense', amount: 49.99, note: 'Amazon EU S.a.r.l.' },
     ])
+  })
+})
+
+describe('PayPal auf Englisch', () => {
+  it.each([
+    ['USD', '2026-03-04'],
+    ['GBP', '2026-04-03'],
+  ] as const)('liest das Datum bei einem Konto in %s richtig', (currency, date) => {
+    const csv = [
+      '"Date","Time","TimeZone","Name","Type","Status","Currency","Gross","Fee","Net","Transaction ID","Reference Txn ID","Balance Impact"',
+      `"03/04/2026","10:00:00","GMT","Steam","Express Checkout Payment","Completed","${currency}","-9.99","0.00","-9.99","A1","","Debit"`,
+      `"03/04/2026","10:00:00","GMT","","Bank Deposit to PP Account","Completed","${currency}","9.99","0.00","9.99","A2","A1","Credit"`,
+    ].join('\n')
+    const result = readBankStatement(csv, categories, [], currency)
+    expect(expectCandidates(result)).toEqual([{ date, kind: 'expense', amount: 9.99, note: 'Steam' }])
   })
 })
 

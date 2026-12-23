@@ -1,9 +1,10 @@
+import { createMissingHeader, detectPositiveCharges, isBankHeader, readBankEntries } from './bankEntries'
 import { isCashWithdrawal } from './cashWithdrawal'
 import { createCategorySuggester, normalizeForMatching } from './categorySuggestion'
 import { DEFAULT_CURRENCY, type Currency, type Money } from './currency'
 import { parseCsv } from './csvParser'
 import { isPayPalActivityHeader, readPayPalEntries } from './payPalActivity'
-import { findColumnIndex, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
+import type { StatementEntry } from './statementValues'
 import { getEnteredMoney } from './primaryCurrency'
 import type { Category, EntryKind, Transaction } from './types'
 
@@ -11,6 +12,7 @@ export interface ImportCandidate {
   date: string
   kind: EntryKind
   amount: number
+  currency: Currency
   note: string
   suggestedCategoryId: string | null
   /** Gleicher Umsatz ist schon gespeichert (z. B. bei erneutem Import desselben Zeitraums) */
@@ -21,92 +23,60 @@ export interface ImportCandidate {
   isCashWithdrawal: boolean
 }
 
-export { parseBankDate, parseSignedAmount }
-
-export type BankStatementError = 'missingColumns' | 'noEntries'
-export type BankStatementResult = { ok: true; candidates: ImportCandidate[] } | { ok: false; error: BankStatementError }
+export type BankStatementError = 'missingColumns' | 'noEntries' | 'unsupportedCurrency'
+export type BankStatementResult =
+  | {
+      ok: true
+      candidates: ImportCandidate[]
+      /** Ausgaben stehen als positive Beträge in der Datei. null: Die Richtung ist eindeutig. */
+      hasPositiveCharges: boolean | null
+      unsupportedCurrencyCount: number
+    }
+  | { ok: false; error: BankStatementError }
 
 const MAX_NOTE_LENGTH = 200
-
-/** Spaltennamen verschiedener Banken (normalisiert: klein, nur Buchstaben), wichtigste zuerst */
-const COLUMN_NAMES = {
-  date: ['buchungstag', 'buchungsdatum', 'buchung', 'bookingdate', 'datum', 'date', 'valutadatum', 'wertstellung'],
-  amount: ['betrag', 'betrageur', 'amounteur', 'amount', 'umsatz', 'betraginsoll', 'umsatzineur'],
-  payee: ['zahlungsempfängerin', 'zahlungsempfänger', 'empfänger'],
-  payer: ['zahlungspflichtiger', 'auftraggeber'],
-  counterparty: [
-    'begünstigterzahlungspflichtiger',
-    'beguenstigterzahlungspflichtiger',
-    'namezahlungsbeteiligter',
-    'auftraggeberempfänger',
-    'partnername',
-    'payee',
-    'name',
-  ],
-  bookingText: ['buchungstext', 'umsatzart', 'transactiontype'],
-  purpose: ['verwendungszweck', 'paymentreference', 'buchungstext', 'buchungsinformation'],
-}
-type ColumnRole = keyof typeof COLUMN_NAMES
-
-const findColumn = (headers: string[], role: ColumnRole) => findColumnIndex(headers, COLUMN_NAMES[role])
 
 const createDuplicateKey = (date: string, kind: EntryKind, { amount, currency }: Money, note: string) =>
   `${date}|${kind}|${amount.toFixed(2)}|${currency}|${normalizeForMatching(note)}`
 
 /**
  * Liest einen Kontoauszug (CSV aus dem Online-Banking) oder die PayPal-Aktivitäten und bereitet die Umsätze für den Import vor.
- * Die Beträge bleiben in der Währung des Kontos.
+ * `accountCurrency` gilt, wenn in der Datei keine Währung steht. `chosenPositiveCharges` übergeht die Erkennung der Vorzeichen.
  */
 export function readBankStatement(
   csvText: string,
   categories: Category[],
   existingTransactions: Transaction[],
   accountCurrency: Currency = DEFAULT_CURRENCY,
+  chosenPositiveCharges?: boolean,
 ): BankStatementResult {
   const rows = parseCsv(csvText)
-  const headerIndex = rows.findIndex(
-    (row) => isPayPalActivityHeader(row) || (findColumn(row, 'date') >= 0 && findColumn(row, 'amount') >= 0),
-  )
-  if (headerIndex < 0) {
-    return { ok: false, error: 'missingColumns' }
-  }
+  const headerIndex = rows.findIndex((row) => isPayPalActivityHeader(row) || isBankHeader(row))
+  const headers = rows[headerIndex] ?? (rows.length > 0 ? createMissingHeader(rows) : null)
+  if (!headers) return { ok: false, error: 'missingColumns' }
 
-  const headers = rows[headerIndex]
   const dataRows = rows.slice(headerIndex + 1)
   const isPayPalFile = isPayPalActivityHeader(headers)
-  const entries = isPayPalFile ? readPayPalEntries(headers, dataRows, accountCurrency) : readBankEntries(headers, dataRows)
-  const candidates = createCandidates(entries, categories, existingTransactions, accountCurrency, !isPayPalFile)
+  const detectedPositiveCharges = isPayPalFile ? null : detectPositiveCharges(headers)
+  const hasPositiveCharges = detectedPositiveCharges === null ? null : (chosenPositiveCharges ?? detectedPositiveCharges)
+  const { entries, unsupportedCurrencyCount } = isPayPalFile
+    ? { entries: readPayPalEntries(headers, dataRows, accountCurrency), unsupportedCurrencyCount: 0 }
+    : readBankEntries(headers, dataRows, accountCurrency, hasPositiveCharges ?? false)
 
-  if (candidates.length === 0) return { ok: false, error: 'noEntries' }
-  return { ok: true, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)) }
-}
-
-function readBankEntries(headers: string[], dataRows: string[][]): StatementEntry[] {
-  const columns = Object.fromEntries(
-    (Object.keys(COLUMN_NAMES) as ColumnRole[]).map((role) => [role, findColumn(headers, role)]),
-  ) as Record<ColumnRole, number>
-  const cellOf = (row: string[], role: ColumnRole) => (columns[role] >= 0 ? (row[columns[role]] ?? '') : '')
-
-  const entries: StatementEntry[] = []
-  for (const row of dataRows) {
-    const date = parseBankDate(cellOf(row, 'date'))
-    const signedAmount = parseSignedAmount(cellOf(row, 'amount'))
-    if (!date || !signedAmount) continue
-    // DKB trennt Empfänger (bei Ausgaben) und Zahlungspflichtige (bei Einnahmen)
-    const directionalParty = signedAmount < 0 ? cellOf(row, 'payee') : cellOf(row, 'payer')
-    const purpose = cellOf(row, 'purpose')
-    // Die Art der Buchung (z. B. "Auszahlung GAA") steht oft nur im Buchungstext
-    const details = [cellOf(row, 'bookingText'), purpose].filter(Boolean).join(' ')
-    entries.push({ date, signedAmount, note: directionalParty || cellOf(row, 'counterparty') || purpose, details })
+  if (entries.length === 0) return { ok: false, error: unsupportedCurrencyCount > 0 ? 'unsupportedCurrency' : 'noEntries' }
+  const candidates = createCandidates(entries, categories, existingTransactions, !isPayPalFile)
+  return {
+    ok: true,
+    candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)),
+    hasPositiveCharges,
+    unsupportedCurrencyCount,
   }
-  return entries
 }
 
 function createCandidates(
   entries: StatementEntry[],
   categories: Category[],
   existingTransactions: Transaction[],
-  accountCurrency: Currency,
   isBankStatement: boolean,
 ): ImportCandidate[] {
   const suggestCategoryId = createCategorySuggester(categories, existingTransactions)
@@ -116,17 +86,18 @@ function createCandidates(
     ),
   )
 
-  return entries.map(({ date, signedAmount, note: fullNote, details }) => {
+  return entries.map(({ date, signedAmount, currency, note: fullNote, details }) => {
     const kind: EntryKind = signedAmount < 0 ? 'expense' : 'income'
     const amount = Math.abs(signedAmount)
-    const note = fullNote.slice(0, MAX_NOTE_LENGTH)
-    const duplicateKey = createDuplicateKey(date, kind, { amount, currency: accountCurrency }, note)
+    const note = fullNote.replace(/\s+/g, ' ').slice(0, MAX_NOTE_LENGTH)
+    const duplicateKey = createDuplicateKey(date, kind, { amount, currency }, note)
     const isDuplicate = existingKeys.has(duplicateKey)
     existingKeys.add(duplicateKey) // identische Zeilen innerhalb derselben Datei nur einmal
     return {
       date,
       kind,
       amount,
+      currency,
       note,
       suggestedCategoryId: suggestCategoryId(kind, note, details),
       isDuplicate,
