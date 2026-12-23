@@ -53,6 +53,22 @@ Abhängigkeitsrichtung: `features → ui, data, domain` · `data → domain` · 
 - Mobile first: Layout muss auf 375 px Breite ohne horizontales Scrollen funktionieren. Eingabefelder mit mindestens 16 px Schrift (sonst zoomt iOS).
 - Zwei Layouts: Smartphone mit Tab-Leiste unten, Desktop ab 1024 px (`lg:`) mit Seitenleiste und mehrspaltigen Ansichten. Dieselben Komponenten, angepasst per Tailwind-Breakpoints, keine getrennten Desktop-Komponenten für dieselbe Funktion.
 
+## Gestaltung
+
+Bewusst so entschieden, bei Änderungen beibehalten:
+
+- **Kategorie-Symbole** sind eigene, mehrfarbige Zeichnungen mit dunklem Umriss (`src/ui/categoryIconArtwork.ts`), keine Emojis und keine vereinfachten Piktogramme. Weißer Sticker-Rand und weicher Schatten am Boden kommen aus `CategoryIcon`. Keine Kachel dahinter, Symbole nicht schräg stellen.
+- **Kategorie-Farben:** Jede Kategorie soll eine eigene, klar unterscheidbare Farbe haben. Die Palette steht in `src/domain/categoryColors.ts`, neue Kategorien bekommen automatisch eine freie Farbe. Keine ähnlichen Farbtöne ergänzen.
+- **Alte Daten:** Früher gespeicherte Emojis und Farben werden beim Anzeigen zugeordnet (`LEGACY_EMOJI_ICONS`, `LEGACY_COLORS`). Diese Zuordnungen nicht entfernen, eine Datenmigration gibt es nicht.
+- **Tab-Leiste am Smartphone** darf nicht gequetscht wirken: zwei Tabs, Plus-Knopf, zwei Tabs. Weitere Bereiche kommen unter „Mehr“ (`mobileParent` in `src/ui/navigationTabs.tsx`). Die Seitenleiste am Desktop zeigt alle Bereiche.
+
+## Import von Umsätzen
+
+- **Kein direkter Bankzugriff (API):** Umsätze kommen bewusst nur per CSV-Datei in die App. Die Datei wird im Browser gelesen und nie hochgeladen.
+- **PayPal-Abbuchungen** im Kontoauszug sind vorab abgewählt. Die echten Händler stehen in der CSV-Datei aus PayPal, beides zusammen würde doppelt zählen.
+- **Bargeldabhebungen** sind vorab abgewählt. Abheben ist noch keine Ausgabe, Barkäufe werden einzeln eingetragen.
+- Abgewählte Umsätze bleiben sichtbar und lassen sich von Hand wieder auswählen.
+
 ## Tests
 
 - **Unit-Tests (Vitest)** für jede Logik in `domain/` und `data/`. Datei liegt neben dem Code: `foo.ts` → `foo.test.ts`.
@@ -76,6 +92,7 @@ Ein Commit = eine logische Änderung. Jeder Commit soll bauen und die Tests best
 
 ## Sicherheit und Secrets
 
+- **Das Repository soll öffentlich werden können.** Keine Namen, E-Mail-Adressen, lokalen Pfade, echten Kontodaten oder Angaben zu genutzten Banken einzelner Personen in Code, Doku, Tests, Screenshots oder Commit-Nachrichten.
 - **Keine Secrets im Code oder in Commits.** Konfiguration über `.env` (in `.gitignore`), Vorlage in `.env.example`.
 - Im Frontend sind nur öffentliche Werte erlaubt (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Der `service_role`-Key gehört **nie** ins Frontend oder Repository.
 - Der Schutz der Daten liegt in der **Row Level Security** (`supabase/schema.sql`). Jede neue Tabelle braucht RLS-Policies und Tests.
