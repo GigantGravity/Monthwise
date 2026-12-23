@@ -36,7 +36,7 @@ Vier Eigenschaften zusammen machen den Unterschied zu Banking-Apps und anderen H
 
 ## Capabilities and Constraints
 
-**Vorhanden:** Einnahmen und Ausgaben, Monatsübersicht mit Vormonatsvergleich, Kategorien mit Monatsbudgets (Warnung ab 80 %), Sparziele, Suche, Verlauf über 6, 12 oder 24 Monate, CSV-Import, Export als CSV und JSON, Hell- und Dunkelmodus.
+**Vorhanden:** Einnahmen und Ausgaben, Monatsübersicht mit Vormonatsvergleich, Kategorien mit Monatsbudgets (Warnung ab 80 %), Sparziele, Suche, Verlauf über 6, 12 oder 24 Monate, CSV-Import, Export als CSV und JSON, Hell- und Dunkelmodus, Deutsch und Englisch.
 
 **Dauerhafte Grenzen:**
 
@@ -45,9 +45,9 @@ Vier Eigenschaften zusammen machen den Unterschied zu Banking-Apps und anderen H
 - Datensparsamkeit: gespeichert werden nur E-Mail und eigene Einträge. Kein Tracking, keine Analytics, keine externen Schriften oder CDNs.
 - Export und vollständiges Löschen des Kontos müssen in der App möglich bleiben. Beim Abmelden werden lokale Daten entfernt.
 
-**International nutzbar (Ziel, teilweise umgesetzt):** Monthwise soll nicht auf ein Land, eine Sprache oder eine Währung festgelegt sein. Den Anfang machen die Sprachen Deutsch und Englisch sowie die Währungen Euro (EUR), US-Dollar (USD), Britisches Pfund (GBP) und Schweizer Franken (CHF). Die vier Währungen sind umgesetzt, mit Umrechnung in eine Primärwährung. Die UI-Texte sind noch nur auf Deutsch, und Zahlen und Daten sind fest auf `de-DE` formatiert. Neue Arbeit soll diese Festlegung nicht weiter verfestigen: Layouts müssen längere Texte sowie andere Währungen, Zahlen- und Datumsformate aushalten.
+**International nutzbar (Ziel, teilweise umgesetzt):** Monthwise soll nicht auf ein Land, eine Sprache oder eine Währung festgelegt sein. Den Anfang machen die Sprachen Deutsch und Englisch sowie die Währungen Euro (EUR), US-Dollar (USD), Britisches Pfund (GBP) und Schweizer Franken (CHF). Beides ist umgesetzt: vier Währungen mit Umrechnung in eine Primärwährung sowie UI-Texte, Zahlen und Daten in beiden Sprachen. Der Import erkennt noch vor allem deutsche Bankformate und Händler. Neue Arbeit soll keine Festlegung auf ein Land einführen: Layouts müssen längere Texte sowie andere Währungen, Zahlen- und Datumsformate aushalten.
 
-**Begriffe (deutsche Fassung):** Primärwährung, Eintrag, Ausgabe, Einnahme, Kategorie, Monatsbudget, Sparziel, Einzahlung, Entnahme, Verlauf.
+**Begriffe (Deutsch / Englisch):** Primärwährung / Primary currency, Eintrag / Entry, Ausgabe / Expense, Einnahme / Income, Kategorie / Category, Monatsbudget / Monthly budget, Sparziel / Savings goal, Einzahlen / Deposit, Entnehmen / Withdraw, Verlauf / Trends.
 
 **Noch offen:** Geschäftsmodell und Preis, welche Sprachen und Währungen nach dem Start folgen und welche Bankformate aus anderen Ländern der Import unterstützt.
 
@@ -55,7 +55,7 @@ Vier Eigenschaften zusammen machen den Unterschied zu Banking-Apps und anderen H
 
 - Name: **Monthwise**. Leitsatz in der App: „Deine Ausgaben jeden Monat im Blick.“
 - App-Icon: `public/favicon.svg`, daraus entstehen alle PNG-Varianten.
-- UI-Texte kurz und verständlich, auf Deutsch in der Du-Form. Weitere Sprachen folgen demselben Ton.
+- UI-Texte kurz und verständlich, auf Deutsch in der Du-Form, auf Englisch im selben Ton und in britischer Schreibweise. Leitsatz auf Englisch: „Your spending at a glance, every month.“
 - Verbindliche Gestaltungsentscheidungen, etwa zu Kategorie-Symbolen, Kategorie-Farben und Tab-Leiste, stehen in `AGENTS.md` unter „Gestaltung“.
 
 ## Evidence on Hand

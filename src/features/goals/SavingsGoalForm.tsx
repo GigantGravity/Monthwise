@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { financeStore, usePrimaryCurrency } from '../../data/store'
-import { amountToInputText, parseAmount } from '../../domain/money'
 import { SAVINGS_GOAL_ICONS } from '../../domain/savingsGoals'
 import type { SavingsGoal } from '../../domain/types'
+import { useI18n } from '../../i18n/useI18n'
 import { Sheet } from '../../ui/Sheet'
 
 interface SavingsGoalFormProps {
@@ -12,6 +12,8 @@ interface SavingsGoalFormProps {
 }
 
 export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) {
+  const primaryCurrency = usePrimaryCurrency()
+  const { t, amountToInputText, parseAmount } = useI18n()
   const [name, setName] = useState(savingsGoal.name ?? '')
   const [icon, setIcon] = useState(savingsGoal.icon ?? SAVINGS_GOAL_ICONS[0])
   const [targetAmountText, setTargetAmountText] = useState(amountToInputText(savingsGoal.targetAmount))
@@ -23,36 +25,33 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
     const trimmedName = name.trim()
     const targetAmount = parseAmount(targetAmountText)
     const savedAmount = savedAmountText.trim() ? parseAmount(savedAmountText) : 0
-    if (!trimmedName) return setValidationError('Bitte einen Namen eingeben.')
-    if (!targetAmount) return setValidationError('Bitte einen gültigen Zielbetrag eingeben.')
-    if (savedAmount === null) return setValidationError('Bitte einen gültigen gesparten Betrag eingeben.')
+    if (!trimmedName) return setValidationError(t.goals.enterName)
+    if (!targetAmount) return setValidationError(t.goals.enterTarget)
+    if (savedAmount === null) return setValidationError(t.goals.enterSaved)
     void financeStore.saveSavingsGoal({ id: savingsGoal.id, name: trimmedName, icon, targetAmount, savedAmount })
     onClose()
   }
 
   function handleDelete() {
-    if (
-      savingsGoal.id &&
-      confirm(`Sparziel „${savingsGoal.name}“ löschen? Gebuchte Beträge bleiben als Einträge in der Monatsübersicht erhalten.`)
-    ) {
+    if (savingsGoal.id && confirm(t.goals.confirmDelete(savingsGoal.name ?? ''))) {
       void financeStore.deleteSavingsGoal(savingsGoal.id)
       onClose()
     }
   }
 
   return (
-    <Sheet title={savingsGoal.id ? 'Sparziel bearbeiten' : 'Neues Sparziel'} onClose={onClose}>
+    <Sheet title={savingsGoal.id ? t.goals.editGoal : t.goals.newGoal} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2" noValidate>
         <input
           className="field"
-          placeholder="Name, z. B. Urlaub"
-          aria-label="Name"
+          placeholder={t.goals.nameExample}
+          aria-label={t.common.name}
           maxLength={40}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
 
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Symbol">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t.common.icon}>
           {SAVINGS_GOAL_ICONS.map((iconOption) => (
             <button
               type="button"
@@ -70,13 +69,15 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <AmountField label="Zielbetrag" placeholder="z. B. 1500" value={targetAmountText} onChange={setTargetAmountText} />
-          <AmountField label="Vorher gespart" placeholder="0" value={savedAmountText} onChange={setSavedAmountText} />
+          <AmountField
+            label={t.goals.target(primaryCurrency)}
+            placeholder={t.goals.targetExample}
+            value={targetAmountText}
+            onChange={setTargetAmountText}
+          />
+          <AmountField label={t.goals.savedBefore(primaryCurrency)} placeholder="0" value={savedAmountText} onChange={setSavedAmountText} />
         </div>
-        <p className="text-xs text-slate-400">
-          „Vorher gespart“ ist, was du schon vor der App zurückgelegt hast. Neue Beträge buchst du über „Betrag buchen“, sie erscheinen dann
-          als Eintrag in der Monatsübersicht.
-        </p>
+        <p className="text-xs text-slate-400">{t.goals.savedBeforeHint}</p>
 
         {validationError && (
           <p role="alert" className="text-sm text-rose-600">
@@ -87,10 +88,10 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
         <div className="flex gap-3">
           {savingsGoal.id && (
             <button type="button" onClick={handleDelete} className="btn-danger">
-              Löschen
+              {t.common.delete}
             </button>
           )}
-          <button className="btn-primary flex-1">Speichern</button>
+          <button className="btn-primary flex-1">{t.common.save}</button>
         </div>
       </form>
     </Sheet>
@@ -105,12 +106,9 @@ interface AmountFieldProps {
 }
 
 function AmountField({ label, placeholder, value, onChange }: AmountFieldProps) {
-  const primaryCurrency = usePrimaryCurrency()
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-sm font-medium text-slate-500">
-        {label} ({primaryCurrency})
-      </span>
+      <span className="mb-1 block text-sm font-medium text-slate-500">{label}</span>
       <input
         className="field"
         inputMode="decimal"

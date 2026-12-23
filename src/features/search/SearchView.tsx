@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { financeStore, useFinanceState, usePrimaryCurrency } from '../../data/store'
-import { formatMoney, parseAmount } from '../../domain/money'
 import { calculateTotals } from '../../domain/statistics'
 import { hasSearchCriteria, searchTransactions } from '../../domain/transactionSearch'
 import type { Transaction } from '../../domain/types'
+import { useCategories, useI18n } from '../../i18n/useI18n'
 import { hasFinePointer } from '../../ui/deviceCapabilities'
 import { TransactionList } from '../transactions/TransactionList'
 
@@ -14,9 +14,10 @@ interface SearchViewProps {
 
 /** Alle Einträge nach Text, Betrag und Zeitraum durchsuchen */
 export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
+  const { t, formatMoney, parseAmount } = useI18n()
   const primaryCurrency = usePrimaryCurrency()
   const transactions = useFinanceState((state) => state.transactions)
-  const categories = useFinanceState((state) => state.categories)
+  const categories = useCategories()
   const [text, setText] = useState('')
   const [minAmountText, setMinAmountText] = useState('')
   const [maxAmountText, setMaxAmountText] = useState('')
@@ -38,47 +39,47 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
       <header className="flex items-center gap-1 pt-2">
         <button
           onClick={onClose}
-          aria-label="Suche schließen"
+          aria-label={t.search.close}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
         >
           ‹
         </button>
-        <h1 className="text-2xl font-bold">Suchen</h1>
+        <h1 className="text-2xl font-bold">{t.search.title}</h1>
       </header>
 
       <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6 lg:space-y-0">
-        <section className="card space-y-3 lg:sticky lg:top-8" aria-label="Filter">
+        <section className="card space-y-3 lg:sticky lg:top-8" aria-label={t.search.filters}>
           <input
             type="search"
             // Auf dem Handy erst beim Antippen fokussieren, sonst öffnet sich die Tastatur sofort
             autoFocus={hasFinePointer()}
             className="field"
-            placeholder="Notiz oder Kategorie, z. B. Rewe"
-            aria-label="Suchbegriff"
+            placeholder={t.search.termExample}
+            aria-label={t.search.term}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
           <div className="grid grid-cols-2 gap-3">
-            <FilterField label="Von">
+            <FilterField label={t.search.from}>
               <input type="date" className="field" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
             </FilterField>
-            <FilterField label="Bis">
+            <FilterField label={t.search.to}>
               <input type="date" className="field" value={toDate} onChange={(event) => setToDate(event.target.value)} />
             </FilterField>
-            <FilterField label={`Betrag ab (${primaryCurrency})`}>
+            <FilterField label={t.search.minAmount(primaryCurrency)}>
               <input
                 className="field"
                 inputMode="decimal"
-                placeholder="0,00"
+                placeholder={t.common.zeroAmount}
                 value={minAmountText}
                 onChange={(event) => setMinAmountText(event.target.value)}
               />
             </FilterField>
-            <FilterField label={`Betrag bis (${primaryCurrency})`}>
+            <FilterField label={t.search.maxAmount(primaryCurrency)}>
               <input
                 className="field"
                 inputMode="decimal"
-                placeholder="beliebig"
+                placeholder={t.search.anyAmount}
                 value={maxAmountText}
                 onChange={(event) => setMaxAmountText(event.target.value)}
               />
@@ -86,7 +87,7 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
           </div>
           {isSearching && (
             <button onClick={resetFilters} className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
-              Filter zurücksetzen
+              {t.search.reset}
             </button>
           )}
         </section>
@@ -94,8 +95,8 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
         <div className="space-y-3">
           {isSearching && (
             <p className="px-1 text-sm text-slate-500" role="status" data-testid="search-summary">
-              {results.length} Treffer · Ausgaben {formatMoney(totals.expense, primaryCurrency)}
-              {totals.income > 0 && ` · Einnahmen ${formatMoney(totals.income, primaryCurrency)}`}
+              {t.search.summary(results.length, formatMoney(totals.expense, primaryCurrency))}
+              {totals.income > 0 && t.search.summaryIncome(formatMoney(totals.income, primaryCurrency))}
             </p>
           )}
           <TransactionList
@@ -106,9 +107,7 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
             emptyState={
               <div className="card text-center text-slate-500">
                 <p className="text-3xl">🔍</p>
-                <p className="mt-2">
-                  {isSearching ? 'Keine passenden Einträge gefunden.' : 'Gib einen Suchbegriff ein oder wähle einen Filter.'}
-                </p>
+                <p className="mt-2">{isSearching ? t.search.noResults : t.search.start}</p>
               </div>
             }
           />

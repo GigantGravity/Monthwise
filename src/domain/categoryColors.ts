@@ -4,21 +4,23 @@ import type { Category, EntryKind } from './types'
  * Je eine Farbe aus 13 verschiedenen Farbfamilien, so gewählt, dass sich jedes Paar bei normalem
  * Farbsehen klar unterscheidet (OKLab-Abstand ≥ ~15). Reihenfolge = Reihenfolge in der Farbauswahl.
  */
-export const CATEGORY_COLORS: Array<{ value: string; label: string }> = [
-  { value: '#dc2626', label: 'Rot' },
-  { value: '#f97316', label: 'Orange' },
-  { value: '#fbbf24', label: 'Gelb' },
-  { value: '#84cc16', label: 'Hellgrün' },
-  { value: '#16a34a', label: 'Grün' },
-  { value: '#2dd4bf', label: 'Türkis' },
-  { value: '#0ea5e9', label: 'Himmelblau' },
-  { value: '#1d4ed8', label: 'Blau' },
-  { value: '#a78bfa', label: 'Flieder' },
-  { value: '#c026d3', label: 'Magenta' },
-  { value: '#f472b6', label: 'Rosa' },
-  { value: '#854d0e', label: 'Braun' },
-  { value: '#cbd5e1', label: 'Grau' },
-]
+export const CATEGORY_COLORS = [
+  { value: '#dc2626', name: 'red' },
+  { value: '#f97316', name: 'orange' },
+  { value: '#fbbf24', name: 'yellow' },
+  { value: '#84cc16', name: 'lime' },
+  { value: '#16a34a', name: 'green' },
+  { value: '#2dd4bf', name: 'turquoise' },
+  { value: '#0ea5e9', name: 'skyBlue' },
+  { value: '#1d4ed8', name: 'blue' },
+  { value: '#a78bfa', name: 'lilac' },
+  { value: '#c026d3', name: 'magenta' },
+  { value: '#f472b6', name: 'pink' },
+  { value: '#854d0e', name: 'brown' },
+  { value: '#cbd5e1', name: 'gray' },
+] as const
+
+export type CategoryColorName = (typeof CATEGORY_COLORS)[number]['name']
 
 /**
  * Farben der früheren Palette, die sich zu ähnlich waren. Gespeicherte alte Farben werden beim Anzeigen
@@ -52,7 +54,7 @@ export function findUsedColors(categories: Category[], kind: EntryKind, exceptCa
 
 /** Erste noch freie Farbe; sind alle vergeben, die am seltensten genutzte */
 export function pickUnusedColor(categories: Category[], kind: EntryKind): string {
-  const usage = new Map(CATEGORY_COLORS.map(({ value }) => [value, 0]))
+  const usage = new Map<string, number>(CATEGORY_COLORS.map(({ value }) => [value, 0]))
   for (const category of categories) {
     const color = resolveCategoryColor(category.color)
     if (category.kind === kind && usage.has(color)) usage.set(color, usage.get(color)! + 1)

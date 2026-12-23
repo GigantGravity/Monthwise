@@ -20,7 +20,7 @@ const DEFAULT_CATEGORY_TEMPLATES: CategoryTemplate[] = [
   { name: 'Sonstige Einnahmen', icon: 'cash', color: '#84cc16', kind: 'income' },
 ]
 
-export const FALLBACK_CATEGORY_STYLE = { name: 'Ohne Kategorie', icon: UNKNOWN_CATEGORY_ICON, color: '#71717a' }
+export const FALLBACK_CATEGORY_STYLE = { icon: UNKNOWN_CATEGORY_ICON, color: '#71717a' }
 
 /** Namen der Standardkategorien, z. B. um daraus stabile IDs abzuleiten */
 export const DEFAULT_CATEGORY_NAMES = DEFAULT_CATEGORY_TEMPLATES.map((template) => template.name)

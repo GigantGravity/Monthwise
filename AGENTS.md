@@ -12,7 +12,7 @@ Sie läuft im Browser und auf dem iPhone-Homescreen, Daten werden über Supabase
 
 - **Nichts pushen oder mergen ohne Durchsicht durch den Repository-Owner.** Änderungen erst lokal zeigen, dann nach OK pushen.
 - Arbeit auf Feature-Branches (`feat/…`, `fix/…`), Integration in `main` nur per Pull Request mit grüner CI.
-- UI-Texte, Kommentare und Dokumentation auf **Deutsch**. Bezeichner im Code (Variablen, Funktionen, Typen) auf **Englisch**.
+- Kommentare und Dokumentation auf **Deutsch**. Bezeichner im Code (Variablen, Funktionen, Typen) auf **Englisch**. UI-Texte immer auf **Deutsch und Englisch** (siehe „Sprachen“).
 
 ## Prinzipien
 
@@ -30,6 +30,7 @@ Sie läuft im Browser und auf dem iPhone-Homescreen, Daten werden über Supabase
 ```
 src/
   domain/     Reine Geschäftslogik und Typen (Geld, Datum, Statistik, CSV). Keine Seiteneffekte, vollständig unit-getestet.
+  i18n/       Texte auf Deutsch und Englisch, Sprachwahl, Hook `useI18n()`.
   data/       Datenhaltung: FinanceStore (offline-fähiger Cache + Sync), RemoteRepository-Schnittstelle, Supabase-Anbindung, Auth.
   ui/         Wiederverwendbare, fachlich neutrale UI-Bausteine (Sheet, SegmentedControl, CategoryIcon …).
   features/   Bildschirme und fachliche Komponenten, je Feature ein Ordner (month, transactions, trend, categories, settings, auth).
@@ -39,7 +40,7 @@ e2e/          End-to-End-Tests (Playwright) für kritische Abläufe.
 supabase/     Datenbankschema (schema.sql) und Datenbank-Tests (tests/).
 ```
 
-Abhängigkeitsrichtung: `features → ui, data, domain` · `data → domain` · `domain → nichts`.
+Abhängigkeitsrichtung: `features → ui, i18n, data, domain` · `ui → i18n, data, domain` · `i18n → data, domain` · `data → domain` · `domain → nichts`.
 `ui` darf `domain`-Typen nutzen, aber keine Features importieren.
 
 ## Code-Stil
@@ -70,6 +71,15 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Keine Kursabfrage zur Laufzeit:** Die Kurse werden mit der App ausgeliefert (`npm run rates`, automatisch vor jedem Veröffentlichen).
 - **Alte Daten** ohne Währung sind in Euro (`src/data/currencyDefaults.ts`). Diese Zuordnung nicht entfernen.
 - `formatMoney()` immer mit Währung aufrufen, nie ein festes „€“ in Texte schreiben.
+
+## Sprachen
+
+- **Keine festen Texte in Komponenten:** Alle UI-Texte stehen in `src/i18n/de.ts` und `src/i18n/en.ts`. Fehlt eine Übersetzung, meldet das TypeScript.
+- **Zugriff nur über `useI18n()`:** liefert die Texte (`t`, die übliche Kurzform) sowie `formatMoney`, `parseAmount`, `formatDayLabel` usw. in der richtigen Schreibweise. Ganze Sätze übersetzen, nicht zusammensetzen. Fettes mit `**…**` und `RichText`.
+- **`domain` und `data` kennen keine UI-Texte**, sondern liefern Schlüssel (z. B. `'missingColumns'`) oder bekommen Texte und Sprache übergeben.
+- **Standardkategorien sind immer mit ihrem deutschen Namen gespeichert** und werden nur beim Anzeigen übersetzt (`src/i18n/categoryNames.ts`). Feste IDs, Import-Vorschläge und Sparziele hängen an diesen Namen. In der Oberfläche `useCategories()` verwenden. Selbst gewählte Namen werden nicht übersetzt.
+- **Die Sprache gilt pro Gerät** wie die Darstellung. „System“ heißt: Deutsch bei deutschsprachigem Browser, sonst Englisch.
+- Ton: kurz und verständlich, auf Deutsch in der Du-Form, Englisch in britischer Schreibweise.
 
 ## Import von Umsätzen
 

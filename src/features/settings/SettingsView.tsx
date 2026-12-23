@@ -4,20 +4,28 @@ import { financeStore, useFinanceState } from '../../data/store'
 import { isCloudSyncEnabled } from '../../data/supabaseClient'
 import { buildTransactionsCsv } from '../../domain/csvExport'
 import { getTodayISO } from '../../domain/date'
+import type { Language } from '../../domain/language'
 import { getPrimaryCurrency } from '../../domain/primaryCurrency'
 import { downloadTextFile } from '../../ui/downloadFile'
+import { RichText } from '../../ui/RichText'
 import { SegmentedControl } from '../../ui/SegmentedControl'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
-import { useThemePreference, type ThemePreference } from '../../ui/theme'
+import { useThemePreference } from '../../ui/theme'
 import { BankImportDialog } from '../import/BankImportDialog'
 import { CurrencySection } from './CurrencySection'
+import { LanguageSection } from './LanguageSection'
+import { translateCategories } from '../../i18n/categoryNames'
+import type { Translations } from '../../i18n/de'
+import { useI18n } from '../../i18n/useI18n'
 
 const isInstalledAsApp = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
-function exportAsCsv() {
+function exportAsCsv(t: Translations, language: Language) {
   const { transactions, categories } = financeStore.getState()
-  downloadTextFile(`monthwise-${getTodayISO()}.csv`, buildTransactionsCsv(transactions, categories), 'text/csv')
+  const labels = { columns: t.csvColumns, expense: t.common.expense, income: t.common.income }
+  const csv = buildTransactionsCsv(transactions, translateCategories(categories, language), language, labels)
+  downloadTextFile(`monthwise-${getTodayISO()}.csv`, csv, 'text/csv')
 }
 
 function exportAsJson() {
@@ -26,33 +34,20 @@ function exportAsJson() {
   downloadTextFile(`monthwise-${getTodayISO()}.json`, JSON.stringify(data, null, 2), 'application/json')
 }
 
-const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Hell' },
-  { value: 'dark', label: 'Dunkel' },
-]
-
-async function signOutAndClearDevice() {
+async function signOutAndClearDevice(t: Translations) {
   const { pendingChangeCount } = financeStore.getState()
-  if (
-    pendingChangeCount > 0 &&
-    !confirm(`${pendingChangeCount} Änderungen sind noch nicht hochgeladen und gehen verloren. Trotzdem abmelden?`)
-  )
-    return
+  if (pendingChangeCount > 0 && !confirm(t.settings.confirmSignOut(pendingChangeCount))) return
   financeStore.clearLocalData()
   await signOut()
 }
 
-async function deleteAccountPermanently() {
-  const confirmation = prompt(
-    'Konto und ALLE Daten endgültig löschen? Das kann nicht rückgängig gemacht werden.\n\nTippe LÖSCHEN zur Bestätigung.',
-  )
-  if (confirmation !== 'LÖSCHEN') return
+async function deleteAccountPermanently(t: Translations) {
+  if (prompt(t.settings.deleteAccountPrompt) !== t.settings.deleteAccountWord) return
   try {
     await financeStore.deleteAccount()
     await signOut()
   } catch (error) {
-    alert(`Löschen fehlgeschlagen: ${error instanceof Error ? error.message : error}`)
+    alert(t.settings.deleteFailed(error instanceof Error ? error.message : String(error)))
   }
 }
 
@@ -65,6 +60,7 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ email, onSignInRequested, onOpenCategories }: SettingsViewProps) {
+  const { t, language } = useI18n()
   const transactionCount = useFinanceState((state) => state.transactions.length)
   const syncStatus = useFinanceState((state) => state.syncStatus)
   const lastError = useFinanceState((state) => state.lastError)
@@ -74,8 +70,8 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
   return (
     <div className="space-y-4">
       <h1 className="pt-2 text-2xl font-bold">
-        <span className="lg:hidden">Mehr</span>
-        <span className="hidden lg:inline">Einstellungen</span>
+        <span className="lg:hidden">{t.navigation.more}</span>
+        <span className="hidden lg:inline">{t.navigation.settings}</span>
       </h1>
       {/* Am Desktop zwei Spalten, auf dem Handy untereinander */}
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
@@ -86,8 +82,8 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-xl dark:bg-indigo-500/15">🗂️</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Kategorien & Budgets</span>
-              <span className="block text-sm text-slate-500">Kategorien anlegen und Monatsbudgets festlegen</span>
+              <span className="block font-semibold">{t.settings.categoriesTitle}</span>
+              <span className="block text-sm text-slate-500">{t.settings.categoriesHint}</span>
             </span>
             <span aria-hidden className="text-xl text-slate-400">
               ›
@@ -95,95 +91,95 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
           </button>
           <section className="card space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Konto & Synchronisierung</h2>
+              <h2 className="font-semibold">{t.settings.account}</h2>
               <SyncStatusBadge alwaysShowLabel />
             </div>
             {email ? (
               <>
                 <p className="text-sm text-slate-500">
-                  Angemeldet als <b className="text-slate-700 dark:text-slate-200">{email}</b>. Melde dich auf deinen anderen Geräten mit
-                  demselben Konto an, Änderungen erscheinen dort automatisch.
+                  <RichText text={t.settings.signedInAs(email)} boldClassName="text-slate-700 dark:text-slate-200" />
                 </p>
                 {syncStatus === 'error' && lastError && (
                   <p className="rounded-xl bg-rose-50 p-2 text-xs text-rose-600 dark:bg-rose-500/10">{lastError}</p>
                 )}
-                <button onClick={() => void signOutAndClearDevice()} className="btn-ghost w-full">
-                  Abmelden
+                <button onClick={() => void signOutAndClearDevice(t)} className="btn-ghost w-full">
+                  {t.settings.signOut}
                 </button>
               </>
             ) : isCloudSyncEnabled ? (
               <>
                 <p className="text-sm text-slate-500">
-                  Du nutzt die App <b>ohne Konto</b>, deine Daten sind nur auf diesem Gerät. Mit einem Konto synchronisieren sie zwischen
-                  Computer und iPhone. Deine bisherigen Einträge werden dabei übernommen.
+                  <RichText text={t.settings.withoutAccount} />
                 </p>
                 <button onClick={onSignInRequested} className="btn-ghost w-full">
-                  Anmelden oder Konto erstellen
+                  {t.settings.signInOrCreate}
                 </button>
               </>
             ) : (
               <p className="text-sm text-slate-500">
-                Die App läuft gerade <b>nur lokal in diesem Browser</b>. Damit deine Daten zwischen Computer und iPhone synchronisieren,
-                verbinde Supabase (siehe README).
+                <RichText text={t.settings.localOnly} />
               </p>
             )}
           </section>
 
           {!isInstalledAsApp() && (
             <section className="card space-y-2 lg:hidden">
-              <h2 className="font-semibold">📲 Als App auf dem iPhone</h2>
+              <h2 className="font-semibold">📲 {t.settings.installTitle}</h2>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-500">
-                <li>
-                  Diese Seite in <b>Safari</b> öffnen
-                </li>
-                <li>
-                  Auf <b>Teilen</b> tippen (Quadrat mit Pfeil)
-                </li>
-                <li>
-                  <b>„Zum Home-Bildschirm"</b> wählen
-                </li>
+                {t.settings.installSteps.map((step) => (
+                  <li key={step}>
+                    <RichText text={step} />
+                  </li>
+                ))}
               </ol>
             </section>
           )}
 
           <CurrencySection />
 
-          <section className="card space-y-3">
-            <h2 className="font-semibold">Darstellung</h2>
-            <SegmentedControl options={THEME_OPTIONS} value={themePreference} onChange={setThemePreference} />
-            <p className="text-xs text-slate-400">„System“ folgt der Einstellung deines Geräts.</p>
+          <LanguageSection />
+
+          <section className="card space-y-3" aria-label={t.settings.appearance}>
+            <h2 className="font-semibold">{t.settings.appearance}</h2>
+            <SegmentedControl
+              options={[
+                { value: 'system', label: t.settings.system },
+                { value: 'light', label: t.settings.light },
+                { value: 'dark', label: t.settings.dark },
+              ]}
+              value={themePreference}
+              onChange={setThemePreference}
+            />
+            <p className="text-xs text-slate-400">{t.settings.appearanceHint}</p>
           </section>
         </div>
         <div className="space-y-4 lg:space-y-6">
           <section className="card space-y-3">
-            <h2 className="font-semibold">Deine Daten</h2>
-            <p className="text-sm text-slate-500">{transactionCount} Einträge gespeichert.</p>
+            <h2 className="font-semibold">{t.settings.data}</h2>
+            <p className="text-sm text-slate-500">{t.settings.entriesStored(transactionCount)}</p>
             <button onClick={() => setIsImportOpen(true)} className="btn-primary w-full">
-              Kontoauszug importieren (CSV)
+              {t.settings.importStatement}
             </button>
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={exportAsCsv} className="btn-ghost">
-                CSV (Excel)
+              <button onClick={() => exportAsCsv(t, language)} className="btn-ghost">
+                {t.settings.exportCsv}
               </button>
               <button onClick={exportAsJson} className="btn-ghost">
-                JSON (komplett)
+                {t.settings.exportJson}
               </button>
             </div>
             {email && (
-              <button onClick={() => void deleteAccountPermanently()} className="btn-danger w-full">
-                Konto und alle Daten löschen
+              <button onClick={() => void deleteAccountPermanently(t)} className="btn-danger w-full">
+                {t.settings.deleteAccount}
               </button>
             )}
           </section>
 
           <section className="card space-y-2 text-sm text-slate-500">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Datenschutz</h2>
-            <p>
-              Gespeichert werden nur deine E-Mail-Adresse und die Einträge, die du selbst anlegst. Die Daten liegen verschlüsselt übertragen
-              bei Supabase (Server in der EU) und sind nur für dich sichtbar. Es gibt kein Tracking, keine Werbung und keine Weitergabe an
-              Dritte.
-            </p>
-            <p>Du kannst deine Daten jederzeit exportieren oder dein Konto samt allen Daten löschen.</p>
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t.settings.privacy}</h2>
+            {t.settings.privacyText.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
           </section>
         </div>
       </div>

@@ -231,9 +231,9 @@ describe('FinanceStore', () => {
     await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0 })
     const [savingsGoal] = store.getState().savingsGoals
 
-    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12')
-    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13')
-    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14')
+    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12', 'Sparziel: Urlaub')
+    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13', 'Sparziel: Urlaub')
+    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14', 'Sparziel: Urlaub')
 
     const bookings = repository.data.transactions.map(({ kind, amount, note, savingsGoalId }) => ({ kind, amount, note, savingsGoalId }))
     expect(bookings).toEqual([

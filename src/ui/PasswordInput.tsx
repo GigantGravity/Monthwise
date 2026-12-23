@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes } from 'react'
+import { useI18n } from '../i18n/useI18n'
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>
 
@@ -8,6 +9,7 @@ const EYE_OFF_PATH =
 
 /** Passwortfeld mit Augen-Symbol: durchgestrichen, solange das Passwort verborgen ist */
 export function PasswordInput(props: PasswordInputProps) {
+  const { t } = useI18n()
   const [isVisible, setIsVisible] = useState(false)
 
   return (
@@ -16,7 +18,7 @@ export function PasswordInput(props: PasswordInputProps) {
       <button
         type="button"
         onClick={() => setIsVisible((wasVisible) => !wasVisible)}
-        aria-label={isVisible ? 'Passwort verbergen' : 'Passwort anzeigen'}
+        aria-label={isVisible ? t.auth.hidePassword : t.auth.showPassword}
         aria-pressed={isVisible}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
       >

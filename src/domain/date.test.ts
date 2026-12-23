@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDayLabel, getDefaultEntryDate, listMonthsUntil, shiftMonth, toMonthKey } from './date'
+import { formatDayLabel, formatShortMonthLabel, getDefaultEntryDate, listMonthsUntil, shiftMonth, toMonthKey } from './date'
 
 describe('shiftMonth', () => {
   it('wechselt über Jahresgrenzen', () => {
@@ -24,12 +24,20 @@ describe('formatDayLabel', () => {
   const today = new Date(2026, 11, 12)
 
   it('zeigt "Heute" und "Gestern"', () => {
-    expect(formatDayLabel('2026-12-12', today)).toBe('Heute')
-    expect(formatDayLabel('2026-12-11', today)).toBe('Gestern')
+    expect(formatDayLabel('2026-12-12', 'de', today)).toBe('Heute')
+    expect(formatDayLabel('2026-12-11', 'de', today)).toBe('Gestern')
   })
 
   it('zeigt ältere Tage mit Wochentag', () => {
-    expect(formatDayLabel('2026-12-01', today)).toBe('Dienstag, 1. Dezember')
+    expect(formatDayLabel('2026-12-01', 'de', today)).toBe('Dienstag, 1. Dezember')
+  })
+
+  it('kürzt den September auf drei Buchstaben', () => expect(formatShortMonthLabel('2026-09', 'en')).toBe('Sep'))
+
+  it('schreibt Tage auf Englisch', () => {
+    expect(formatDayLabel('2026-12-12', 'en', today)).toBe('Today')
+    expect(formatDayLabel('2026-12-11', 'en', today)).toBe('Yesterday')
+    expect(formatDayLabel('2026-12-01', 'en', today)).toMatch(/^Tuesday,? 1 December$/)
   })
 })
 

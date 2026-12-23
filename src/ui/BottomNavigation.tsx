@@ -1,7 +1,9 @@
+import { useI18n } from '../i18n/useI18n'
 import { APP_TABS, TabIcon, type NavigationProps } from './navigationTabs'
 
 /** Tab-Leiste am unteren Rand für Smartphones (ab Desktop-Breite ausgeblendet) */
 export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: NavigationProps) {
+  const { t } = useI18n()
   const mobileTabs = APP_TABS.filter((tab) => !tab.mobileParent)
   const [firstHalf, secondHalf] = [mobileTabs.slice(0, 2), mobileTabs.slice(2)]
   // Unterseiten wie „Kategorien“ markieren ihren Tab in der Leiste („Mehr“)
@@ -18,7 +20,7 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: Navigat
         }`}
       >
         <TabIcon path={iconPath} isActive={isActive} />
-        {mobileLabel}
+        {t.navigation[mobileLabel]}
       </button>
     )
   }
@@ -30,7 +32,7 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: Navigat
         <div className="flex flex-1 justify-center">
           <button
             onClick={onAddEntry}
-            aria-label="Eintrag hinzufügen"
+            aria-label={t.navigation.addEntry}
             className="-mt-7 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-3xl font-light text-white shadow-lg shadow-indigo-600/30 transition active:scale-95"
           >
             +

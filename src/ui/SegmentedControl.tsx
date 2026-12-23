@@ -29,8 +29,3 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
     </div>
   )
 }
-
-export const ENTRY_KIND_OPTIONS = [
-  { value: 'expense' as const, label: 'Ausgabe', activeClassName: 'text-rose-600 dark:text-rose-400' },
-  { value: 'income' as const, label: 'Einnahme', activeClassName: 'text-emerald-600 dark:text-emerald-400' },
-]

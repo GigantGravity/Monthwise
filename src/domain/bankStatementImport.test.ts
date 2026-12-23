@@ -8,7 +8,7 @@ const salary = buildCategory({ name: 'Gehalt', kind: 'income' })
 const categories = [groceries, other, salary]
 
 function expectCandidates(result: BankStatementResult) {
-  if (!result.ok) throw new Error(result.message)
+  if (!result.ok) throw new Error(result.error)
   return result.candidates.map(({ date, kind, amount, note }) => ({ date, kind, amount, note }))
 }
 
@@ -102,7 +102,7 @@ describe('readBankStatement', () => {
 
   it('meldet Dateien ohne erkennbare Spalten', () => {
     const result = readBankStatement('Name;Telefon\nMax;123', categories, [])
-    expect(result).toEqual({ ok: false, message: expect.stringContaining('keine Spalten für Datum und Betrag') })
+    expect(result).toEqual({ ok: false, error: 'missingColumns' })
   })
 })
 

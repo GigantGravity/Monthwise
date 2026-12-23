@@ -4,12 +4,7 @@ import { getTodayISO } from '../domain/date'
 import { createDefaultCategories, DEFAULT_CATEGORY_NAMES } from '../domain/defaultCategories'
 import { convertMoney, type ExchangeRates } from '../domain/exchangeRates'
 import { convertToPrimaryCurrency, getPrimaryCurrency } from '../domain/primaryCurrency'
-import {
-  createSavingsBookingNote,
-  findCategoryByName,
-  SAVINGS_CATEGORY_TEMPLATES,
-  type SavingsBookingDirection,
-} from '../domain/savingsGoals'
+import { findCategoryByName, SAVINGS_CATEGORY_TEMPLATES, type SavingsBookingDirection } from '../domain/savingsGoals'
 import { createStableId } from '../domain/stableId'
 import { USER_SETTINGS_ID, type Category, type FinanceData, type SavingsGoal, type Transaction } from '../domain/types'
 import { completeCachedChange, completeCachedData } from './currencyDefaults'
@@ -215,7 +210,7 @@ export class FinanceStore {
    * Bucht einen Betrag für ein Sparziel als Eintrag, damit er in der Monatsübersicht erscheint.
    * Die Kategorie „Sparen“ bzw. „Aus Ersparnissen“ wird bei Bedarf angelegt.
    */
-  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string) {
+  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string, note: string) {
     const template = SAVINGS_CATEGORY_TEMPLATES[direction]
     const existingCategory = findCategoryByName(this.state.categories, template)
     const category: Category = existingCategory ?? {
@@ -235,7 +230,7 @@ export class FinanceStore {
       original: null,
       categoryId: category.id,
       date,
-      note: createSavingsBookingNote(savingsGoal),
+      note,
       savingsGoalId: savingsGoal.id,
       updatedAt: new Date().toISOString(),
     }

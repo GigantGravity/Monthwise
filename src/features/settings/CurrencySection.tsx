@@ -1,28 +1,24 @@
 import { financeStore, usePrimaryCurrency } from '../../data/store'
-import { CURRENCY_NAMES, type Currency } from '../../domain/currency'
+import type { Currency } from '../../domain/currency'
+import { useI18n } from '../../i18n/useI18n'
 import { CurrencySelect } from '../../ui/CurrencySelect'
 
-function changePrimaryCurrency(currency: Currency) {
-  const { categories, savingsGoals } = financeStore.getState()
-  const hasConvertedAmounts = savingsGoals.length > 0 || categories.some((category) => category.monthlyBudget)
-  if (
-    hasConvertedAmounts &&
-    !confirm(`Zu ${CURRENCY_NAMES[currency]} wechseln? Deine Budgets und Sparziele werden zum aktuellen Kurs umgerechnet und gerundet.`)
-  )
-    return
-  void financeStore.setPrimaryCurrency(currency)
-}
-
 export function CurrencySection() {
+  const { t } = useI18n()
   const primaryCurrency = usePrimaryCurrency()
+
+  function changePrimaryCurrency(currency: Currency) {
+    const { categories, savingsGoals } = financeStore.getState()
+    const hasConvertedAmounts = savingsGoals.length > 0 || categories.some((category) => category.monthlyBudget)
+    if (hasConvertedAmounts && !confirm(t.settings.confirmCurrency(t.currencyNames[currency]))) return
+    void financeStore.setPrimaryCurrency(currency)
+  }
+
   return (
     <section className="card space-y-3">
-      <h2 className="font-semibold">Primärwährung</h2>
-      <CurrencySelect label="Primärwährung" value={primaryCurrency} onChange={changePrimaryCurrency} />
-      <p className="text-sm text-slate-500">
-        In dieser Währung rechnet die App. Einträge in anderen Währungen werden mit dem Kurs ihres Tages umgerechnet. Quelle der Kurse:
-        Europäische Zentralbank.
-      </p>
+      <h2 className="font-semibold">{t.settings.primaryCurrency}</h2>
+      <CurrencySelect label={t.settings.primaryCurrency} value={primaryCurrency} onChange={changePrimaryCurrency} />
+      <p className="text-sm text-slate-500">{t.settings.primaryCurrencyHint}</p>
     </section>
   )
 }

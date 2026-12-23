@@ -1,4 +1,5 @@
 import { useEffect, type FocusEvent, type ReactNode } from 'react'
+import { useI18n } from '../i18n/useI18n'
 import { useSwipe } from './useSwipe'
 import { useVisibleViewportStyle } from './useVisibleViewport'
 
@@ -15,6 +16,7 @@ interface SheetProps {
 
 /** Von unten einfahrendes Fenster (auf dem Desktop zentriert) */
 export function Sheet({ title, onClose, children, isWide = false }: SheetProps) {
+  const { t } = useI18n()
   const viewportStyle = useVisibleViewportStyle()
   const { distance, isSwiping, swipeHandlers } = useSwipe({
     axis: 'y',
@@ -53,7 +55,7 @@ export function Sheet({ title, onClose, children, isWide = false }: SheetProps) 
             <button
               onClick={onClose}
               className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"
-              aria-label="Schließen"
+              aria-label={t.common.close}
             >
               ✕
             </button>

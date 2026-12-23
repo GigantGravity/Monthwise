@@ -1,4 +1,5 @@
-import { CURRENCIES, CURRENCY_NAMES, type Currency } from '../domain/currency'
+import { CURRENCIES, type Currency } from '../domain/currency'
+import { useI18n } from '../i18n/useI18n'
 
 interface CurrencySelectProps {
   value: Currency
@@ -9,6 +10,7 @@ interface CurrencySelectProps {
 }
 
 export function CurrencySelect({ value, onChange, label, isCompact = false }: CurrencySelectProps) {
+  const { t } = useI18n()
   return (
     <span className={`relative block ${isCompact ? 'w-24 shrink-0' : ''}`}>
       <select
@@ -19,7 +21,7 @@ export function CurrencySelect({ value, onChange, label, isCompact = false }: Cu
       >
         {CURRENCIES.map((currency) => (
           <option key={currency} value={currency}>
-            {isCompact ? currency : `${CURRENCY_NAMES[currency]} (${currency})`}
+            {isCompact ? currency : `${t.currencyNames[currency]} (${currency})`}
           </option>
         ))}
       </select>

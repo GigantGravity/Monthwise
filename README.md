@@ -13,10 +13,11 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Farbe und eigens gezeichneten Symbolen (alte Emoji-Symbole werden automatisch zugeordnet)
 - Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
+- Auf Deutsch und Englisch: folgt der Sprache des Browsers oder per Umschalter in den Einstellungen, Zahlen und Daten passen sich an
 - Einträge in Euro, US-Dollar, Pfund und Franken: umgerechnet in deine Primärwährung mit dem EZB-Kurs vom Tag des Eintrags, der Betrag lässt sich an den Kontoauszug anpassen
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
 - Auch ohne Konto nutzbar (Daten nur auf dem Gerät); beim späteren Anmelden werden die Einträge ins Konto übernommen
-- Export als CSV (für Excel)
+- Export als CSV (für Excel), Spaltennamen und Zahlenformat in der gewählten Sprache
 - Kontoauszug-Import als CSV (Volksbank, Sparkasse, ING, DKB, N26 u. a.) und PayPal-Aktivitäten, mit Kategorie-Vorschlägen und Dublettenerkennung; PayPal-Abbuchungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
 - Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen, lokale Daten werden beim Abmelden entfernt

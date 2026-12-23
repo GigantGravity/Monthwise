@@ -23,7 +23,8 @@ export interface ImportCandidate {
 
 export { parseBankDate, parseSignedAmount }
 
-export type BankStatementResult = { ok: true; candidates: ImportCandidate[] } | { ok: false; message: string }
+export type BankStatementError = 'missingColumns' | 'noEntries'
+export type BankStatementResult = { ok: true; candidates: ImportCandidate[] } | { ok: false; error: BankStatementError }
 
 const MAX_NOTE_LENGTH = 200
 
@@ -67,7 +68,7 @@ export function readBankStatement(
     (row) => isPayPalActivityHeader(row) || (findColumn(row, 'date') >= 0 && findColumn(row, 'amount') >= 0),
   )
   if (headerIndex < 0) {
-    return { ok: false, message: 'In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es ein Kontoauszug im CSV-Format?' }
+    return { ok: false, error: 'missingColumns' }
   }
 
   const headers = rows[headerIndex]
@@ -76,7 +77,7 @@ export function readBankStatement(
   const entries = isPayPalFile ? readPayPalEntries(headers, dataRows, accountCurrency) : readBankEntries(headers, dataRows)
   const candidates = createCandidates(entries, categories, existingTransactions, accountCurrency, !isPayPalFile)
 
-  if (candidates.length === 0) return { ok: false, message: 'Die Datei enthält keine Umsätze.' }
+  if (candidates.length === 0) return { ok: false, error: 'noEntries' }
   return { ok: true, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)) }
 }
 

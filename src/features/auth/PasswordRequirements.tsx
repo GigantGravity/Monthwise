@@ -1,4 +1,5 @@
 import { PASSWORD_RULES } from '../../domain/passwordRules'
+import { useI18n } from '../../i18n/useI18n'
 
 interface PasswordRequirementsProps {
   password: string
@@ -7,13 +8,14 @@ interface PasswordRequirementsProps {
 
 /** Zeigt beim Tippen, welche Passwort-Anforderungen schon erfüllt sind */
 export function PasswordRequirements({ password, passwordConfirmation }: PasswordRequirementsProps) {
+  const { t } = useI18n()
   const requirements = [
-    ...PASSWORD_RULES.map((rule) => ({ label: rule.label, isMet: rule.isMet(password) })),
-    { label: 'Beide Passwörter stimmen überein', isMet: password.length > 0 && password === passwordConfirmation },
+    ...PASSWORD_RULES.map((rule) => ({ label: t.auth.rules[rule.id], isMet: rule.isMet(password) })),
+    { label: t.auth.passwordsMatch, isMet: password.length > 0 && password === passwordConfirmation },
   ]
 
   return (
-    <ul id="password-requirements" aria-label="Passwort-Anforderungen" className="space-y-1 px-1 text-sm">
+    <ul id="password-requirements" aria-label={t.auth.requirements} className="space-y-1 px-1 text-sm">
       {requirements.map(({ label, isMet }) => (
         <li
           key={label}
@@ -23,7 +25,7 @@ export function PasswordRequirements({ password, passwordConfirmation }: Passwor
             {isMet ? '✓' : '○'}
           </span>
           {label}
-          <span className="sr-only">{isMet ? '(erfüllt)' : '(fehlt noch)'}</span>
+          <span className="sr-only">{isMet ? t.auth.requirementMet : t.auth.requirementMissing}</span>
         </li>
       ))}
     </ul>
