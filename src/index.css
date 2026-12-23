@@ -40,7 +40,7 @@ textarea {
 
 /* Nebentext: Slate-500 allein ist auf dunklem Grund zu schwach (Kontrast unter 4,5:1) */
 @utility text-muted {
-  @apply text-slate-500 dark:text-slate-400;
+  @apply text-slate-600 dark:text-slate-400;
 }
 
 @utility field {
@@ -57,7 +57,7 @@ textarea {
   @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
 }
 @utility btn-danger {
-  @apply btn bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400;
+  @apply btn bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400;
 }
 
 .safe-top {
