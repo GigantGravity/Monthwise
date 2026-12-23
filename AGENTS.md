@@ -108,10 +108,11 @@ Ein Commit = eine logische Änderung. Jeder Commit soll bauen und die Tests best
 
 ## Abhängigkeiten
 
-- Abhängigkeiten aktuell halten: Dependabot öffnet wöchentlich PRs, diese zeitnah prüfen und mergen.
+- Abhängigkeiten aktuell halten: bewusst von Hand mit `npm outdated` und `npm update`, kein Dependabot.
 - Vor dem Hinzufügen einer neuen Bibliothek prüfen, ob es ohne geht (YAGNI). Nur gepflegte, verbreitete Pakete.
 - `npm audit` darf keine hohen Schwachstellen in Produktionsabhängigkeiten zeigen.
 - `typescript` ist auf 6.0.x festgelegt, weil `typescript-eslint` TypeScript 7 noch nicht unterstützt. Anheben, sobald es unterstützt wird.
+- `@types/node` passend zur Node-Version der CI (24) halten.
 
 ## CI/CD
 
