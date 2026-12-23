@@ -57,6 +57,8 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('month')
   const [displayedMonth, setDisplayedMonth] = useState(getCurrentMonthKey)
   const [editedTransaction, setEditedTransaction] = useState<Partial<Transaction> | null>(null)
+  // Hier statt im Verlauf, damit die Wahl beim Wechseln der Ansicht erhalten bleibt
+  const [trendRange, setTrendRange] = useState(12)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
   function changeTab(tab: AppTab) {
@@ -85,7 +87,10 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
             )}
             {activeTab === 'trend' && (
               <TrendView
-                onSelectMonth={(month) => {
+                rangeInMonths={trendRange}
+                onRangeChange={setTrendRange}
+                onAddEntry={navigation.onAddEntry}
+                onOpenMonth={(month) => {
                   setDisplayedMonth(month)
                   setActiveTab('month')
                 }}

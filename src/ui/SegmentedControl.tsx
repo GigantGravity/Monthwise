@@ -2,13 +2,13 @@ interface SegmentedControlProps<T extends string> {
   options: Array<{ value: T; label: string; activeClassName?: string }>
   value: T
   onChange: (value: T) => void
-  size?: 'small' | 'normal'
+  /** Name der Gruppe für Screenreader */
+  label?: string
 }
 
-export function SegmentedControl<T extends string>({ options, value, onChange, size = 'normal' }: SegmentedControlProps<T>) {
-  const padding = size === 'small' ? 'px-3 py-1' : 'py-2'
+export function SegmentedControl<T extends string>({ options, value, onChange, label }: SegmentedControlProps<T>) {
   return (
-    <div className="flex rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800" role="radiogroup">
+    <div className="flex rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800" role="radiogroup" aria-label={label}>
       {options.map((option) => {
         const isActive = option.value === value
         return (
@@ -18,8 +18,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
             aria-checked={isActive}
             key={option.value}
             onClick={() => onChange(option.value)}
-            className={`flex-1 whitespace-nowrap rounded-xl text-sm font-semibold transition ${padding} ${
-              isActive ? `bg-white shadow dark:bg-slate-700 ${option.activeClassName ?? ''}` : 'text-slate-500'
+            className={`min-h-11 flex-1 whitespace-nowrap rounded-xl text-sm font-semibold transition ${
+              isActive ? `bg-white shadow dark:bg-slate-700 ${option.activeClassName ?? ''}` : 'text-muted'
             }`}
           >
             {option.label}

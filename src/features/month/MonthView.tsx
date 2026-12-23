@@ -7,8 +7,8 @@ import { useCategories, useI18n } from '../../i18n/useI18n'
 import { SyncProblemNotice } from '../../ui/SyncProblemNotice'
 import { useSwipe } from '../../ui/useSwipe'
 import { BankImportDialog } from '../import/BankImportDialog'
+import { FirstEntriesCard } from '../import/FirstEntriesCard'
 import { TransactionList } from '../transactions/TransactionList'
-import { EmptyMonth } from './EmptyMonth'
 import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
@@ -93,7 +93,14 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
         <TransactionList
           transactions={monthTransactions}
           categories={categories}
-          emptyState={<EmptyMonth onImport={() => setIsImportOpen(true)} onAddEntry={onAddEntry} />}
+          emptyState={
+            <FirstEntriesCard
+              title={t.month.empty}
+              hint={t.month.emptyHint}
+              onImport={() => setIsImportOpen(true)}
+              onAddEntry={onAddEntry}
+            />
+          }
           onSelectTransaction={onEditTransaction}
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
