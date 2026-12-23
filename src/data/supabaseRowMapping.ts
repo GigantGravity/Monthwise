@@ -1,4 +1,5 @@
-import type { Category, EntityName, SavingsGoal, Transaction } from '../domain/types'
+import type { Currency } from '../domain/currency'
+import { USER_SETTINGS_ID, type Category, type EntityName, type SavingsGoal, type Transaction, type UserSettings } from '../domain/types'
 import type { EntityChange } from './entityChange'
 
 /** Spaltennamen der Datenbank (snake_case) */
@@ -9,6 +10,7 @@ export interface CategoryRow {
   color: string
   kind: Category['kind']
   budget: number | string | null
+  budget_currency: Currency
   sort: number
   updated_at: string
 }
@@ -17,6 +19,9 @@ export interface TransactionRow {
   id: string
   kind: Transaction['kind']
   amount: number | string
+  currency: Currency
+  original_amount: number | string | null
+  original_currency: Currency | null
   category_id: string | null
   date: string
   note: string | null
@@ -30,6 +35,13 @@ export interface SavingsGoalRow {
   icon: string
   target_amount: number | string
   saved_amount: number | string
+  currency: Currency
+  updated_at: string
+}
+
+/** Schlüssel ist die user_id, die die Datenbank selbst setzt */
+export interface UserSettingsRow {
+  primary_currency: Currency
   updated_at: string
 }
 
@@ -41,6 +53,7 @@ export const categoryFromRow = (row: CategoryRow): Category => ({
   color: row.color,
   kind: row.kind,
   monthlyBudget: row.budget === null ? null : Number(row.budget),
+  budgetCurrency: row.budget_currency,
   sortOrder: Number(row.sort),
   updatedAt: row.updated_at,
 })
@@ -52,6 +65,7 @@ export const categoryToRow = (category: Category): CategoryRow => ({
   color: category.color,
   kind: category.kind,
   budget: category.monthlyBudget,
+  budget_currency: category.budgetCurrency,
   sort: category.sortOrder,
   updated_at: category.updatedAt,
 })
@@ -60,6 +74,11 @@ export const transactionFromRow = (row: TransactionRow): Transaction => ({
   id: row.id,
   kind: row.kind,
   amount: Number(row.amount),
+  currency: row.currency,
+  original:
+    row.original_amount === null || row.original_currency === null
+      ? null
+      : { amount: Number(row.original_amount), currency: row.original_currency },
   categoryId: row.category_id,
   date: row.date,
   note: row.note ?? '',
@@ -71,6 +90,9 @@ export const transactionToRow = (transaction: Transaction): TransactionRow => ({
   id: transaction.id,
   kind: transaction.kind,
   amount: transaction.amount,
+  currency: transaction.currency,
+  original_amount: transaction.original?.amount ?? null,
+  original_currency: transaction.original?.currency ?? null,
   category_id: transaction.categoryId,
   date: transaction.date,
   note: transaction.note,
@@ -85,6 +107,7 @@ export const savingsGoalFromRow = (row: SavingsGoalRow): SavingsGoal => ({
   icon: row.icon,
   targetAmount: Number(row.target_amount),
   savedAmount: Number(row.saved_amount),
+  currency: row.currency,
   updatedAt: row.updated_at,
 })
 
@@ -94,7 +117,19 @@ export const savingsGoalToRow = (savingsGoal: SavingsGoal): SavingsGoalRow => ({
   icon: savingsGoal.icon,
   target_amount: savingsGoal.targetAmount,
   saved_amount: savingsGoal.savedAmount,
+  currency: savingsGoal.currency,
   updated_at: savingsGoal.updatedAt,
+})
+
+export const userSettingsFromRow = (row: UserSettingsRow): UserSettings => ({
+  id: USER_SETTINGS_ID,
+  primaryCurrency: row.primary_currency,
+  updatedAt: row.updated_at,
+})
+
+export const userSettingsToRow = (userSettings: UserSettings): UserSettingsRow => ({
+  primary_currency: userSettings.primaryCurrency,
+  updated_at: userSettings.updatedAt,
 })
 
 /** Neue oder geänderte Zeile (z. B. aus Realtime) als Änderung am Datenbestand */
@@ -106,6 +141,8 @@ export function upsertChangeFromRow(entity: EntityName, row: unknown): EntityCha
       return { type: 'upsert', entity, record: transactionFromRow(row as TransactionRow) }
     case 'savingsGoals':
       return { type: 'upsert', entity, record: savingsGoalFromRow(row as SavingsGoalRow) }
+    case 'userSettings':
+      return { type: 'upsert', entity, record: userSettingsFromRow(row as UserSettingsRow) }
   }
 }
 
@@ -113,4 +150,5 @@ export const TABLE_NAMES: Record<EntityName, string> = {
   categories: 'categories',
   transactions: 'transactions',
   savingsGoals: 'savings_goals',
+  userSettings: 'user_settings',
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useFinanceState } from '../../data/store'
+import { useFinanceState, usePrimaryCurrency } from '../../data/store'
 import type { MonthKey } from '../../domain/date'
 import { formatMoney } from '../../domain/money'
 import { filterByMonth } from '../../domain/statistics'
@@ -19,6 +19,7 @@ interface CategoriesViewProps {
 }
 
 export function CategoriesView({ month, onBack }: CategoriesViewProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const categories = useFinanceState((state) => state.categories)
   const transactions = useFinanceState((state) => state.transactions)
   const [editedCategory, setEditedCategory] = useState<Partial<Category> | null>(null)
@@ -52,7 +53,7 @@ export function CategoriesView({ month, onBack }: CategoriesViewProps) {
       </header>
       {totalMonthlyBudget > 0 && (
         <p className="px-1 text-sm text-slate-500">
-          Monatsbudget gesamt: <b className="text-slate-700 dark:text-slate-200">{formatMoney(totalMonthlyBudget)}</b>
+          Monatsbudget gesamt: <b className="text-slate-700 dark:text-slate-200">{formatMoney(totalMonthlyBudget, primaryCurrency)}</b>
         </p>
       )}
 
@@ -72,8 +73,10 @@ export function CategoriesView({ month, onBack }: CategoriesViewProps) {
                   <CategoryIcon category={category} />
                   <span className="flex-1 font-medium">{category.name}</span>
                   <span className="text-right text-sm text-slate-500">
-                    {formatMoney(totalsByCategoryId.get(category.id) ?? 0)}
-                    {category.monthlyBudget && <span className="block text-xs">von {formatMoney(category.monthlyBudget)}</span>}
+                    {formatMoney(totalsByCategoryId.get(category.id) ?? 0, primaryCurrency)}
+                    {category.monthlyBudget && (
+                      <span className="block text-xs">von {formatMoney(category.monthlyBudget, primaryCurrency)}</span>
+                    )}
                   </span>
                 </button>
               ))}

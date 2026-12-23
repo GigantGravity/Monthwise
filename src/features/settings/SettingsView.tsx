@@ -4,11 +4,13 @@ import { financeStore, useFinanceState } from '../../data/store'
 import { isCloudSyncEnabled } from '../../data/supabaseClient'
 import { buildTransactionsCsv } from '../../domain/csvExport'
 import { getTodayISO } from '../../domain/date'
+import { getPrimaryCurrency } from '../../domain/primaryCurrency'
 import { downloadTextFile } from '../../ui/downloadFile'
 import { SegmentedControl } from '../../ui/SegmentedControl'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useThemePreference, type ThemePreference } from '../../ui/theme'
 import { BankImportDialog } from '../import/BankImportDialog'
+import { CurrencySection } from './CurrencySection'
 
 const isInstalledAsApp = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -19,8 +21,9 @@ function exportAsCsv() {
 }
 
 function exportAsJson() {
-  const { transactions, categories } = financeStore.getState()
-  downloadTextFile(`monthwise-${getTodayISO()}.json`, JSON.stringify({ categories, transactions }, null, 2), 'application/json')
+  const { transactions, categories, savingsGoals, userSettings } = financeStore.getState()
+  const data = { categories, transactions, savingsGoals, primaryCurrency: getPrimaryCurrency(userSettings) }
+  downloadTextFile(`monthwise-${getTodayISO()}.json`, JSON.stringify(data, null, 2), 'application/json')
 }
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
@@ -142,6 +145,8 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
               </ol>
             </section>
           )}
+
+          <CurrencySection />
 
           <section className="card space-y-3">
             <h2 className="font-semibold">Darstellung</h2>

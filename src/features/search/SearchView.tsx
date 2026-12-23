@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { financeStore, useFinanceState } from '../../data/store'
+import { financeStore, useFinanceState, usePrimaryCurrency } from '../../data/store'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { calculateTotals } from '../../domain/statistics'
 import { hasSearchCriteria, searchTransactions } from '../../domain/transactionSearch'
@@ -14,6 +14,7 @@ interface SearchViewProps {
 
 /** Alle Einträge nach Text, Betrag und Zeitraum durchsuchen */
 export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useFinanceState((state) => state.categories)
   const [text, setText] = useState('')
@@ -64,16 +65,16 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
             <FilterField label="Bis">
               <input type="date" className="field" value={toDate} onChange={(event) => setToDate(event.target.value)} />
             </FilterField>
-            <FilterField label="Betrag ab">
+            <FilterField label={`Betrag ab (${primaryCurrency})`}>
               <input
                 className="field"
                 inputMode="decimal"
-                placeholder="0,00 €"
+                placeholder="0,00"
                 value={minAmountText}
                 onChange={(event) => setMinAmountText(event.target.value)}
               />
             </FilterField>
-            <FilterField label="Betrag bis">
+            <FilterField label={`Betrag bis (${primaryCurrency})`}>
               <input
                 className="field"
                 inputMode="decimal"
@@ -93,8 +94,8 @@ export function SearchView({ onClose, onEditTransaction }: SearchViewProps) {
         <div className="space-y-3">
           {isSearching && (
             <p className="px-1 text-sm text-slate-500" role="status" data-testid="search-summary">
-              {results.length} Treffer · Ausgaben {formatMoney(totals.expense)}
-              {totals.income > 0 && ` · Einnahmen ${formatMoney(totals.income)}`}
+              {results.length} Treffer · Ausgaben {formatMoney(totals.expense, primaryCurrency)}
+              {totals.income > 0 && ` · Einnahmen ${formatMoney(totals.income, primaryCurrency)}`}
             </p>
           )}
           <TransactionList

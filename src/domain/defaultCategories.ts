@@ -1,4 +1,5 @@
 import { UNKNOWN_CATEGORY_ICON } from './categoryIcons'
+import { DEFAULT_CURRENCY } from './currency'
 import type { Category } from './types'
 
 type CategoryTemplate = Pick<Category, 'name' | 'icon' | 'color' | 'kind'>
@@ -33,6 +34,7 @@ export function createDefaultCategories(
     ...template,
     id: ids[index],
     monthlyBudget: null,
+    budgetCurrency: DEFAULT_CURRENCY,
     sortOrder: index,
     updatedAt: now.toISOString(),
   }))

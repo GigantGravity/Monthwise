@@ -257,3 +257,27 @@ describe('readBankStatement mit PayPal', () => {
     ])
   })
 })
+
+describe('Währung des Kontos', () => {
+  const csv = 'Datum;Name;Betrag\n01.12.2026;Coffee Shop;-5,00'
+
+  it('erkennt schon importierte Umsätze am Originalbetrag wieder', () => {
+    const imported = buildTransaction({ amount: 4.17, note: 'Coffee Shop', original: { amount: 5, currency: 'USD' } })
+    expect(readBankStatement(csv, categories, [imported], 'USD')).toMatchObject({ candidates: [{ isDuplicate: true }] })
+  })
+
+  it('hält gleiche Beträge in verschiedenen Währungen nicht für denselben Umsatz', () => {
+    const inEuros = buildTransaction({ amount: 5, note: 'Coffee Shop' })
+    expect(readBankStatement(csv, categories, [inEuros], 'USD')).toMatchObject({ candidates: [{ isDuplicate: false }] })
+  })
+
+  it('übernimmt aus PayPal nur Umsätze in der Kontowährung', () => {
+    const payPalCsv = [
+      'Datum,Name,Typ,Währung,Brutto,Transaktionscode',
+      '01.12.2026,Shop A,Zahlung,USD,"-10,00",A1',
+      '01.12.2026,Shop B,Zahlung,EUR,"-20,00",B1',
+    ].join('\n')
+    const result = readBankStatement(payPalCsv, categories, [], 'USD')
+    expect(expectCandidates(result).map(({ note, amount }) => ({ note, amount }))).toEqual([{ note: 'Shop A', amount: 10 }])
+  })
+})

@@ -8,15 +8,15 @@ describe('buildTransactionsCsv', () => {
     const csv = buildTransactionsCsv(
       [
         buildTransaction({ date: '2026-12-02', amount: 12.5, categoryId: food.id, note: 'Markt "Bio"' }),
-        buildTransaction({ date: '2026-12-01', amount: 2000, kind: 'income', note: '' }),
+        buildTransaction({ date: '2026-12-01', amount: 2000, kind: 'income', original: { amount: 2500, currency: 'USD' } }),
       ],
       [food],
     )
     expect(csv.startsWith('﻿')).toBe(true)
     expect(csv.slice(1).split('\n')).toEqual([
-      '"Datum";"Typ";"Kategorie";"Betrag";"Notiz"',
-      '"2026-12-01";"Einnahme";"";"2000,00";""',
-      '"2026-12-02";"Ausgabe";"Lebensmittel";"12,50";"Markt ""Bio"""',
+      '"Datum";"Typ";"Kategorie";"Betrag";"Notiz";"Währung";"Originalbetrag";"Originalwährung"',
+      '"2026-12-01";"Einnahme";"";"2000,00";"";"EUR";"2500,00";"USD"',
+      '"2026-12-02";"Ausgabe";"Lebensmittel";"12,50";"Markt ""Bio""";"EUR";"";""',
     ])
   })
 })

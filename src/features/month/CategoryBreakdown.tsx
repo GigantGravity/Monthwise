@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
+import { usePrimaryCurrency } from '../../data/store'
 import { formatMoney, formatPercent } from '../../domain/money'
 import { calculateBudgetStatus, type CategorySummary } from '../../domain/statistics'
 import { CategoryIcon, getCategoryColor, getCategoryName } from '../../ui/CategoryIcon'
@@ -15,6 +16,7 @@ interface CategoryBreakdownProps {
 
 /** Ringdiagramm + Liste: wofür wurde wie viel ausgegeben */
 export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCategory }: CategoryBreakdownProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const total = summaries.reduce((sum, summary) => sum + summary.total, 0)
   const selected = summaries.find((summary) => summary.id === selectedCategoryKey)
 
@@ -49,7 +51,7 @@ export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCate
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-xs text-slate-500">{selected ? getCategoryName(selected.category) : 'Gesamt'}</p>
-            <p className="text-lg font-bold">{formatMoney(selected?.total ?? total)}</p>
+            <p className="text-lg font-bold">{formatMoney(selected?.total ?? total, primaryCurrency)}</p>
           </div>
         </div>
       </div>
@@ -70,6 +72,7 @@ export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCate
 }
 
 function CategorySummaryRow({ summary, isSelected, onClick }: { summary: CategorySummary; isSelected: boolean; onClick: () => void }) {
+  const primaryCurrency = usePrimaryCurrency()
   const budgetStatus = calculateBudgetStatus(summary.total, summary.category?.monthlyBudget ?? null)
   const barColor = budgetStatus?.isExceeded
     ? OVER_BUDGET_COLOR
@@ -87,7 +90,7 @@ function CategorySummaryRow({ summary, isSelected, onClick }: { summary: Categor
         <div className="min-w-0 flex-1">
           <div className="flex justify-between gap-2">
             <span className="truncate font-medium">{getCategoryName(summary.category)}</span>
-            <span className="font-semibold tabular-nums">{formatMoney(summary.total)}</span>
+            <span className="font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
           </div>
           <div className="mt-1.5">
             <ProgressBar ratio={budgetStatus?.usedRatio ?? summary.share} color={barColor} />
@@ -107,8 +110,8 @@ function CategorySummaryRow({ summary, isSelected, onClick }: { summary: Categor
                 }
               >
                 {budgetStatus.isExceeded
-                  ? `${formatMoney(-budgetStatus.remaining)} über Budget`
-                  : `${formatMoney(budgetStatus.remaining)} übrig`}
+                  ? `${formatMoney(-budgetStatus.remaining, primaryCurrency)} über Budget`
+                  : `${formatMoney(budgetStatus.remaining, primaryCurrency)} übrig`}
               </span>
             )}
           </div>

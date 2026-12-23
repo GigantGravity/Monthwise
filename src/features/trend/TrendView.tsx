@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useFinanceState } from '../../data/store'
+import { useFinanceState, usePrimaryCurrency } from '../../data/store'
 import { formatMonthLabel, formatShortMonthLabel, getCurrentMonthKey, listMonthsUntil, type MonthKey } from '../../domain/date'
 import { formatMoney, formatMoneyRounded, formatPercent } from '../../domain/money'
 import { calculateSavingsRate, calculateTotals, filterByMonth, summarizeByCategory } from '../../domain/statistics'
@@ -19,6 +19,7 @@ const INCOME_COLOR = '#34d399'
 const average = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0)
 
 export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) => void }) {
+  const primaryCurrency = usePrimaryCurrency()
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useFinanceState((state) => state.categories)
   const [rangeInMonths, setRangeInMonths] = useState('12')
@@ -49,7 +50,7 @@ export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) 
       </header>
 
       <div className="grid grid-cols-2 gap-3 lg:max-w-xl">
-        <StatTile label="Ø Ausgaben / Monat" value={formatMoney(averageExpense)} />
+        <StatTile label="Ø Ausgaben / Monat" value={formatMoney(averageExpense, primaryCurrency)} />
         <StatTile label="Ø Sparquote" value={savingsRate === null ? '–' : formatPercent(savingsRate)} />
       </div>
 
@@ -64,10 +65,16 @@ export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) 
               <BarChart data={monthlyTotals} margin={{ left: -12, right: 4 }}>
                 <CartesianGrid vertical={false} strokeOpacity={0.15} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval={months.length > 12 ? 2 : 0} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} tickFormatter={formatMoneyRounded} width={64} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={11}
+                  tickFormatter={(amount: number) => formatMoneyRounded(amount, primaryCurrency)}
+                  width={64}
+                />
                 <Tooltip
                   cursor={{ fill: 'rgba(99,102,241,0.08)' }}
-                  formatter={(value, name) => [formatMoney(Number(value)), name === 'expense' ? 'Ausgaben' : 'Einnahmen']}
+                  formatter={(value, name) => [formatMoney(Number(value), primaryCurrency), name === 'expense' ? 'Ausgaben' : 'Einnahmen']}
                   labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
                   contentStyle={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}
                 />
@@ -93,7 +100,7 @@ export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) 
           {mostExpensiveMonth && (
             <p className="mt-2 text-xs text-slate-500">
               Teuerster Monat: <b className="capitalize">{formatMonthLabel(mostExpensiveMonth.month)}</b> mit{' '}
-              {formatMoney(mostExpensiveMonth.expense)}. Wähle einen Balken für Details.
+              {formatMoney(mostExpensiveMonth.expense, primaryCurrency)}. Wähle einen Balken für Details.
             </p>
           )}
         </section>
@@ -108,14 +115,14 @@ export function TrendView({ onSelectMonth }: { onSelectMonth: (month: MonthKey) 
                 <div className="flex-1">
                   <div className="flex justify-between text-sm">
                     <span className="font-medium">{getCategoryName(summary.category)}</span>
-                    <span className="font-semibold tabular-nums">{formatMoney(summary.total)}</span>
+                    <span className="font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
                     <div className="flex-1">
                       <ProgressBar ratio={summary.share} color={getCategoryColor(summary.category)} />
                     </div>
                     <span className="w-28 text-right text-xs text-slate-500">
-                      Ø {formatMoney(summary.total / Math.max(1, monthsWithEntries.length))}/M
+                      Ø {formatMoney(summary.total / Math.max(1, monthsWithEntries.length), primaryCurrency)}/M
                     </span>
                   </div>
                 </div>

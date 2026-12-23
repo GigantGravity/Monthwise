@@ -62,6 +62,34 @@ begin
   end if;
 end $$;
 
+-- Einstellungen, die auf allen Geräten gleich sind (höchstens eine Zeile pro Konto)
+create table if not exists public.user_settings (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  primary_currency text not null default 'EUR' check (primary_currency in ('EUR', 'USD', 'GBP', 'CHF')),
+  updated_at timestamptz not null default now()
+);
+
+-- Währungen (nachträglich ergänzt, vorher gespeicherte Beträge sind in Euro)
+alter table public.categories add column if not exists budget_currency text not null default 'EUR'
+  check (budget_currency in ('EUR', 'USD', 'GBP', 'CHF'));
+alter table public.savings_goals add column if not exists currency text not null default 'EUR'
+  check (currency in ('EUR', 'USD', 'GBP', 'CHF'));
+-- amount ist der Betrag in der Primärwährung beim Speichern, original_* der eingegebene Betrag in einer anderen Währung
+alter table public.transactions add column if not exists currency text not null default 'EUR'
+  check (currency in ('EUR', 'USD', 'GBP', 'CHF'));
+alter table public.transactions add column if not exists original_amount numeric(12, 2)
+  check (original_amount >= 0 and original_amount < 1000000000);
+alter table public.transactions add column if not exists original_currency text
+  check (original_currency in ('EUR', 'USD', 'GBP', 'CHF'));
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'transactions_original_complete') then
+    alter table public.transactions add constraint transactions_original_complete
+      check ((original_amount is null) = (original_currency is null));
+  end if;
+end $$;
+
 create index if not exists transactions_user_date_idx on public.transactions (user_id, date desc);
 create index if not exists transactions_category_idx on public.transactions (category_id);
 create index if not exists categories_user_idx on public.categories (user_id);
@@ -72,18 +100,19 @@ create index if not exists transactions_savings_goal_idx on public.transactions 
 -- Zugriffsrechte und Row Level Security
 -- ---------------------------------------------------------------------------
 
-revoke all on public.categories, public.transactions, public.savings_goals from anon;
-grant select, insert, update, delete on public.categories, public.transactions, public.savings_goals to authenticated;
+revoke all on public.categories, public.transactions, public.savings_goals, public.user_settings from anon;
+grant select, insert, update, delete on public.categories, public.transactions, public.savings_goals, public.user_settings to authenticated;
 
 alter table public.categories enable row level security;
 alter table public.transactions enable row level security;
 alter table public.savings_goals enable row level security;
+alter table public.user_settings enable row level security;
 
 do $$
 declare
   table_name text;
 begin
-  foreach table_name in array array['categories', 'transactions', 'savings_goals'] loop
+  foreach table_name in array array['categories', 'transactions', 'savings_goals', 'user_settings'] loop
     execute format('drop policy if exists "own rows: select" on public.%I', table_name);
     execute format('drop policy if exists "own rows: insert" on public.%I', table_name);
     execute format('drop policy if exists "own rows: update" on public.%I', table_name);
@@ -125,6 +154,7 @@ grant execute on function public.delete_my_account() to authenticated;
 alter table public.categories replica identity full;
 alter table public.transactions replica identity full;
 alter table public.savings_goals replica identity full;
+alter table public.user_settings replica identity full;
 
 do $$
 begin
@@ -138,6 +168,10 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.savings_goals;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.user_settings;
   exception when duplicate_object then null;
   end;
 end $$;

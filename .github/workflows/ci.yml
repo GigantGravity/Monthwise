@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Werktags neu veröffentlichen, damit die App aktuelle Wechselkurse mitbringt (die EZB meldet sie gegen 16 Uhr)
+  schedule:
+    - cron: '30 16 * * 1-5'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -71,7 +74,7 @@ jobs:
   build-pages:
     name: Für GitHub Pages bauen
     # Nur wenn alle Prüfungen auf main grün sind
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
     needs: [quality, e2e, database]
     runs-on: ubuntu-latest
     steps:
@@ -81,6 +84,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Schlägt der Abruf fehl, bleibt die bisherige Version online
+      - run: npm run rates
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

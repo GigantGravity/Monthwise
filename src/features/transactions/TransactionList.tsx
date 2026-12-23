@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { usePrimaryCurrency } from '../../data/store'
 import { formatDayLabel } from '../../domain/date'
 import { formatMoney } from '../../domain/money'
 import { calculateNetAmount, groupByDay } from '../../domain/statistics'
@@ -28,6 +29,7 @@ export function TransactionList({
   onSelectTransaction,
   onDeleteTransactions,
 }: TransactionListProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const categoriesById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
   const transactionsByDay = useMemo(() => groupByDay(transactions), [transactions])
   const [isSelecting, setIsSelecting] = useState(false)
@@ -80,7 +82,7 @@ export function TransactionList({
         <div key={day} className="card p-2!">
           <div className="flex justify-between px-3 pb-1 pt-2 text-xs font-medium text-slate-500">
             <span>{formatDayLabel(day)}</span>
-            <span>{formatMoney(calculateNetAmount(dayTransactions))}</span>
+            <span>{formatMoney(calculateNetAmount(dayTransactions), primaryCurrency)}</span>
           </div>
           {dayTransactions.map((transaction) => (
             <TransactionRow
@@ -185,9 +187,14 @@ function TransactionRowButton({
         <p className="truncate font-medium">{label}</p>
         {transaction.note && <p className="truncate text-xs text-slate-500">{categoryName}</p>}
       </div>
-      <span className={`font-semibold tabular-nums ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-        {isIncome ? '+' : '−'}
-        {formatMoney(transaction.amount)}
+      <span className="shrink-0 text-right tabular-nums">
+        <span className={`block font-semibold ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+          {isIncome ? '+' : '−'}
+          {formatMoney(transaction.amount, transaction.currency)}
+        </span>
+        {transaction.original && (
+          <span className="block text-xs text-slate-500">{formatMoney(transaction.original.amount, transaction.original.currency)}</span>
+        )}
       </span>
     </button>
   )

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { financeStore } from '../../data/store'
+import { financeStore, usePrimaryCurrency } from '../../data/store'
 import { getTodayISO } from '../../domain/date'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { SAVINGS_CATEGORY_TEMPLATES, type SavingsBookingDirection } from '../../domain/savingsGoals'
@@ -21,6 +21,7 @@ interface SavingsGoalDepositFormProps {
 
 /** Betrag für ein Sparziel buchen: erscheint als Eintrag in der Monatsübersicht */
 export function SavingsGoalDepositForm({ savingsGoal, savedAmount, onClose }: SavingsGoalDepositFormProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const [direction, setDirection] = useState<SavingsBookingDirection>('deposit')
   const [amountText, setAmountText] = useState('')
   const [validationError, setValidationError] = useState('')
@@ -30,7 +31,7 @@ export function SavingsGoalDepositForm({ savingsGoal, savedAmount, onClose }: Sa
     const amount = parseAmount(amountText)
     if (!amount) return setValidationError('Bitte einen gültigen Betrag eingeben.')
     if (direction === 'withdrawal' && amount > savedAmount) {
-      return setValidationError(`Du kannst höchstens ${formatMoney(savedAmount)} entnehmen.`)
+      return setValidationError(`Du kannst höchstens ${formatMoney(savedAmount, primaryCurrency)} entnehmen.`)
     }
     void financeStore.bookSavingsAmount(savingsGoal, amount, direction, getTodayISO())
     onClose()
@@ -39,7 +40,7 @@ export function SavingsGoalDepositForm({ savingsGoal, savedAmount, onClose }: Sa
   return (
     <Sheet title={`${savingsGoal.icon} ${savingsGoal.name}`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
-        <p className="text-sm text-slate-500">Bisher gespart: {formatMoney(savedAmount)}</p>
+        <p className="text-sm text-slate-500">Bisher gespart: {formatMoney(savedAmount, primaryCurrency)}</p>
         <SegmentedControl
           options={DIRECTION_OPTIONS}
           value={direction}
@@ -60,9 +61,11 @@ export function SavingsGoalDepositForm({ savingsGoal, savedAmount, onClose }: Sa
               setAmountText(event.target.value)
               setValidationError('')
             }}
-            className="field py-4 pr-12 text-center text-3xl! font-bold tracking-tight"
+            className="field px-16! py-4 text-center text-3xl! font-bold tracking-tight"
           />
-          <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xl font-semibold text-slate-400">€</span>
+          <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 font-semibold text-slate-500">
+            {primaryCurrency}
+          </span>
         </div>
         <p className="text-xs text-slate-400">
           Wird heute als {direction === 'deposit' ? 'Ausgabe' : 'Einnahme'} „{SAVINGS_CATEGORY_TEMPLATES[direction].name}“ in der

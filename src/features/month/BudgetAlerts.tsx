@@ -1,3 +1,4 @@
+import { usePrimaryCurrency } from '../../data/store'
 import { formatMoney, formatPercent } from '../../domain/money'
 import type { BudgetAlert } from '../../domain/statistics'
 import { CategoryIcon, getCategoryName } from '../../ui/CategoryIcon'
@@ -8,6 +9,7 @@ interface BudgetAlertsProps {
 
 /** Hinweis auf Kategorien, deren Monatsbudget fast aufgebraucht oder überschritten ist */
 export function BudgetAlerts({ alerts }: BudgetAlertsProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const hasExceeded = alerts.some(({ status }) => status.isExceeded)
   return (
     <section
@@ -23,8 +25,8 @@ export function BudgetAlerts({ alerts }: BudgetAlertsProps) {
               <p className="truncate text-sm font-medium">{getCategoryName(summary.category)}</p>
               <p className={`text-xs ${status.isExceeded ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
                 {status.isExceeded
-                  ? `${formatMoney(-status.remaining)} über Budget`
-                  : `${formatPercent(status.usedRatio)} verbraucht, noch ${formatMoney(status.remaining)}`}
+                  ? `${formatMoney(-status.remaining, primaryCurrency)} über Budget`
+                  : `${formatPercent(status.usedRatio)} verbraucht, noch ${formatMoney(status.remaining, primaryCurrency)}`}
               </p>
             </div>
           </li>

@@ -11,9 +11,12 @@ import {
   transactionFromRow,
   transactionToRow,
   upsertChangeFromRow,
+  userSettingsFromRow,
+  userSettingsToRow,
   type CategoryRow,
   type SavingsGoalRow,
   type TransactionRow,
+  type UserSettingsRow,
 } from './supabaseRowMapping'
 
 const NETWORK_ERROR_PATTERN = /failed to fetch|network|load failed|fetch failed/i
@@ -29,16 +32,18 @@ export class SupabaseRepository implements RemoteRepository {
   ) {}
 
   async fetchAll(): Promise<FinanceData> {
-    const [categoryResult, transactionResult, savingsGoalResult] = await Promise.all([
+    const [categoryResult, transactionResult, savingsGoalResult, userSettingsResult] = await Promise.all([
       this.client.from(TABLE_NAMES.categories).select('*').order('sort'),
       this.client.from(TABLE_NAMES.transactions).select('*').order('date', { ascending: false }),
       this.client.from(TABLE_NAMES.savingsGoals).select('*'),
+      this.client.from(TABLE_NAMES.userSettings).select('*'),
     ])
-    for (const { error } of [categoryResult, transactionResult, savingsGoalResult]) if (error) throw toError(error)
+    for (const { error } of [categoryResult, transactionResult, savingsGoalResult, userSettingsResult]) if (error) throw toError(error)
     return {
       categories: (categoryResult.data as CategoryRow[]).map(categoryFromRow),
       transactions: (transactionResult.data as TransactionRow[]).map(transactionFromRow),
       savingsGoals: (savingsGoalResult.data as SavingsGoalRow[]).map(savingsGoalFromRow),
+      userSettings: (userSettingsResult.data as UserSettingsRow[]).map(userSettingsFromRow),
     }
   }
 
@@ -54,6 +59,8 @@ export class SupabaseRepository implements RemoteRepository {
     const categoryRows = upsertsOf('categories').map((change) => categoryToRow(change.record))
     const transactionRows = upsertsOf('transactions').map((change) => transactionToRow(change.record))
     const savingsGoalRows = upsertsOf('savingsGoals').map((change) => savingsGoalToRow(change.record))
+    const userSettingsRows = upsertsOf('userSettings').map((change) => userSettingsToRow(change.record))
+    if (userSettingsRows.length) await this.run(this.client.from(TABLE_NAMES.userSettings).upsert(userSettingsRows))
     if (categoryRows.length) await this.run(this.client.from(TABLE_NAMES.categories).upsert(categoryRows))
     if (savingsGoalRows.length) await this.run(this.client.from(TABLE_NAMES.savingsGoals).upsert(savingsGoalRows))
     if (transactionRows.length) await this.run(this.client.from(TABLE_NAMES.transactions).upsert(transactionRows))

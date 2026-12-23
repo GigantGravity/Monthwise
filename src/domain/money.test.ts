@@ -11,18 +11,28 @@ describe('parseAmount', () => {
     ['1.500.000', 1500000],
     [' 9,99 € ', 9.99],
     ['0,005', 0.01],
+    ['1,500', 1.5],
+    ['$1,234.56', 1234.56],
+    ['1,500,000', 1500000],
+    ["CHF 1'500.50", 1500.5],
   ])('liest "%s" als %d', (input, expected) => {
     expect(parseAmount(input)).toBe(expected)
   })
 
-  it.each(['', 'abc', '-5', '1,2,3'])('lehnt "%s" ab', (input) => {
+  it.each(['', 'abc', '-5', '1,2,3', '1.2.3', '1.234.5'])('lehnt "%s" ab', (input) => {
     expect(parseAmount(input)).toBeNull()
   })
 })
 
 describe('formatMoney', () => {
-  it('formatiert in Euro mit deutschem Zahlenformat', () => {
-    expect(formatMoney(1234.5)).toBe('1.234,50\u00a0€') // Intl nutzt ein geschütztes Leerzeichen
+  // Intl nutzt ein geschütztes Leerzeichen
+  it.each([
+    ['EUR', '1.234,50\u00a0€'],
+    ['USD', '1.234,50\u00a0$'],
+    ['GBP', '1.234,50\u00a0£'],
+    ['CHF', '1.234,50\u00a0CHF'],
+  ] as const)('formatiert %s mit deutschem Zahlenformat', (currency, expected) => {
+    expect(formatMoney(1234.5, currency)).toBe(expected)
   })
 })
 

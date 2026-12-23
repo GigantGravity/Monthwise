@@ -1,9 +1,13 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
-import { financeStore, useFinanceState } from '../../data/store'
+import { EXCHANGE_RATES } from '../../data/exchangeRates'
+import { financeStore, useFinanceState, usePrimaryCurrency } from '../../data/store'
 import { readBankStatement, type ImportCandidate } from '../../domain/bankStatementImport'
+import type { Currency } from '../../domain/currency'
 import { decodeCsvBytes } from '../../domain/csvParser'
 import { formatShortDate } from '../../domain/date'
+import { convertMoney } from '../../domain/exchangeRates'
 import { formatMoney } from '../../domain/money'
+import { CurrencySelect } from '../../ui/CurrencySelect'
 import { Sheet } from '../../ui/Sheet'
 
 interface ImportRow extends ImportCandidate {
@@ -14,6 +18,8 @@ interface ImportRow extends ImportCandidate {
 /** Kontoauszug (CSV aus dem Online-Banking) einlesen, prüfen und importieren */
 export function BankImportDialog({ onClose }: { onClose: () => void }) {
   const categories = useFinanceState((state) => state.categories)
+  const primaryCurrency = usePrimaryCurrency()
+  const [accountCurrency, setAccountCurrency] = useState<Currency>(primaryCurrency)
   const [rows, setRows] = useState<ImportRow[] | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [importedCount, setImportedCount] = useState<number | null>(null)
@@ -22,7 +28,7 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
     const file = event.target.files?.[0]
     if (!file) return
     const { categories: currentCategories, transactions } = financeStore.getState()
-    const result = readBankStatement(decodeCsvBytes(await file.arrayBuffer()), currentCategories, transactions)
+    const result = readBankStatement(decodeCsvBytes(await file.arrayBuffer()), currentCategories, transactions, accountCurrency)
     if (!result.ok) {
       setErrorMessage(result.message)
       setRows(null)
@@ -45,7 +51,15 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
     if (!rows) return
     const selectedRows = rows.filter((row) => row.isSelected)
     await financeStore.saveTransactions(
-      selectedRows.map(({ kind, amount, date, note, categoryId }) => ({ kind, amount, date, note, categoryId, savingsGoalId: null })),
+      selectedRows.map(({ kind, amount, date, note, categoryId }) => ({
+        kind,
+        amount: convertMoney({ amount, currency: accountCurrency }, primaryCurrency, date, EXCHANGE_RATES),
+        original: accountCurrency === primaryCurrency ? null : { amount, currency: accountCurrency },
+        date,
+        note,
+        categoryId,
+        savingsGoalId: null,
+      })),
     )
     setImportedCount(selectedRows.length)
   }
@@ -55,21 +69,33 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
       {importedCount !== null ? (
         <ImportSuccess count={importedCount} onClose={onClose} />
       ) : rows ? (
-        <ImportPreview rows={rows} categories={categories} onUpdateRow={updateRow} onImport={() => void handleImport()} />
+        <ImportPreview
+          rows={rows}
+          currency={accountCurrency}
+          categories={categories}
+          onUpdateRow={updateRow}
+          onImport={() => void handleImport()}
+        />
       ) : (
-        <FileSelection errorMessage={errorMessage} onFileSelected={(event) => void handleFileSelected(event)} />
+        <FileSelection
+          currency={accountCurrency}
+          onCurrencyChange={setAccountCurrency}
+          errorMessage={errorMessage}
+          onFileSelected={(event) => void handleFileSelected(event)}
+        />
       )}
     </Sheet>
   )
 }
 
-function FileSelection({
-  errorMessage,
-  onFileSelected,
-}: {
+interface FileSelectionProps {
+  currency: Currency
+  onCurrencyChange: (currency: Currency) => void
   errorMessage: string
   onFileSelected: (event: ChangeEvent<HTMLInputElement>) => void
-}) {
+}
+
+function FileSelection({ currency, onCurrencyChange, errorMessage, onFileSelected }: FileSelectionProps) {
   return (
     <div className="space-y-4 pb-2">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-500">
@@ -81,6 +107,10 @@ function FileSelection({
         </li>
         <li>Die Datei hier auswählen. Du kannst vor dem Import alles prüfen.</li>
       </ol>
+      <div>
+        <p className="mb-1 text-sm font-medium text-slate-500">Währung des Kontos</p>
+        <CurrencySelect label="Währung des Kontos" value={currency} onChange={onCurrencyChange} />
+      </div>
       <label className="btn-primary w-full cursor-pointer">
         CSV-Datei auswählen
         <input type="file" accept=".csv,text/csv" className="sr-only" onChange={onFileSelected} aria-label="CSV-Datei" />
@@ -100,12 +130,14 @@ function FileSelection({
 
 interface ImportPreviewProps {
   rows: ImportRow[]
+  /** Währung des Kontos, umgerechnet wird erst beim Import */
+  currency: Currency
   categories: ReturnType<typeof financeStore.getState>['categories']
   onUpdateRow: (index: number, patch: Partial<ImportRow>) => void
   onImport: () => void
 }
 
-function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPreviewProps) {
+function ImportPreview({ rows, currency, categories, onUpdateRow, onImport }: ImportPreviewProps) {
   const selectedCount = rows.filter((row) => row.isSelected).length
   const duplicateCount = rows.filter((row) => row.isDuplicate).length
   const payPalCount = rows.filter((row) => row.isPayPalPayment && !row.isDuplicate).length
@@ -163,7 +195,7 @@ function ImportPreview({ rows, categories, onUpdateRow, onImport }: ImportPrevie
               className={`text-right text-sm font-semibold tabular-nums sm:order-last sm:w-28 ${row.kind === 'income' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
             >
               {row.kind === 'income' ? '+' : '−'}
-              {formatMoney(row.amount)}
+              {formatMoney(row.amount, currency)}
             </span>
             <select
               value={row.categoryId ?? ''}

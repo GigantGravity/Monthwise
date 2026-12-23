@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { financeStore } from '../../data/store'
+import { financeStore, usePrimaryCurrency } from '../../data/store'
 import { amountToInputText, parseAmount } from '../../domain/money'
 import { SAVINGS_GOAL_ICONS } from '../../domain/savingsGoals'
 import type { SavingsGoal } from '../../domain/types'
@@ -105,9 +105,12 @@ interface AmountFieldProps {
 }
 
 function AmountField({ label, placeholder, value, onChange }: AmountFieldProps) {
+  const primaryCurrency = usePrimaryCurrency()
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-sm font-medium text-slate-500">{label} (€)</span>
+      <span className="mb-1 block text-sm font-medium text-slate-500">
+        {label} ({primaryCurrency})
+      </span>
       <input
         className="field"
         inputMode="decimal"

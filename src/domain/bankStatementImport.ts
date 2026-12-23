@@ -1,8 +1,10 @@
 import { isCashWithdrawal } from './cashWithdrawal'
 import { createCategorySuggester, normalizeForMatching } from './categorySuggestion'
+import { DEFAULT_CURRENCY, type Currency, type Money } from './currency'
 import { parseCsv } from './csvParser'
 import { isPayPalActivityHeader, readPayPalEntries } from './payPalActivity'
 import { findColumnIndex, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
+import { getEnteredMoney } from './primaryCurrency'
 import type { Category, EntryKind, Transaction } from './types'
 
 export interface ImportCandidate {
@@ -47,11 +49,19 @@ type ColumnRole = keyof typeof COLUMN_NAMES
 
 const findColumn = (headers: string[], role: ColumnRole) => findColumnIndex(headers, COLUMN_NAMES[role])
 
-const createDuplicateKey = (date: string, kind: EntryKind, amount: number, note: string) =>
-  `${date}|${kind}|${amount.toFixed(2)}|${normalizeForMatching(note)}`
+const createDuplicateKey = (date: string, kind: EntryKind, { amount, currency }: Money, note: string) =>
+  `${date}|${kind}|${amount.toFixed(2)}|${currency}|${normalizeForMatching(note)}`
 
-/** Liest einen Kontoauszug (CSV aus dem Online-Banking) oder die PayPal-Aktivitäten und bereitet die Umsätze für den Import vor */
-export function readBankStatement(csvText: string, categories: Category[], existingTransactions: Transaction[]): BankStatementResult {
+/**
+ * Liest einen Kontoauszug (CSV aus dem Online-Banking) oder die PayPal-Aktivitäten und bereitet die Umsätze für den Import vor.
+ * Die Beträge bleiben in der Währung des Kontos.
+ */
+export function readBankStatement(
+  csvText: string,
+  categories: Category[],
+  existingTransactions: Transaction[],
+  accountCurrency: Currency = DEFAULT_CURRENCY,
+): BankStatementResult {
   const rows = parseCsv(csvText)
   const headerIndex = rows.findIndex(
     (row) => isPayPalActivityHeader(row) || (findColumn(row, 'date') >= 0 && findColumn(row, 'amount') >= 0),
@@ -63,8 +73,8 @@ export function readBankStatement(csvText: string, categories: Category[], exist
   const headers = rows[headerIndex]
   const dataRows = rows.slice(headerIndex + 1)
   const isPayPalFile = isPayPalActivityHeader(headers)
-  const entries = isPayPalFile ? readPayPalEntries(headers, dataRows) : readBankEntries(headers, dataRows)
-  const candidates = createCandidates(entries, categories, existingTransactions, !isPayPalFile)
+  const entries = isPayPalFile ? readPayPalEntries(headers, dataRows, accountCurrency) : readBankEntries(headers, dataRows)
+  const candidates = createCandidates(entries, categories, existingTransactions, accountCurrency, !isPayPalFile)
 
   if (candidates.length === 0) return { ok: false, message: 'Die Datei enthält keine Umsätze.' }
   return { ok: true, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)) }
@@ -95,18 +105,21 @@ function createCandidates(
   entries: StatementEntry[],
   categories: Category[],
   existingTransactions: Transaction[],
+  accountCurrency: Currency,
   isBankStatement: boolean,
 ): ImportCandidate[] {
   const suggestCategoryId = createCategorySuggester(categories, existingTransactions)
   const existingKeys = new Set(
-    existingTransactions.map((transaction) => createDuplicateKey(transaction.date, transaction.kind, transaction.amount, transaction.note)),
+    existingTransactions.map((transaction) =>
+      createDuplicateKey(transaction.date, transaction.kind, getEnteredMoney(transaction), transaction.note),
+    ),
   )
 
   return entries.map(({ date, signedAmount, note: fullNote, details }) => {
     const kind: EntryKind = signedAmount < 0 ? 'expense' : 'income'
     const amount = Math.abs(signedAmount)
     const note = fullNote.slice(0, MAX_NOTE_LENGTH)
-    const duplicateKey = createDuplicateKey(date, kind, amount, note)
+    const duplicateKey = createDuplicateKey(date, kind, { amount, currency: accountCurrency }, note)
     const isDuplicate = existingKeys.has(duplicateKey)
     existingKeys.add(duplicateKey) // identische Zeilen innerhalb derselben Datei nur einmal
     return {

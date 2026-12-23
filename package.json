@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "rates": "node scripts/update-exchange-rates.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

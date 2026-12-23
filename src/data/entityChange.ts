@@ -1,10 +1,11 @@
-import type { Category, EntityName, FinanceData, SavingsGoal, Transaction } from '../domain/types'
+import type { Category, EntityName, FinanceData, SavingsGoal, Transaction, UserSettings } from '../domain/types'
 
 /** Eine Änderung an einem Datensatz: lokal (wartet auf Upload) oder vom Server empfangen */
 export type EntityChange =
   | { type: 'upsert'; entity: 'categories'; record: Category }
   | { type: 'upsert'; entity: 'transactions'; record: Transaction }
   | { type: 'upsert'; entity: 'savingsGoals'; record: SavingsGoal }
+  | { type: 'upsert'; entity: 'userSettings'; record: UserSettings }
   | { type: 'delete'; entity: EntityName; id: string }
 
 export const getChangedRecordId = (change: EntityChange) => (change.type === 'delete' ? change.id : change.record.id)
@@ -24,10 +25,13 @@ export function applyChange(data: FinanceData, change: EntityChange): FinanceDat
         return { ...data, transactions: upsertById(data.transactions, change.record) }
       case 'savingsGoals':
         return { ...data, savingsGoals: upsertById(data.savingsGoals, change.record) }
+      case 'userSettings':
+        return { ...data, userSettings: upsertById(data.userSettings, change.record) }
     }
   }
   const withoutDeleted = <T extends { id: string }>(records: T[]) => records.filter((record) => record.id !== change.id)
   if (change.entity === 'transactions') return { ...data, transactions: withoutDeleted(data.transactions) }
+  if (change.entity === 'userSettings') return { ...data, userSettings: withoutDeleted(data.userSettings) }
   if (change.entity === 'savingsGoals') {
     // Gebuchte Beträge bleiben als Einträge erhalten, gehören aber zu keinem Ziel mehr (wie in der Datenbank)
     return {

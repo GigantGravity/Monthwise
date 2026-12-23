@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { financeStore, useFinanceState } from '../../data/store'
+import { financeStore, useFinanceState, usePrimaryCurrency } from '../../data/store'
 import { CATEGORY_COLORS, findUsedColors, pickUnusedColor, resolveCategoryColor } from '../../domain/categoryColors'
 import { CATEGORY_ICON_GROUPS, CATEGORY_ICON_LABELS, DEFAULT_CATEGORY_ICON, resolveCategoryIcon } from '../../domain/categoryIcons'
 import { amountToInputText, parseAmount } from '../../domain/money'
@@ -15,6 +15,7 @@ interface CategoryFormProps {
 }
 
 export function CategoryForm({ category, onClose }: CategoryFormProps) {
+  const primaryCurrency = usePrimaryCurrency()
   const [name, setName] = useState(category.name ?? '')
   const [icon, setIcon] = useState(resolveCategoryIcon(category.icon ?? DEFAULT_CATEGORY_ICON))
   const categories = useFinanceState((state) => state.categories)
@@ -108,7 +109,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
 
         {kind === 'expense' && (
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-500">Monatsbudget (optional)</span>
+            <span className="mb-1 block text-sm font-medium text-slate-500">Monatsbudget in {primaryCurrency} (optional)</span>
             <input
               className="field"
               inputMode="decimal"

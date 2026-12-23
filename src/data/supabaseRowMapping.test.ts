@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
+import { buildCategory, buildSavingsGoal, buildTransaction, buildUserSettings } from '../testing/factories'
 import {
   categoryFromRow,
   categoryToRow,
@@ -8,6 +8,8 @@ import {
   transactionFromRow,
   transactionToRow,
   upsertChangeFromRow,
+  userSettingsFromRow,
+  userSettingsToRow,
 } from './supabaseRowMapping'
 
 describe('Supabase-Zeilen', () => {
@@ -19,6 +21,16 @@ describe('Supabase-Zeilen', () => {
   it('wandelt Einträge verlustfrei hin und zurück', () => {
     const transaction = buildTransaction({ categoryId: 'category-1', note: 'Rewe' })
     expect(transactionFromRow(transactionToRow(transaction))).toEqual(transaction)
+  })
+
+  it('wandelt Einträge in Fremdwährung verlustfrei hin und zurück', () => {
+    const transaction = buildTransaction({ amount: 46.8, original: { amount: 50, currency: 'USD' } })
+    expect(transactionFromRow(transactionToRow(transaction))).toEqual(transaction)
+  })
+
+  it('wandelt Einstellungen verlustfrei hin und zurück', () => {
+    const userSettings = buildUserSettings({ primaryCurrency: 'CHF' })
+    expect(userSettingsFromRow(userSettingsToRow(userSettings))).toEqual(userSettings)
   })
 
   it('wandelt Sparziele verlustfrei hin und zurück', () => {

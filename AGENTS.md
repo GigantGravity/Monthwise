@@ -62,6 +62,15 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Alte Daten:** Früher gespeicherte Emojis und Farben werden beim Anzeigen zugeordnet (`LEGACY_EMOJI_ICONS`, `LEGACY_COLORS`). Diese Zuordnungen nicht entfernen, eine Datenmigration gibt es nicht.
 - **Tab-Leiste am Smartphone** darf nicht gequetscht wirken: zwei Tabs, Plus-Knopf, zwei Tabs. Weitere Bereiche kommen unter „Mehr“ (`mobileParent` in `src/ui/navigationTabs.tsx`). Die Seitenleiste am Desktop zeigt alle Bereiche.
 
+## Währungen
+
+- **Primärwährung:** Summen, Budgets und Sparziele rechnen in der Primärwährung. `FinanceStore.getState()` liefert alle Beträge schon umgerechnet, Komponenten rechnen nicht selbst um.
+- **Gespeichert wird, was eingegeben wurde:** `original` enthält Betrag und Währung der Eingabe, `amount` den Betrag in der damaligen Primärwährung. Ein Wechsel der Primärwährung ändert gespeicherte Einträge nicht, nur Budgets und Sparziele werden einmalig umgerechnet.
+- **Kurs vom Tag des Eintrags**, damit sich vergangene Monate nicht nachträglich ändern.
+- **Keine Kursabfrage zur Laufzeit:** Die Kurse werden mit der App ausgeliefert (`npm run rates`, automatisch vor jedem Veröffentlichen).
+- **Alte Daten** ohne Währung sind in Euro (`src/data/currencyDefaults.ts`). Diese Zuordnung nicht entfernen.
+- `formatMoney()` immer mit Währung aufrufen, nie ein festes „€“ in Texte schreiben.
+
 ## Import von Umsätzen
 
 - **Kein direkter Bankzugriff (API):** Umsätze kommen bewusst nur per CSV-Datei in die App. Die Datei wird im Browser gelesen und nie hochgeladen.
@@ -138,5 +147,6 @@ npm run dev          # Entwicklungsserver
 npm run check        # Lint + Format + Typen + Unit-Tests
 npm run test:e2e     # End-to-End-Tests (braucht installiertes Google Chrome)
 npm run format       # Code formatieren
+npm run rates        # Wechselkurse der EZB aktualisieren
 npm run build        # Produktions-Build
 ```
