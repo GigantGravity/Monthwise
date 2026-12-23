@@ -123,6 +123,8 @@ export interface BankEntries {
   entries: StatementEntry[]
   /** Umsätze in Währungen, die die App nicht kennt */
   unsupportedCurrencyCount: number
+  /** Mindestens ein Umsatz ohne Währungsangabe, dafür gilt die Währung des Kontos */
+  isCurrencyMissing: boolean
 }
 
 export function readBankEntries(
@@ -137,7 +139,9 @@ export function readBankEntries(
   const headerCurrency = findCurrencyIn(headers[(hasSeparateDirections(columns) ? columns.debit : columns.amount)[0]])
   const hasUSColumns = findColumnIndexes(headers, US_COLUMN_NAMES).length > 0
   const dateCells = dataRows.flatMap((row) => columns.date.map((index) => row[index] ?? ''))
-  const dateOrder = detectDateOrder(dateCells, hasUSColumns, headerCurrency ?? accountCurrency)
+  const cellCurrencies = new Set(dataRows.map((row) => cellOf(row, 'currency').toUpperCase()).filter(isCurrency))
+  const fileCurrency = headerCurrency ?? (cellCurrencies.size === 1 ? [...cellCurrencies][0] : null)
+  const dateOrder = detectDateOrder(dateCells, hasUSColumns, fileCurrency ?? accountCurrency)
 
   const readAmount = (row: string[]) => {
     // Getrennte Spalten gehen vor: "Betrag" kann daneben in der Originalwährung und ohne Vorzeichen stehen
@@ -153,12 +157,15 @@ export function readBankEntries(
 
   const entries: StatementEntry[] = []
   let unsupportedCurrencyCount = 0
+  let isCurrencyMissing = false
   for (const row of dataRows) {
     const date = columns.date.map((index) => parseBankDate(row[index] ?? '', dateOrder)).find(Boolean)
     const signedAmount = readAmount(row)
     if (!date || !signedAmount || NOT_BOOKED_PATTERN.test(cellOf(row, 'status'))) continue
     const amountText = cellOf(row, 'debit') || cellOf(row, 'credit') || cellOf(row, 'amount')
-    const currency = cellOf(row, 'currency').toUpperCase() || headerCurrency || findCurrencyIn(amountText) || accountCurrency
+    const statedCurrency = cellOf(row, 'currency').toUpperCase() || headerCurrency || findCurrencyIn(amountText)
+    const currency = statedCurrency || accountCurrency
+    if (!statedCurrency) isCurrencyMissing = true
     const knownCurrency = CURRENCY_SYMBOLS[currency] ?? currency
     if (!isCurrency(knownCurrency)) {
       unsupportedCurrencyCount++
@@ -176,7 +183,7 @@ export function readBankEntries(
       details: [cellOf(row, 'bookingText'), description, purpose].filter(Boolean).join(' '),
     })
   }
-  return { entries, unsupportedCurrencyCount }
+  return { entries, unsupportedCurrencyCount, isCurrencyMissing }
 }
 
 /**

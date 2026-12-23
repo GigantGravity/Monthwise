@@ -165,14 +165,14 @@ export class FinanceStore {
   }
 
   /** Speichert viele Einträge auf einmal (z. B. CSV-Import) */
-  saveTransactions(inputs: Array<Omit<TransactionInput, 'id'>>) {
+  saveTransactions(inputs: TransactionInput[]) {
     const now = new Date().toISOString()
     const currency = this.primaryCurrency
     return this.commitChanges(
       inputs.map((input) => ({
         type: 'upsert',
         entity: 'transactions',
-        record: { ...input, currency, id: crypto.randomUUID(), updatedAt: now },
+        record: { ...input, currency, id: input.id ?? crypto.randomUUID(), updatedAt: now },
       })),
     )
   }
@@ -182,6 +182,11 @@ export class FinanceStore {
     // Aus den gespeicherten Daten, `getState()` enthält schon umgerechnete Beträge
     const newlyDeleted = this.storedData.transactions.filter((transaction) => ids.includes(transaction.id))
     this.setState({ deletedTransactions: [...this.state.deletedTransactions, ...newlyDeleted] })
+    return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
+  }
+
+  /** Entfernt gerade importierte Einträge wieder. Kein „Rückgängig“ dafür nötig, die Datei ist ja noch da. */
+  undoImport(ids: string[]) {
     return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 

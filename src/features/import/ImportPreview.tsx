@@ -1,132 +1,116 @@
 import { useMemo, type ReactNode } from 'react'
-import type { ImportCandidate } from '../../domain/bankStatementImport'
-import type { Category, EntryKind } from '../../domain/types'
+import { groupByMerchant, SKIP_REASONS, type MerchantGroup } from '../../domain/importGroups'
 import { useI18n } from '../../i18n/useI18n'
+import type { LoadedStatement, ReadingOptions } from './BankImportDialog'
+import type { ImportRow } from './importRow'
+import { MerchantGroupRow } from './MerchantGroupRow'
+import { ReadingOptionFields } from './ReadingOptionFields'
 
-export interface ImportRow extends ImportCandidate {
-  isSelected: boolean
-  categoryId: string | null
-}
+export type UpdateRows = (indexes: number[], patch: Partial<ImportRow>) => void
 
 interface ImportPreviewProps {
-  rows: ImportRow[]
-  /** null: Die Richtung ist eindeutig, der Schalter entfällt */
-  hasPositiveCharges: boolean | null
-  onPositiveChargesChange: (hasPositiveCharges: boolean) => void
-  unsupportedCurrencyCount: number
-  categories: Category[]
-  onUpdateRow: (index: number, patch: Partial<ImportRow>) => void
-  onImport: () => void
+  statement: LoadedStatement
+  onReadingChange: (options: ReadingOptions) => void
+  onUpdateRows: UpdateRows
+  onChooseOtherFile: () => void
 }
 
-export function ImportPreview({
-  rows,
-  hasPositiveCharges,
-  onPositiveChargesChange,
-  unsupportedCurrencyCount,
-  categories,
-  onUpdateRow,
-  onImport,
-}: ImportPreviewProps) {
-  const { t, formatMoney, formatShortDate } = useI18n()
-  const selectedCount = rows.filter((row) => row.isSelected).length
-  const duplicateCount = rows.filter((row) => row.isDuplicate).length
-  const payPalCount = rows.filter((row) => row.isPayPalPayment && !row.isDuplicate).length
-  const cashWithdrawalCount = rows.filter((row) => row.isCashWithdrawal && !row.isDuplicate).length
-  const countCardBills = (kind: EntryKind) => rows.filter((row) => row.isCardBillPayment && row.kind === kind && !row.isDuplicate).length
-  const cardBillCount = countCardBills('expense')
-  const cardCreditCount = countCardBills('income')
-  const categoriesByKind = useMemo(
-    () => ({
-      expense: categories.filter((category) => category.kind === 'expense').sort((a, b) => a.sortOrder - b.sortOrder),
-      income: categories.filter((category) => category.kind === 'income').sort((a, b) => a.sortOrder - b.sortOrder),
-    }),
-    [categories],
-  )
+/** Umsätze vor dem Import prüfen: erst unbekannte Händler, dann erkannte, zuletzt vorab abgewählte */
+export function ImportPreview({ statement, onReadingChange, onUpdateRows, onChooseOtherFile }: ImportPreviewProps) {
+  const { t } = useI18n()
+  const { rows, unsupportedCurrencyCount } = statement
+  const { uncertain, certain, skipped } = useMemo(() => groupByMerchant(rows), [rows])
+  const skippedReasons = SKIP_REASONS.filter((reason) => skipped[reason].length > 0)
 
   return (
-    <div className="space-y-4 pb-2">
-      <p className="text-sm text-slate-500" data-testid="import-summary">
-        {t.import.summary(rows.length, duplicateCount)}
-      </p>
-      {payPalCount > 0 && <Hint testId="paypal-hint">{t.import.payPalHint(payPalCount)}</Hint>}
-      {cashWithdrawalCount > 0 && <Hint testId="cash-hint">{t.import.cashHint(cashWithdrawalCount)}</Hint>}
-      {cardBillCount > 0 && <Hint testId="card-bill-hint">{t.import.cardBillHint(cardBillCount)}</Hint>}
-      {cardCreditCount > 0 && <Hint testId="card-credit-hint">{t.import.cardCreditHint(cardCreditCount)}</Hint>}
-      {unsupportedCurrencyCount > 0 && <Hint testId="currency-hint">{t.import.unsupportedCurrencyHint(unsupportedCurrencyCount)}</Hint>}
-      {hasPositiveCharges !== null && (
-        <label className="flex cursor-pointer items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={hasPositiveCharges}
-            onChange={(event) => onPositiveChargesChange(event.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-600"
-          />
-          <span>
-            <span className="block font-medium">{t.import.positiveCharges}</span>
-            <span className="block text-xs text-slate-500">{t.import.positiveChargesHint}</span>
-          </span>
-        </label>
-      )}
-
-      <ul className="max-h-[50dvh] divide-y divide-slate-100 overflow-y-auto rounded-2xl ring-1 ring-black/5 dark:divide-slate-800 dark:ring-white/10">
-        {rows.map((row, index) => (
-          <li
-            key={index}
-            className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] ${row.isSelected ? '' : 'opacity-50'}`}
+    <div className="space-y-6 pb-4">
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium" data-testid="import-summary">
+            {t.import.summary(rows.length)}
+          </p>
+          <button
+            onClick={onChooseOtherFile}
+            className="-mr-2 min-h-11 shrink-0 rounded-xl px-2 text-sm font-medium text-indigo-600 dark:text-indigo-400"
           >
-            <input
-              type="checkbox"
-              checked={row.isSelected}
-              onChange={(event) => onUpdateRow(index, { isSelected: event.target.checked })}
-              aria-label={t.import.include(row.note)}
-              className="h-5 w-5 shrink-0 accent-indigo-600"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{row.note || t.import.noDescription}</p>
-              <p className="text-xs text-slate-500">
-                {formatShortDate(row.date)}
-                {row.isDuplicate
-                  ? ` · ${t.import.duplicate}`
-                  : (row.isPayPalPayment && ` · ${t.import.viaPayPal}`) ||
-                    (row.isCashWithdrawal && ` · ${t.import.cashWithdrawal}`) ||
-                    (row.isCardBillPayment && ` · ${t.import.cardBill}`)}
-              </p>
-            </div>
-            <span
-              className={`text-right text-sm font-semibold tabular-nums sm:order-last sm:w-28 ${row.kind === 'income' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
-            >
-              {row.kind === 'income' ? '+' : '−'}
-              {formatMoney(row.amount, row.currency)}
-            </span>
-            <select
-              value={row.categoryId ?? ''}
-              onChange={(event) => onUpdateRow(index, { categoryId: event.target.value || null })}
-              aria-label={t.import.categoryFor(row.note)}
-              className="field col-span-2 col-start-2 px-2! py-1.5! text-sm! sm:col-span-1 sm:col-start-auto sm:w-48"
-            >
-              <option value="">{t.common.uncategorized}</option>
-              {categoriesByKind[row.kind].map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
-      </ul>
+            {t.import.otherFile}
+          </button>
+        </div>
+        {unsupportedCurrencyCount > 0 && (
+          <p className="text-muted text-sm text-pretty" data-testid="currency-hint">
+            {t.import.unsupportedCurrencyHint(unsupportedCurrencyCount)}
+          </p>
+        )}
+        <ReadingOptionFields statement={statement} onChange={onReadingChange} />
+      </div>
 
-      <button onClick={onImport} disabled={selectedCount === 0} className="btn-primary w-full">
-        {t.import.submit(selectedCount)}
-      </button>
+      {uncertain.length > 0 && (
+        <Section title={t.import.uncertain} hint={t.import.uncertainHint}>
+          <GroupList groups={uncertain} onUpdateRows={onUpdateRows} />
+        </Section>
+      )}
+      {certain.length > 0 && (
+        <Section title={t.import.certain}>
+          <GroupList groups={certain} onUpdateRows={onUpdateRows} />
+        </Section>
+      )}
+      {skippedReasons.length > 0 && (
+        <Section title={t.import.skipped} hint={t.import.skippedHint}>
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            {skippedReasons.map((reason) => (
+              <details key={reason} className="group/skipped" data-testid={`skipped-${reason}`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 text-sm">
+                    <span className="block font-medium">
+                      {t.import.skippedCount[reason](skipped[reason].reduce((count, group) => count + group.items.length, 0))}
+                    </span>
+                    <span className="text-muted block text-pretty">{t.import.skippedReason[reason]}</span>
+                  </span>
+                  <Chevron />
+                </summary>
+                <GroupList groups={skipped[reason]} onUpdateRows={onUpdateRows} />
+              </details>
+            ))}
+          </div>
+        </Section>
+      )}
     </div>
   )
 }
 
-function Hint({ testId, children }: { testId: string; children: ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <p className="rounded-2xl bg-sky-50 p-3 text-sm text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" data-testid={testId}>
-      {children}
-    </p>
+    <section aria-label={title}>
+      <h3 className="font-semibold">{title}</h3>
+      {hint && <p className="text-muted text-sm text-pretty">{hint}</p>}
+      <div className="mt-1">{children}</div>
+    </section>
+  )
+}
+
+function GroupList({ groups, onUpdateRows }: { groups: MerchantGroup<ImportRow>[]; onUpdateRows: UpdateRows }) {
+  return (
+    <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+      {groups.map((group) => (
+        <MerchantGroupRow key={group.key} group={group} onUpdateRows={onUpdateRows} />
+      ))}
+    </ul>
+  )
+}
+
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="text-muted h-5 w-5 shrink-0 transition group-open/skipped:rotate-180"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   )
 }

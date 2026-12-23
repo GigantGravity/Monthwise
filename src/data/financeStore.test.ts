@@ -199,6 +199,15 @@ describe('FinanceStore', () => {
     expect(repository.uploadedBatchSizes).toEqual([2])
   })
 
+  it('entfernt einen Import wieder, ohne ihn als gelöscht zum Zurückholen anzubieten', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveTransactions([{ ...transactionInput, id: 'imported' }, transactionInput])
+    await store.undoImport(['imported'])
+    expect(repository.data.transactions).toHaveLength(1)
+    expect(repository.data.transactions[0].id).not.toBe('imported')
+    expect(store.getState().deletedTransactions).toEqual([])
+  })
+
   it('holt gelöschte Einträge unverändert zurück, auch auf dem Server', async () => {
     await store.start(repository, 'user-1')
     await store.saveTransactions([{ ...transactionInput, original: { amount: 12, currency: 'USD' } }, transactionInput])

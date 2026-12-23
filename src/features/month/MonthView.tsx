@@ -105,7 +105,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
-      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} />}
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={goToMonth} />}
     </div>
   )
 }

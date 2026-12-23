@@ -119,7 +119,9 @@ describe('Kontoauszüge aus den USA', () => {
     )
     expect(summarize(amex)).toEqual(['2026-12-15 -84.23 USD WHOLE FOODS'])
     expect(summarize(discover)).toEqual(['2026-12-15 500 USD PAYMENT'])
-    expect(amex).toMatchObject({ hasPositiveCharges: true })
+    // Richtig erkannt und überwiegend Ausgaben: Der Schalter für die Vorzeichen entfällt
+    expect(amex).toMatchObject({ hasPositiveCharges: null })
+    expect(discover).toMatchObject({ hasPositiveCharges: true })
   })
 
   it('lässt sich umschalten, wenn die Datei nichts über positive Ausgaben verrät', () => {
