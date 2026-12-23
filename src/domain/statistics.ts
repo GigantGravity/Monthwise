@@ -134,14 +134,22 @@ export function findBudgetAlerts(summaries: CategorySummary[]): BudgetAlert[] {
     .sort((a, b) => b.status.usedRatio - a.status.usedRatio)
 }
 
-/** So viele Kategorien zeigt die Monatsübersicht einzeln, der Rest wird zusammengefasst */
+/** So viele Kategorien stehen einzeln, der Rest wird zusammengefasst */
 const MAIN_CATEGORY_COUNT = 5
 
-/** Trennt die größten Kategorien von den kleinen. Kategorien mit Budget-Warnung bleiben immer sichtbar. */
-export function splitCategorySummaries(summaries: CategorySummary[]): { main: CategorySummary[]; others: CategorySummary[] } {
-  const alertIds = new Set(findBudgetAlerts(summaries).map(({ summary }) => summary.id))
-  const isMain = (summary: CategorySummary, index: number) => index < MAIN_CATEGORY_COUNT || alertIds.has(summary.id)
+interface CategorySplit {
+  main: CategorySummary[]
+  others: CategorySummary[]
+}
+
+/** Trennt die größten Kategorien von den kleinen. Kategorien aus `alwaysShownIds` bleiben immer einzeln. */
+export function splitLargestCategories(summaries: CategorySummary[], alwaysShownIds: ReadonlySet<string> = new Set()): CategorySplit {
+  const isMain = (summary: CategorySummary, index: number) => index < MAIN_CATEGORY_COUNT || alwaysShownIds.has(summary.id)
   const others = summaries.filter((summary, index) => !isMain(summary, index))
   // Eine einzelne Kategorie zusammenzufassen spart keinen Platz
   return others.length < 2 ? { main: summaries, others: [] } : { main: summaries.filter(isMain), others }
 }
+
+/** Für einen Monat: Kategorien mit Budget-Warnung bleiben immer sichtbar */
+export const splitCategorySummaries = (summaries: CategorySummary[]) =>
+  splitLargestCategories(summaries, new Set(findBudgetAlerts(summaries).map(({ summary }) => summary.id)))

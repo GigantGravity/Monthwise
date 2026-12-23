@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
-import { calculateSavedAmounts, calculateSavingsGoalProgress, findCategoryByName, sortSavingsGoals } from './savingsGoals'
+import { calculateSavedAmounts, calculateSavingsGoalProgress, excludeSavings, findCategoryByName, sortSavingsGoals } from './savingsGoals'
 
 describe('calculateSavedAmounts', () => {
   it('rechnet zum Startbetrag Einzahlungen hinzu und zieht Entnahmen ab, auf den Cent genau', () => {
@@ -44,5 +44,22 @@ describe('sortSavingsGoals', () => {
   it('sortiert alphabetisch mit deutschen Umlauten', () => {
     const goals = [buildSavingsGoal({ name: 'Urlaub' }), buildSavingsGoal({ name: 'Auto' }), buildSavingsGoal({ name: 'Ärztin' })]
     expect(sortSavingsGoals(goals).map((goal) => goal.name)).toEqual(['Ärztin', 'Auto', 'Urlaub'])
+  })
+})
+
+describe('excludeSavings', () => {
+  it('lässt Buchungen auf Sparziele und in Sparkategorien weg, auch wenn das Ziel gelöscht ist', () => {
+    const savings = buildCategory({ name: 'Sparen', kind: 'expense' })
+    const withdrawals = buildCategory({ name: 'Aus Ersparnissen', kind: 'income' })
+    const food = buildTransaction({ categoryId: 'food' })
+    const uncategorized = buildTransaction({ categoryId: null })
+    const transactions = [
+      food,
+      uncategorized,
+      buildTransaction({ savingsGoalId: 'vacation' }),
+      buildTransaction({ categoryId: savings.id }),
+      buildTransaction({ categoryId: withdrawals.id, kind: 'income' }),
+    ]
+    expect(excludeSavings(transactions, [savings, withdrawals])).toEqual([food, uncategorized])
   })
 })

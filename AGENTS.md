@@ -65,6 +65,8 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Ein Maßstab je Darstellung:** Der Ring zeigt Anteile am Monat, Balken in der Monatsübersicht nur das verbrauchte Budget.
 - **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
 - **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
+- **Verlauf:** Ein Balken je Monat, aufgeteilt in die Farben der größten Kategorien wie im Ring, Einnahmen nur als Linie. Ein Tipp auf einen Monat zeigt erst die Beträge, „Monat öffnen“ führt hin. Ein Tipp auf eine Kategorie zeigt nur ihre Entwicklung.
+- **Durchschnitte** rechnen nur mit abgeschlossenen Monaten (`findCompletedMonths`). In der Sparquote zählt Sparen nicht als Ausgabe (`excludeSavings`).
 - **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen.
 - **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`, am Desktop auch Strg/Cmd+Z). Es holt alle Löschungen zurück, solange der Hinweis steht. Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
