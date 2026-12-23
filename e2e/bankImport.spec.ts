@@ -92,3 +92,25 @@ test('Kreditkarte aus den USA: Währung wird erkannt, umgekehrte Vorzeichen lass
   await expect(entryList(page).getByText('WHOLE FOODS')).toBeVisible()
   await expect(entryList(page).getByText('50,00 $')).toBeVisible()
 })
+
+test('Kreditkarten-Abrechnung ist in Kontoauszug und Kartenauszug abgewählt, damit sie nicht doppelt zählt', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-22T12:00:00+01:00')
+  await openApp(page)
+  const billRow = 'Girokonto;DE00;GENO;Volksbank;{day};{day};American Express Europe;DE05;;Lastschrift;Abrechnung;-50,00;EUR;0'
+  await importCsv(page, createVolksbankCsv([billRow]))
+
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  await expect(dialog.getByTestId('card-bill-hint')).toContainText('Eine Kreditkarten-Abrechnung ist abgewählt')
+  await expect(dialog.getByLabel('American Express Europe übernehmen')).not.toBeChecked()
+  await dialog.getByRole('button', { name: '3 Umsätze importieren' }).click()
+  await dialog.getByRole('button', { name: 'Fertig' }).click()
+
+  const cardRows = ['Date,Description,Card Member,Amount', '12/15/2026,BUCHLADEN,J DOE,50.00', '12/14/2026,PAYMENT RECEIVED,J DOE,-50.00']
+  await importCsv(page, cardRows.join('\n'))
+  await expect(dialog.getByTestId('card-credit-hint')).toContainText('Eine Zahlung an deine Kreditkarte ist abgewählt')
+  await dialog.getByRole('button', { name: '1 Umsatz importieren' }).click()
+  await dialog.getByRole('button', { name: 'Fertig' }).click()
+
+  await page.getByRole('button', { name: /^(Monat|Monatsübersicht)$/ }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('795,50 €')
+})

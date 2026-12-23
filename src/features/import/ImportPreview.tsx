@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import type { ImportCandidate } from '../../domain/bankStatementImport'
-import type { Category } from '../../domain/types'
+import type { Category, EntryKind } from '../../domain/types'
 import { useI18n } from '../../i18n/useI18n'
 
 export interface ImportRow extends ImportCandidate {
@@ -33,6 +33,9 @@ export function ImportPreview({
   const duplicateCount = rows.filter((row) => row.isDuplicate).length
   const payPalCount = rows.filter((row) => row.isPayPalPayment && !row.isDuplicate).length
   const cashWithdrawalCount = rows.filter((row) => row.isCashWithdrawal && !row.isDuplicate).length
+  const countCardBills = (kind: EntryKind) => rows.filter((row) => row.isCardBillPayment && row.kind === kind && !row.isDuplicate).length
+  const cardBillCount = countCardBills('expense')
+  const cardCreditCount = countCardBills('income')
   const categoriesByKind = useMemo(
     () => ({
       expense: categories.filter((category) => category.kind === 'expense').sort((a, b) => a.sortOrder - b.sortOrder),
@@ -48,7 +51,8 @@ export function ImportPreview({
       </p>
       {payPalCount > 0 && <Hint testId="paypal-hint">{t.import.payPalHint(payPalCount)}</Hint>}
       {cashWithdrawalCount > 0 && <Hint testId="cash-hint">{t.import.cashHint(cashWithdrawalCount)}</Hint>}
-
+      {cardBillCount > 0 && <Hint testId="card-bill-hint">{t.import.cardBillHint(cardBillCount)}</Hint>}
+      {cardCreditCount > 0 && <Hint testId="card-credit-hint">{t.import.cardCreditHint(cardCreditCount)}</Hint>}
       {unsupportedCurrencyCount > 0 && <Hint testId="currency-hint">{t.import.unsupportedCurrencyHint(unsupportedCurrencyCount)}</Hint>}
       {hasPositiveCharges !== null && (
         <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -84,7 +88,9 @@ export function ImportPreview({
                 {formatShortDate(row.date)}
                 {row.isDuplicate
                   ? ` · ${t.import.duplicate}`
-                  : (row.isPayPalPayment && ` · ${t.import.viaPayPal}`) || (row.isCashWithdrawal && ` · ${t.import.cashWithdrawal}`)}
+                  : (row.isPayPalPayment && ` · ${t.import.viaPayPal}`) ||
+                    (row.isCashWithdrawal && ` · ${t.import.cashWithdrawal}`) ||
+                    (row.isCardBillPayment && ` · ${t.import.cardBill}`)}
               </p>
             </div>
             <span

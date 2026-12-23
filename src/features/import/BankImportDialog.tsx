@@ -44,7 +44,7 @@ export function BankImportDialog({ onClose }: { onClose: () => void }) {
       unsupportedCurrencyCount: result.unsupportedCurrencyCount,
       rows: result.candidates.map((candidate) => ({
         ...candidate,
-        isSelected: !candidate.isDuplicate && !candidate.isPayPalPayment && !candidate.isCashWithdrawal,
+        isSelected: !candidate.isDuplicate && !candidate.isPayPalPayment && !candidate.isCashWithdrawal && !candidate.isCardBillPayment,
         categoryId: candidate.suggestedCategoryId,
       })),
     })

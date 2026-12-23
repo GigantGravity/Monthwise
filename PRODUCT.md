@@ -41,7 +41,7 @@ Vier Eigenschaften zusammen machen den Unterschied zu Banking-Apps und anderen H
 **Dauerhafte Grenzen:**
 
 - Kein direkter Bankzugriff per API. Umsätze kommen nur per CSV oder von Hand in die App, die Datei wird nie hochgeladen.
-- PayPal-Abbuchungen im Kontoauszug und Bargeldabhebungen sind beim Import vorab abgewählt, bleiben aber sichtbar und wählbar.
+- PayPal-Abbuchungen im Kontoauszug, Bargeldabhebungen und Kreditkarten-Abrechnungen sind beim Import vorab abgewählt, bleiben aber sichtbar und wählbar.
 - Datensparsamkeit: gespeichert werden nur E-Mail und eigene Einträge. Kein Tracking, keine Analytics, keine externen Schriften oder CDNs.
 - Export und vollständiges Löschen des Kontos müssen in der App möglich bleiben. Beim Abmelden werden lokale Daten entfernt.
 
