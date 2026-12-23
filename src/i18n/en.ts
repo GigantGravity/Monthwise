@@ -208,13 +208,15 @@ export const en: Translations = {
       'Select the file here. You can check everything before importing.',
     ],
     accountCurrency: 'Account currency',
+    accountCurrencyHint: 'If the file states a currency, it is detected automatically.',
     chooseFile: 'Choose CSV file',
     file: 'CSV file',
     supportedBanks:
-      'Works with PayPal, N26, ING, DKB, Sparkasse, Volksbank and most other German banks. The file is only read in your browser and never uploaded. Only the transactions you import are stored.',
+      'Recognises PayPal, Revolut, Wise and the formats of many banks in the UK, the US, Switzerland and Germany. The file is only read in your browser and never uploaded. Only the transactions you import are stored.',
     errors: {
       missingColumns: 'No date and amount columns were found in this file. Is it a bank statement in CSV format?',
       noEntries: 'This file contains no transactions.',
+      unsupportedCurrency: 'These transactions are in a currency Monthwise does not support yet. EUR, USD, GBP and CHF are possible.',
     },
     summary: (count, duplicates) =>
       `${count === 1 ? '1 transaction' : `${count} transactions`} found${duplicates > 0 ? ` · ${duplicates} already saved (deselected)` : ''}. Check the categories and adjust them if needed.`,
@@ -222,6 +224,11 @@ export const en: Translations = {
       `${count === 1 ? 'One PayPal payment is' : `${count} PayPal payments are`} deselected. Import the CSV from PayPal for these instead (Activity → Download). You will then see the actual merchants and nothing is counted twice.`,
     cashHint: (count) =>
       `${count === 1 ? 'One cash withdrawal is' : `${count} cash withdrawals are`} deselected. Withdrawing cash is not an expense yet: add what you spend the cash on instead, so nothing is counted twice.`,
+    unsupportedCurrencyHint: (count) =>
+      `${count === 1 ? 'One transaction is' : `${count} transactions are`} missing below because Monthwise does not support the currency yet.`,
+    positiveCharges: 'Expenses are positive amounts in this file',
+    positiveChargesHint:
+      'Some credit cards write them this way. Switch this if expenses appear as income below. Any categories you changed will be reset.',
     include: (note) => `Include ${note}`,
     noDescription: 'No description',
     duplicate: 'already saved',

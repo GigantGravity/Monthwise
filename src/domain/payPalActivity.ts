@@ -1,5 +1,6 @@
 import type { Currency } from './currency'
-import { findColumnIndex, parseBankDate, parseSignedAmount, type StatementEntry } from './statementValues'
+import { detectDateOrder, parseBankDate } from './statementDate'
+import { findColumnIndex, parseSignedAmount, type StatementEntry } from './statementValues'
 
 /** Spalten der PayPal-Dateien "Aktivitäten herunterladen" und "Kontoauszug" (deutsch und englisch, normalisiert) */
 const COLUMN_NAMES = {
@@ -47,11 +48,16 @@ export function readPayPalEntries(headers: string[], dataRows: string[][], accou
     if (name) nameByTransactionId.set(cellOf(row, 'transactionId'), name)
   }
 
+  const dateOrder = detectDateOrder(
+    dataRows.map((row) => cellOf(row, 'date')),
+    false,
+    accountCurrency,
+  )
   const entries: StatementEntry[] = []
   for (const row of dataRows) {
     const type = cellOf(row, 'type').toLowerCase()
     const isConversion = containsAny(type, CURRENCY_CONVERSION_KEYWORDS)
-    const date = parseBankDate(cellOf(row, 'date'))
+    const date = parseBankDate(cellOf(row, 'date'), dateOrder)
     const signedAmount = parseSignedAmount(cellOf(row, 'gross'))
     if (!date || !signedAmount) continue
     if (cellOf(row, 'balanceImpact').toLowerCase() === MEMO_IMPACT) continue
@@ -62,6 +68,7 @@ export function readPayPalEntries(headers: string[], dataRows: string[][], accou
     entries.push({
       date,
       signedAmount,
+      currency: accountCurrency,
       note: cellOf(row, 'name') || relatedName || cellOf(row, 'type'),
       details: [cellOf(row, 'itemTitle'), cellOf(row, 'type')].filter(Boolean).join(' '),
     })

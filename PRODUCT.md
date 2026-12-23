@@ -45,11 +45,11 @@ Vier Eigenschaften zusammen machen den Unterschied zu Banking-Apps und anderen H
 - Datensparsamkeit: gespeichert werden nur E-Mail und eigene Einträge. Kein Tracking, keine Analytics, keine externen Schriften oder CDNs.
 - Export und vollständiges Löschen des Kontos müssen in der App möglich bleiben. Beim Abmelden werden lokale Daten entfernt.
 
-**International nutzbar (Ziel, teilweise umgesetzt):** Monthwise soll nicht auf ein Land, eine Sprache oder eine Währung festgelegt sein. Den Anfang machen die Sprachen Deutsch und Englisch sowie die Währungen Euro (EUR), US-Dollar (USD), Britisches Pfund (GBP) und Schweizer Franken (CHF). Beides ist umgesetzt: vier Währungen mit Umrechnung in eine Primärwährung sowie UI-Texte, Zahlen und Daten in beiden Sprachen. Der Import erkennt noch vor allem deutsche Bankformate und Händler. Neue Arbeit soll keine Festlegung auf ein Land einführen: Layouts müssen längere Texte sowie andere Währungen, Zahlen- und Datumsformate aushalten.
+**International nutzbar:** Monthwise soll nicht auf ein Land, eine Sprache oder eine Währung festgelegt sein. Den Anfang machen die Sprachen Deutsch und Englisch sowie die Währungen Euro (EUR), US-Dollar (USD), Britisches Pfund (GBP) und Schweizer Franken (CHF). Beides ist umgesetzt: vier Währungen mit Umrechnung in eine Primärwährung sowie UI-Texte, Zahlen und Daten in beiden Sprachen. Der Import erkennt Bankformate und Händler aus Deutschland, Großbritannien, den USA und der Schweiz, Spaltennamen aber nur auf Deutsch und Englisch. Neue Arbeit soll keine Festlegung auf ein Land einführen: Layouts müssen längere Texte sowie andere Währungen, Zahlen- und Datumsformate aushalten.
 
 **Begriffe (Deutsch / Englisch):** Primärwährung / Primary currency, Eintrag / Entry, Ausgabe / Expense, Einnahme / Income, Kategorie / Category, Monatsbudget / Monthly budget, Sparziel / Savings goal, Einzahlen / Deposit, Entnehmen / Withdraw, Verlauf / Trends.
 
-**Noch offen:** Geschäftsmodell und Preis, welche Sprachen und Währungen nach dem Start folgen und welche Bankformate aus anderen Ländern der Import unterstützt.
+**Noch offen:** Geschäftsmodell und Preis, welche Sprachen, Währungen und Bankformate nach dem Start folgen.
 
 ## Brand Commitments
 

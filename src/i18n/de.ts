@@ -216,13 +216,15 @@ export const de = {
       'Die Datei hier auswählen. Du kannst vor dem Import alles prüfen.',
     ],
     accountCurrency: 'Währung des Kontos',
+    accountCurrencyHint: 'Steht die Währung in der Datei, wird sie automatisch erkannt.',
     chooseFile: 'CSV-Datei auswählen',
     file: 'CSV-Datei',
     supportedBanks:
-      'Funktioniert mit Volksbanken und Raiffeisenbanken, Sparkasse, ING, DKB, N26, PayPal und den meisten anderen Banken. Die Datei wird nur in deinem Browser gelesen und nicht hochgeladen. Gespeichert werden nur die Umsätze, die du importierst.',
+      'Erkennt PayPal, Revolut, Wise und die Formate vieler Banken aus Deutschland, der Schweiz, Großbritannien und den USA. Die Datei wird nur in deinem Browser gelesen und nicht hochgeladen. Gespeichert werden nur die Umsätze, die du importierst.',
     errors: {
       missingColumns: 'In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es ein Kontoauszug im CSV-Format?',
       noEntries: 'Die Datei enthält keine Umsätze.',
+      unsupportedCurrency: 'Die Umsätze sind in einer Währung, die Monthwise noch nicht kennt. Möglich sind EUR, USD, GBP und CHF.',
     } satisfies Record<BankStatementError, string> as Record<BankStatementError, string>,
     summary: (count: number, duplicates: number) =>
       `${count} Umsätze gefunden${duplicates > 0 ? ` · ${duplicates} bereits vorhanden (abgewählt)` : ''}. Prüfe die Kategorien und passe sie bei Bedarf an.`,
@@ -230,6 +232,11 @@ export const de = {
       `${count === 1 ? 'Eine Zahlung über PayPal ist' : `${count} Zahlungen über PayPal sind`} abgewählt. Importiere dafür die CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler und nichts wird doppelt gezählt.`,
     cashHint: (count: number) =>
       `${count === 1 ? 'Eine Bargeldabhebung ist' : `${count} Bargeldabhebungen sind`} abgewählt. Abheben ist noch keine Ausgabe: Trag lieber ein, wofür du das Bargeld ausgibst, dann wird nichts doppelt gezählt.`,
+    unsupportedCurrencyHint: (count: number) =>
+      `${count === 1 ? 'Ein Umsatz fehlt' : `${count} Umsätze fehlen`} unten, weil Monthwise die Währung noch nicht kennt.`,
+    positiveCharges: 'Ausgaben sind in dieser Datei positive Beträge',
+    positiveChargesHint:
+      'So schreiben es manche Kreditkarten. Schalte um, wenn Ausgaben unten als Einnahmen erscheinen. Geänderte Kategorien werden dabei zurückgesetzt.',
     include: (note: string) => `${note} übernehmen`,
     noDescription: 'Ohne Beschreibung',
     duplicate: 'bereits vorhanden',

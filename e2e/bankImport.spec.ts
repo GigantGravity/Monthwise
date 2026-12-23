@@ -74,3 +74,21 @@ test('Bargeldabhebungen im Kontoauszug sind abgewählt, damit sie nicht doppelt 
   await expect(dialog.getByLabel('Volksbank Geldautomat übernehmen')).not.toBeChecked()
   await expect(dialog.getByRole('button', { name: '3 Umsätze importieren' })).toBeVisible()
 })
+
+test('Kreditkarte aus den USA: Währung wird erkannt, umgekehrte Vorzeichen lassen sich umschalten', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-22T12:00:00+01:00')
+  await openApp(page)
+  await importCsv(page, 'Date,Description,Amount (USD)\n12/15/2026,WHOLE FOODS,50.00')
+
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  await expect(dialog.getByText('+50,00 $')).toBeVisible()
+  await dialog.getByRole('checkbox', { name: /Ausgaben sind in dieser Datei positive Beträge/ }).check()
+  await expect(dialog.getByText('−50,00 $')).toBeVisible()
+  await expect(dialog.getByLabel('Kategorie für WHOLE FOODS').locator('option:checked')).toHaveText('Lebensmittel')
+  await dialog.getByRole('button', { name: '1 Umsatz importieren' }).click()
+  await dialog.getByRole('button', { name: 'Fertig' }).click()
+
+  await page.getByRole('button', { name: /^(Monat|Monatsübersicht)$/ }).click()
+  await expect(entryList(page).getByText('WHOLE FOODS')).toBeVisible()
+  await expect(entryList(page).getByText('50,00 $')).toBeVisible()
+})
