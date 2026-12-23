@@ -91,7 +91,7 @@ psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/supabase-stub
 
 - **CI:** GitHub Actions prüft jeden Push und Pull Request (Lint, Format, Typen, Unit-, E2E- und Datenbank-Tests, Build, `npm audit`).
 - **CD:** Nach grüner CI wird `main` automatisch auf GitHub Pages veröffentlicht.
-- **Abhängigkeiten:** Dependabot schlägt wöchentlich Updates vor.
+- **Abhängigkeiten:** Updates werden von Hand eingespielt (`npm outdated`, `npm update`).
 
 ## Icons neu erzeugen
 
