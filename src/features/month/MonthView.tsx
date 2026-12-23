@@ -6,7 +6,9 @@ import type { Transaction } from '../../domain/types'
 import { useCategories, useI18n } from '../../i18n/useI18n'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useSwipe } from '../../ui/useSwipe'
+import { BankImportDialog } from '../import/BankImportDialog'
 import { TransactionList } from '../transactions/TransactionList'
+import { EmptyMonth } from './EmptyMonth'
 import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
@@ -19,12 +21,14 @@ interface MonthViewProps {
   onMonthChange: (month: MonthKey) => void
   onEditTransaction: (transaction: Transaction) => void
   onOpenSearch: () => void
+  onAddEntry: () => void
 }
 
-export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearch }: MonthViewProps) {
+export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearch, onAddEntry }: MonthViewProps) {
   const { t, formatMonthLabel } = useI18n()
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useCategories()
+  const [isImportOpen, setIsImportOpen] = useState(false)
   /** Richtung des letzten Monatswechsels, bestimmt die Richtung der Animation */
   const [slideDirection, setSlideDirection] = useState<'next' | 'previous' | null>(null)
 
@@ -53,11 +57,11 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
     <div className="min-h-[70dvh] touch-pan-y space-y-4" data-testid="month-view" {...swipeHandlers}>
       <header className="flex items-center justify-between gap-2 pt-2">
         <div className="flex min-w-0 items-center gap-1">
-          <MonthStepButton label={t.month.previous} symbol="‹" onClick={() => goToMonth(shiftMonth(month, -1))} />
+          <MonthStepButton label={t.month.previous} direction="previous" onClick={() => goToMonth(shiftMonth(month, -1))} />
           <h1 key={month} className={`min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40 ${slideAnimationClass}`}>
             {formatMonthLabel(month)}
           </h1>
-          <MonthStepButton label={t.month.next} symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
+          <MonthStepButton label={t.month.next} direction="next" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
         <div className="flex items-center gap-1">
           <div className="lg:hidden">
@@ -67,7 +71,10 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
         </div>
       </header>
       {month !== getCurrentMonthKey() && (
-        <button onClick={() => goToMonth(getCurrentMonthKey())} className="-mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+        <button
+          onClick={() => goToMonth(getCurrentMonthKey())}
+          className="-my-3 min-h-11 rounded-xl px-2 text-sm font-medium text-indigo-600 dark:text-indigo-400"
+        >
           {t.month.toCurrent}
         </button>
       )}
@@ -87,10 +94,12 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
         <TransactionList
           transactions={monthTransactions}
           categories={categories}
+          emptyState={<EmptyMonth onImport={() => setIsImportOpen(true)} onAddEntry={onAddEntry} />}
           onSelectTransaction={onEditTransaction}
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} />}
     </div>
   )
 }
@@ -101,7 +110,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
     <button
       onClick={onClick}
       aria-label={t.month.search}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
         <circle cx="11" cy="11" r="7" />
@@ -111,14 +120,25 @@ function SearchButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-function MonthStepButton({ label, symbol, onClick }: { label: string; symbol: string; onClick: () => void }) {
+function MonthStepButton({ label, direction, onClick }: { label: string; direction: 'previous' | 'next'; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
+      className="text-muted grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
     >
-      {symbol}
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d={direction === 'previous' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
+      </svg>
     </button>
   )
 }

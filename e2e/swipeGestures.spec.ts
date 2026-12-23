@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await openApp(page)
 })
 
-test('Eintrag nach links wischen löscht ihn nach Rückfrage', async ({ page }) => {
+test('Eintrag nach links wischen löscht ihn ohne Rückfrage, aber mit Rückgängig', async ({ page }) => {
   await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
   await addEntry(page, { amount: '4', category: 'Shopping', note: 'Kaugummi' })
   const confirmations: string[] = []
@@ -15,9 +15,12 @@ test('Eintrag nach links wischen löscht ihn nach Rückfrage', async ({ page }) 
   await swipe(entryList(page).getByRole('button', { name: /Socken/ }), -150)
 
   await expect(monthExpenseTotal(page)).toHaveText('4,00 €')
-  expect(confirmations).toEqual(['„Socken“ löschen?'])
+  expect(confirmations).toEqual([])
   await expect(entryList(page).getByText('Kaugummi')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(monthBeforeSwipe!) // Monat wechselt dabei nicht
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('14,00 €')
 })
 
 test('Kurzes Wischen löscht nichts', async ({ page }) => {

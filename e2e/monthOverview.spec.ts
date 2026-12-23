@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addEntry, openApp } from './helpers'
+import { addEntry, entryList, openApp } from './helpers'
 
 test('Kategorie antippen klappt ihre Einträge auf, von dort lassen sie sich bearbeiten', async ({ page }) => {
   await openApp(page)
@@ -34,4 +34,21 @@ test('Kleine Kategorien sind zusammengefasst und lassen sich einblenden', async 
   await expect(breakdown.getByRole('button', { name: /Reisen/ })).toBeVisible()
   await breakdown.getByRole('button', { name: 'Weniger anzeigen' }).click()
   await expect(breakdown.getByRole('button', { name: /Reisen/ })).toBeHidden()
+})
+
+test('Leerer Monat führt direkt zum Import und zum ersten Eintrag', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'Von Hand eintragen' }).click()
+  await expect(page.getByRole('dialog', { name: 'Neuer Eintrag' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Kontoauszug importieren' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const csv = `Datum;Name;Betrag\n${today};Buchladen;-20,00`
+  await dialog.getByLabel('CSV-Datei').setInputFiles({ name: 'konto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await dialog.getByRole('button', { name: '1 Umsatz importieren' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('1 Umsatz wurde importiert.')
+  await dialog.getByRole('button', { name: 'Fertig' }).click()
+  await expect(entryList(page).getByText('Buchladen')).toBeVisible()
 })

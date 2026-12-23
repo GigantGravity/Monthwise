@@ -65,6 +65,9 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Ein Maßstab je Darstellung:** Der Ring zeigt Anteile am Monat, Balken in der Monatsübersicht nur das verbrauchte Budget.
 - **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
 - **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
+- **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen.
+- **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`). Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
+- **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.
 - **Alte Daten:** Früher gespeicherte Emojis und Farben werden beim Anzeigen zugeordnet (`LEGACY_EMOJI_ICONS`, `LEGACY_COLORS`). Diese Zuordnungen nicht entfernen, eine Datenmigration gibt es nicht.
 - **Tab-Leiste am Smartphone** darf nicht gequetscht wirken: zwei Tabs, Plus-Knopf, zwei Tabs. Weitere Bereiche kommen unter „Mehr“ (`mobileParent` in `src/ui/navigationTabs.tsx`). Die Seitenleiste am Desktop zeigt alle Bereiche.
