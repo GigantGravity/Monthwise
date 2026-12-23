@@ -1,3 +1,5 @@
+import { stripCurrency } from './money'
+
 /** Spaltenname vereinheitlichen: klein, nur Buchstaben ("Name Zahlungsbeteiligter" → "namezahlungsbeteiligter") */
 export const normalizeHeader = (header: string) => header.toLowerCase().replace(/[^a-zäöüß]/g, '')
 
@@ -25,7 +27,7 @@ export function parseBankDate(value: string): string | null {
 
 /** "-1.234,56", "1234.56", "-12,50 €" → Zahl mit Vorzeichen */
 export function parseSignedAmount(value: string): number | null {
-  let normalized = value.replace(/\s|€|EUR/gi, '').replace(/^\+/, '')
+  let normalized = stripCurrency(value).replace(/^\+/, '')
   if (!normalized) return null
   const lastComma = normalized.lastIndexOf(',')
   const lastDot = normalized.lastIndexOf('.')

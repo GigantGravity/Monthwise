@@ -15,6 +15,6 @@ test('Darstellung lässt sich umschalten und bleibt nach dem Neuladen erhalten',
   await expect(html).toHaveClass(/dark/)
 
   await page.getByRole('button', { name: /^(Mehr|Einstellungen)$/ }).click()
-  await page.getByRole('radio', { name: 'System' }).click()
+  await page.getByRole('region', { name: 'Darstellung' }).getByRole('radio', { name: 'System' }).click()
   await expect(html).not.toHaveClass(/dark/)
 })

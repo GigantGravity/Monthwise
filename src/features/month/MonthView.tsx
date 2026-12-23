@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
-import { formatMonthLabel, getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
+import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
 import { calculateTotals, filterByMonth, findBudgetAlerts, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
+import { useCategories, useI18n } from '../../i18n/useI18n'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useSwipe } from '../../ui/useSwipe'
 import { TransactionList } from '../transactions/TransactionList'
@@ -23,8 +24,9 @@ interface MonthViewProps {
 }
 
 export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearch }: MonthViewProps) {
+  const { t, formatMonthLabel } = useI18n()
   const transactions = useFinanceState((state) => state.transactions)
-  const categories = useFinanceState((state) => state.categories)
+  const categories = useCategories()
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null)
   /** Richtung des letzten Monatswechsels, bestimmt die Richtung der Animation */
   const [slideDirection, setSlideDirection] = useState<'next' | 'previous' | null>(null)
@@ -60,11 +62,11 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
     <div className="min-h-[70dvh] touch-pan-y space-y-4" data-testid="month-view" {...swipeHandlers}>
       <header className="flex items-center justify-between gap-2 pt-2">
         <div className="flex min-w-0 items-center gap-1">
-          <MonthStepButton label="Vorheriger Monat" symbol="‹" onClick={() => goToMonth(shiftMonth(month, -1))} />
+          <MonthStepButton label={t.month.previous} symbol="‹" onClick={() => goToMonth(shiftMonth(month, -1))} />
           <h1 key={month} className={`min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40 ${slideAnimationClass}`}>
             {formatMonthLabel(month)}
           </h1>
-          <MonthStepButton label="Nächster Monat" symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
+          <MonthStepButton label={t.month.next} symbol="›" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
         <div className="flex items-center gap-1">
           <div className="lg:hidden">
@@ -75,7 +77,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       </header>
       {month !== getCurrentMonthKey() && (
         <button onClick={() => goToMonth(getCurrentMonthKey())} className="-mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          Zum aktuellen Monat
+          {t.month.toCurrent}
         </button>
       )}
 
@@ -106,10 +108,11 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
 }
 
 function SearchButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n()
   return (
     <button
       onClick={onClick}
-      aria-label="Einträge suchen"
+      aria-label={t.month.search}
       className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>

@@ -1,3 +1,5 @@
+import { LOCALES, type Language } from './language'
+
 /** Monat im Format YYYY-MM */
 export type MonthKey = string
 
@@ -29,17 +31,23 @@ export function shiftMonth(monthKey: MonthKey, offset: number): MonthKey {
 export const listMonthsUntil = (lastMonth: MonthKey, count: number): MonthKey[] =>
   Array.from({ length: count }, (_, index) => shiftMonth(lastMonth, index - count + 1))
 
-export const formatMonthLabel = (monthKey: MonthKey) =>
-  parseMonthKey(monthKey).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+export const formatMonthLabel = (monthKey: MonthKey, language: Language) =>
+  parseMonthKey(monthKey).toLocaleDateString(LOCALES[language], { month: 'long', year: 'numeric' })
 
-export const formatShortMonthLabel = (monthKey: MonthKey) =>
-  parseMonthKey(monthKey).toLocaleDateString('de-DE', { month: 'short' }).replace('.', '')
+export const formatShortMonthLabel = (monthKey: MonthKey, language: Language) =>
+  parseMonthKey(monthKey).toLocaleDateString(LOCALES[language], { month: 'short' }).replace('Sept', 'Sep').replace('.', '')
 
-export function formatDayLabel(isoDate: string, today: Date = new Date()) {
-  if (isoDate === toISODate(today)) return 'Heute'
+/** "Heute" bzw. "Gestern" in der jeweiligen Sprache */
+function formatRelativeDay(offset: number, language: Language) {
+  const label = new Intl.RelativeTimeFormat(LOCALES[language], { numeric: 'auto' }).format(offset, 'day')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+export function formatDayLabel(isoDate: string, language: Language, today: Date = new Date()) {
+  if (isoDate === toISODate(today)) return formatRelativeDay(0, language)
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-  if (isoDate === toISODate(yesterday)) return 'Gestern'
-  return parseISODate(isoDate).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+  if (isoDate === toISODate(yesterday)) return formatRelativeDay(-1, language)
+  return parseISODate(isoDate).toLocaleDateString(LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 /** Standard-Datum für einen neuen Eintrag: heute, oder der 1. des angezeigten (vergangenen) Monats */
@@ -49,5 +57,5 @@ export function getDefaultEntryDate(displayedMonth: MonthKey, today: Date = new 
 }
 
 /** Kurzes Datum, z. B. "Di., 1. Dez." */
-export const formatShortDate = (isoDate: string) =>
-  parseISODate(isoDate).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
+export const formatShortDate = (isoDate: string, language: Language) =>
+  parseISODate(isoDate).toLocaleDateString(LOCALES[language], { weekday: 'short', day: 'numeric', month: 'short' })

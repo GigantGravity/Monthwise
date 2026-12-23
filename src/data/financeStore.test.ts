@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinanceData } from '../domain/types'
-import { buildCategory, buildSavingsGoal, buildTransaction } from '../testing/factories'
+import { buildCategory, buildSavingsGoal, buildTransaction, buildUserSettings, TEST_RATES } from '../testing/factories'
 import { applyChange, type EntityChange } from './entityChange'
 import { FinanceStore } from './financeStore'
 import { OfflineError, type RemoteRepository } from './remoteRepository'
 
 /** Server im Arbeitsspeicher, der sich offline schalten lässt */
 class FakeRepository implements RemoteRepository {
-  data: FinanceData = { categories: [buildCategory()], transactions: [], savingsGoals: [] }
+  data: FinanceData = { categories: [buildCategory()], transactions: [], savingsGoals: [], userSettings: [] }
   isOffline = false
   pushRemoteChange: (change: EntityChange) => void = () => {}
 
@@ -30,7 +30,7 @@ class FakeRepository implements RemoteRepository {
   }
 
   async deleteAccount() {
-    this.data = { categories: [], transactions: [], savingsGoals: [] }
+    this.data = { categories: [], transactions: [], savingsGoals: [], userSettings: [] }
   }
 
   private failIfOffline() {
@@ -47,7 +47,15 @@ const createMemoryStorage = () => {
   }
 }
 
-const transactionInput = { kind: 'expense' as const, amount: 12.5, categoryId: null, date: '2026-12-12', note: 'Rewe', savingsGoalId: null }
+const transactionInput = {
+  kind: 'expense' as const,
+  amount: 12.5,
+  original: null,
+  categoryId: null,
+  date: '2026-12-12',
+  note: 'Rewe',
+  savingsGoalId: null,
+}
 
 describe('FinanceStore', () => {
   let repository: FakeRepository
@@ -87,7 +95,7 @@ describe('FinanceStore', () => {
   })
 
   it('legt beim ersten Login Standard-Kategorien auf dem Server an', async () => {
-    repository.data = { categories: [], transactions: [], savingsGoals: [] }
+    repository.data = { categories: [], transactions: [], savingsGoals: [], userSettings: [] }
     await store.start(repository, 'user-1')
     expect(repository.data.categories.length).toBeGreaterThan(5)
   })
@@ -133,7 +141,7 @@ describe('FinanceStore', () => {
   })
 
   it('legt auf zwei Geräten gleichzeitig die Standardkategorien nur einmal an', async () => {
-    repository.data = { categories: [], transactions: [], savingsGoals: [] }
+    repository.data = { categories: [], transactions: [], savingsGoals: [], userSettings: [] }
     const secondDevice = new FinanceStore(createMemoryStorage())
 
     await Promise.all([store.start(repository, 'user-1'), secondDevice.start(repository, 'user-1')])
@@ -149,7 +157,7 @@ describe('FinanceStore', () => {
     const housing = buildCategory({ id: 'a', name: 'Wohnen', sortOrder: 0 })
     const housingCopy = buildCategory({ id: 'b', name: 'Wohnen', sortOrder: 0, monthlyBudget: 900 })
     const rent = buildTransaction({ categoryId: 'b', note: 'Miete' })
-    repository.data = { categories: [housing, housingCopy], transactions: [rent], savingsGoals: [] }
+    repository.data = { categories: [housing, housingCopy], transactions: [rent], savingsGoals: [], userSettings: [] }
 
     await store.start(repository, 'user-1')
 
@@ -163,7 +171,7 @@ describe('FinanceStore', () => {
     const localHousing = store.getState().categories.find((category) => category.name === 'Wohnen')!
     await store.saveTransaction({ ...transactionInput, categoryId: localHousing.id, note: 'Miete' })
     const accountHousing = buildCategory({ name: 'Wohnen', sortOrder: -1 })
-    repository.data = { categories: [accountHousing], transactions: [], savingsGoals: [] }
+    repository.data = { categories: [accountHousing], transactions: [], savingsGoals: [], userSettings: [] }
 
     await store.start(repository, 'user-1')
 
@@ -223,9 +231,9 @@ describe('FinanceStore', () => {
     await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0 })
     const [savingsGoal] = store.getState().savingsGoals
 
-    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12')
-    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13')
-    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14')
+    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12', 'Sparziel: Urlaub')
+    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13', 'Sparziel: Urlaub')
+    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14', 'Sparziel: Urlaub')
 
     const bookings = repository.data.transactions.map(({ kind, amount, note, savingsGoalId }) => ({ kind, amount, note, savingsGoalId }))
     expect(bookings).toEqual([
@@ -260,6 +268,84 @@ describe('FinanceStore', () => {
     const fromOtherDevice = buildSavingsGoal({ updatedAt: '2026-12-12T12:00:00Z' })
     repository.pushRemoteChange({ type: 'upsert', entity: 'savingsGoals', record: fromOtherDevice })
     expect(store.getState().savingsGoals).toEqual([fromOtherDevice])
+  })
+
+  describe('Primärwährung', () => {
+    beforeEach(() => {
+      vi.setSystemTime('2026-12-02T12:00:00')
+      store = new FinanceStore(storage, TEST_RATES)
+    })
+
+    it('rechnet nach dem Wechsel Einträge zum Kurs ihres Tages um, ohne sie zu verändern', async () => {
+      await store.start(repository, 'user-1')
+      await store.saveTransaction({ ...transactionInput, amount: 10, date: '2026-12-01' })
+      const savedTransactions = structuredClone(repository.data.transactions)
+      await store.setPrimaryCurrency('USD')
+
+      expect(store.getState().transactions).toMatchObject([{ amount: 12, currency: 'USD', original: { amount: 10, currency: 'EUR' } }])
+      expect(repository.data.transactions).toEqual(savedTransactions)
+      expect(repository.data.userSettings).toMatchObject([{ primaryCurrency: 'USD' }])
+    })
+
+    it('stellt korrigierte Beträge nach dem Zurückwechseln wieder her', async () => {
+      await store.start(repository, 'user-1')
+      await store.saveTransaction({ ...transactionInput, amount: 41.3, original: { amount: 50, currency: 'USD' } })
+      await store.setPrimaryCurrency('USD')
+      expect(store.getState().transactions).toMatchObject([{ amount: 50, original: null }])
+      await store.setPrimaryCurrency('EUR')
+      expect(store.getState().transactions).toMatchObject([{ amount: 41.3, original: { amount: 50, currency: 'USD' } }])
+    })
+
+    it('rechnet Budgets und Sparziele beim Wechsel einmalig um', async () => {
+      repository.data = {
+        ...repository.data,
+        categories: [buildCategory({ monthlyBudget: 400 })],
+        savingsGoals: [buildSavingsGoal({ targetAmount: 1000, savedAmount: 100 })],
+      }
+      await store.start(repository, 'user-1')
+      await store.setPrimaryCurrency('USD')
+
+      expect(repository.data.categories).toMatchObject([{ monthlyBudget: 500, budgetCurrency: 'USD' }])
+      expect(repository.data.savingsGoals).toMatchObject([{ targetAmount: 1250, savedAmount: 125, currency: 'USD' }])
+    })
+
+    it('speichert neue Daten in der Primärwährung', async () => {
+      repository.data.userSettings = [buildUserSettings({ primaryCurrency: 'CHF' })]
+      await store.start(repository, 'user-1')
+      await store.saveTransaction(transactionInput)
+      expect(repository.data.transactions).toMatchObject([{ amount: 12.5, currency: 'CHF' }])
+    })
+
+    it('übernimmt den Wechsel auf einem anderen Gerät', async () => {
+      await store.start(repository, 'user-1')
+      await store.saveTransaction({ ...transactionInput, amount: 10, date: '2026-12-02' })
+      repository.pushRemoteChange({ type: 'upsert', entity: 'userSettings', record: buildUserSettings({ primaryCurrency: 'USD' }) })
+      expect(store.getState().transactions).toMatchObject([{ amount: 12.5, currency: 'USD' }])
+    })
+
+    it('übernimmt die ohne Konto gewählte Währung nur, wenn das Konto noch keine hat', async () => {
+      await store.start(null)
+      await store.setPrimaryCurrency('USD')
+      await store.start(repository, 'user-1')
+      expect(repository.data.userSettings).toMatchObject([{ primaryCurrency: 'USD' }])
+
+      const otherDevice = new FinanceStore(createMemoryStorage(), TEST_RATES)
+      await otherDevice.start(null)
+      await otherDevice.setPrimaryCurrency('CHF')
+      await otherDevice.start(repository, 'user-1')
+      otherDevice.stop()
+      expect(repository.data.userSettings).toMatchObject([{ primaryCurrency: 'USD' }])
+    })
+
+    it('liest Daten älterer Versionen ohne Währung als Euro', async () => {
+      // JSON lässt undefined weg, so sahen die Datensätze vor Einführung der Währungen aus
+      const oldTransaction = { ...buildTransaction({ amount: 7 }), currency: undefined, original: undefined }
+      const oldCategory = { ...buildCategory({ monthlyBudget: 300 }), budgetCurrency: undefined }
+      storage.setItem('monthwise:data:user-1', JSON.stringify({ categories: [oldCategory], transactions: [], savingsGoals: [] }))
+      storage.setItem('monthwise:pending:user-1', JSON.stringify([{ type: 'upsert', entity: 'transactions', record: oldTransaction }]))
+      await store.start(repository, 'user-1')
+      expect(repository.data.transactions).toMatchObject([{ amount: 7, currency: 'EUR', original: null }])
+    })
   })
 
   it('entfernt beim Abmelden alle Daten vom Gerät', async () => {

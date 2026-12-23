@@ -1,7 +1,8 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
-import { formatMoney, formatPercent } from '../../domain/money'
+import { usePrimaryCurrency } from '../../data/store'
 import { calculateBudgetStatus, type CategorySummary } from '../../domain/statistics'
-import { CategoryIcon, getCategoryColor, getCategoryName } from '../../ui/CategoryIcon'
+import { useI18n } from '../../i18n/useI18n'
+import { CategoryIcon, getCategoryColor } from '../../ui/CategoryIcon'
 import { ProgressBar } from '../../ui/ProgressBar'
 
 const OVER_BUDGET_COLOR = '#ef4444'
@@ -15,12 +16,14 @@ interface CategoryBreakdownProps {
 
 /** Ringdiagramm + Liste: wofür wurde wie viel ausgegeben */
 export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCategory }: CategoryBreakdownProps) {
+  const { t, formatMoney } = useI18n()
+  const primaryCurrency = usePrimaryCurrency()
   const total = summaries.reduce((sum, summary) => sum + summary.total, 0)
   const selected = summaries.find((summary) => summary.id === selectedCategoryKey)
 
   return (
     <section className="card">
-      <h2 className="mb-2 font-semibold">Wofür?</h2>
+      <h2 className="mb-2 font-semibold">{t.month.breakdown}</h2>
       <div className="relative mx-auto h-52 w-52">
         <ResponsiveContainer>
           <PieChart>
@@ -48,8 +51,8 @@ export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCate
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
-            <p className="text-xs text-slate-500">{selected ? getCategoryName(selected.category) : 'Gesamt'}</p>
-            <p className="text-lg font-bold">{formatMoney(selected?.total ?? total)}</p>
+            <p className="text-xs text-slate-500">{selected ? (selected.category?.name ?? t.common.uncategorized) : t.month.all}</p>
+            <p className="text-lg font-bold">{formatMoney(selected?.total ?? total, primaryCurrency)}</p>
           </div>
         </div>
       </div>
@@ -70,6 +73,8 @@ export function CategoryBreakdown({ summaries, selectedCategoryKey, onToggleCate
 }
 
 function CategorySummaryRow({ summary, isSelected, onClick }: { summary: CategorySummary; isSelected: boolean; onClick: () => void }) {
+  const { t, formatMoney, formatPercent } = useI18n()
+  const primaryCurrency = usePrimaryCurrency()
   const budgetStatus = calculateBudgetStatus(summary.total, summary.category?.monthlyBudget ?? null)
   const barColor = budgetStatus?.isExceeded
     ? OVER_BUDGET_COLOR
@@ -86,15 +91,15 @@ function CategorySummaryRow({ summary, isSelected, onClick }: { summary: Categor
         <CategoryIcon category={summary.category} />
         <div className="min-w-0 flex-1">
           <div className="flex justify-between gap-2">
-            <span className="truncate font-medium">{getCategoryName(summary.category)}</span>
-            <span className="font-semibold tabular-nums">{formatMoney(summary.total)}</span>
+            <span className="truncate font-medium">{summary.category?.name ?? t.common.uncategorized}</span>
+            <span className="font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
           </div>
           <div className="mt-1.5">
             <ProgressBar ratio={budgetStatus?.usedRatio ?? summary.share} color={barColor} />
           </div>
           <div className="mt-1 flex justify-between text-xs text-slate-500">
             <span>
-              {formatPercent(summary.share)} · {summary.count} {summary.count === 1 ? 'Eintrag' : 'Einträge'}
+              {formatPercent(summary.share)} · {t.month.entryCount(summary.count)}
             </span>
             {budgetStatus && (
               <span
@@ -107,8 +112,8 @@ function CategorySummaryRow({ summary, isSelected, onClick }: { summary: Categor
                 }
               >
                 {budgetStatus.isExceeded
-                  ? `${formatMoney(-budgetStatus.remaining)} über Budget`
-                  : `${formatMoney(budgetStatus.remaining)} übrig`}
+                  ? t.month.overBudget(formatMoney(-budgetStatus.remaining, primaryCurrency))
+                  : t.month.budgetLeft(formatMoney(budgetStatus.remaining, primaryCurrency))}
               </span>
             )}
           </div>

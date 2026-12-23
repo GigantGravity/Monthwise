@@ -1,13 +1,10 @@
-import { CATEGORY_ICON_GROUPS, resolveCategoryIcon } from './categoryIcons'
+import { CATEGORY_ICON_GROUPS, resolveCategoryIcon, type CategoryArea } from './categoryIcons'
 import type { Category } from './types'
 
 export interface CategoryGroup {
-  label: string
+  area: CategoryArea
   categories: Category[]
 }
-
-/** Muss ein Bereich der Symbolauswahl sein */
-const OTHER_GROUP_LABEL = 'Sonstiges'
 
 /**
  * Ordnet Kategorien über ihr Symbol denselben Bereichen zu wie die Symbolauswahl.
@@ -15,12 +12,12 @@ const OTHER_GROUP_LABEL = 'Sonstiges'
  */
 export function groupCategoriesByArea(categories: Category[]): CategoryGroup[] {
   const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder)
-  return CATEGORY_ICON_GROUPS.map(({ label }) => ({
-    label,
-    categories: sortedCategories.filter((category) => findAreaLabel(category.icon) === label),
+  return CATEGORY_ICON_GROUPS.map(({ area }) => ({
+    area,
+    categories: sortedCategories.filter((category) => findArea(category.icon) === area),
   })).filter((group) => group.categories.length > 0)
 }
 
-function findAreaLabel(icon: string): string {
-  return CATEGORY_ICON_GROUPS.find((group) => group.icons.includes(resolveCategoryIcon(icon)))?.label ?? OTHER_GROUP_LABEL
+function findArea(icon: string): CategoryArea {
+  return CATEGORY_ICON_GROUPS.find((group) => group.icons.includes(resolveCategoryIcon(icon)))?.area ?? 'other'
 }

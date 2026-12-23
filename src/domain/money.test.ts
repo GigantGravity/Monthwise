@@ -11,28 +11,61 @@ describe('parseAmount', () => {
     ['1.500.000', 1500000],
     [' 9,99 € ', 9.99],
     ['0,005', 0.01],
+    ['1,500', 1.5],
+    ['$1,234.56', 1234.56],
+    ['1,500,000', 1500000],
+    ["CHF 1'500.50", 1500.5],
   ])('liest "%s" als %d', (input, expected) => {
-    expect(parseAmount(input)).toBe(expected)
+    expect(parseAmount(input, 'de')).toBe(expected)
   })
 
-  it.each(['', 'abc', '-5', '1,2,3'])('lehnt "%s" ab', (input) => {
-    expect(parseAmount(input)).toBeNull()
+  it.each([
+    ['12.50', 12.5],
+    ['12,50', 12.5],
+    ['1,500', 1500],
+    ['1.500', 1.5],
+    ['1,234.56', 1234.56],
+    ['1.234,56', 1234.56],
+    ['1,500,000', 1500000],
+  ])('liest "%s" nach englischer Schreibweise als %d', (input, expected) => {
+    expect(parseAmount(input, 'en')).toBe(expected)
+  })
+
+  it.each(['', 'abc', '-5', '1,2,3', '1.2.3', '1.234.5'])('lehnt "%s" ab', (input) => {
+    expect(parseAmount(input, 'de')).toBeNull()
+    expect(parseAmount(input, 'en')).toBeNull()
   })
 })
 
 describe('formatMoney', () => {
-  it('formatiert in Euro mit deutschem Zahlenformat', () => {
-    expect(formatMoney(1234.5)).toBe('1.234,50\u00a0€') // Intl nutzt ein geschütztes Leerzeichen
+  // Intl nutzt ein geschütztes Leerzeichen
+  it.each([
+    ['EUR', '1.234,50\u00a0€'],
+    ['USD', '1.234,50\u00a0$'],
+    ['GBP', '1.234,50\u00a0£'],
+    ['CHF', '1.234,50\u00a0CHF'],
+  ] as const)('formatiert %s mit deutschem Zahlenformat', (currency, expected) => {
+    expect(formatMoney(1234.5, currency, 'de')).toBe(expected)
+  })
+
+  it.each([
+    ['EUR', '€1,234.50'],
+    ['USD', '$1,234.50'],
+    ['GBP', '£1,234.50'],
+    ['CHF', 'CHF\u00a01,234.50'],
+  ] as const)('formatiert %s mit englischem Zahlenformat', (currency, expected) => {
+    expect(formatMoney(1234.5, currency, 'en')).toBe(expected)
   })
 })
 
 describe('amountToInputText', () => {
-  it('nutzt das Komma als Dezimaltrennzeichen', () => {
-    expect(amountToInputText(12.5)).toBe('12,5')
+  it('nutzt das Dezimaltrennzeichen der Sprache', () => {
+    expect(amountToInputText(12.5, 'de')).toBe('12,5')
+    expect(amountToInputText(12.5, 'en')).toBe('12.5')
   })
 
   it('liefert für fehlende Beträge einen leeren Text', () => {
-    expect(amountToInputText(null)).toBe('')
-    expect(amountToInputText(undefined)).toBe('')
+    expect(amountToInputText(null, 'de')).toBe('')
+    expect(amountToInputText(undefined, 'de')).toBe('')
   })
 })

@@ -8,7 +8,7 @@ const salary = buildCategory({ name: 'Gehalt', kind: 'income' })
 const categories = [groceries, other, salary]
 
 function expectCandidates(result: BankStatementResult) {
-  if (!result.ok) throw new Error(result.message)
+  if (!result.ok) throw new Error(result.error)
   return result.candidates.map(({ date, kind, amount, note }) => ({ date, kind, amount, note }))
 }
 
@@ -102,7 +102,7 @@ describe('readBankStatement', () => {
 
   it('meldet Dateien ohne erkennbare Spalten', () => {
     const result = readBankStatement('Name;Telefon\nMax;123', categories, [])
-    expect(result).toEqual({ ok: false, message: expect.stringContaining('keine Spalten für Datum und Betrag') })
+    expect(result).toEqual({ ok: false, error: 'missingColumns' })
   })
 })
 
@@ -255,5 +255,29 @@ describe('readBankStatement mit PayPal', () => {
     expect(expectCandidates(readBankStatement(csv, categories, []))).toEqual([
       { date: '2026-12-10', kind: 'expense', amount: 49.99, note: 'Amazon EU S.a.r.l.' },
     ])
+  })
+})
+
+describe('Währung des Kontos', () => {
+  const csv = 'Datum;Name;Betrag\n01.12.2026;Coffee Shop;-5,00'
+
+  it('erkennt schon importierte Umsätze am Originalbetrag wieder', () => {
+    const imported = buildTransaction({ amount: 4.17, note: 'Coffee Shop', original: { amount: 5, currency: 'USD' } })
+    expect(readBankStatement(csv, categories, [imported], 'USD')).toMatchObject({ candidates: [{ isDuplicate: true }] })
+  })
+
+  it('hält gleiche Beträge in verschiedenen Währungen nicht für denselben Umsatz', () => {
+    const inEuros = buildTransaction({ amount: 5, note: 'Coffee Shop' })
+    expect(readBankStatement(csv, categories, [inEuros], 'USD')).toMatchObject({ candidates: [{ isDuplicate: false }] })
+  })
+
+  it('übernimmt aus PayPal nur Umsätze in der Kontowährung', () => {
+    const payPalCsv = [
+      'Datum,Name,Typ,Währung,Brutto,Transaktionscode',
+      '01.12.2026,Shop A,Zahlung,USD,"-10,00",A1',
+      '01.12.2026,Shop B,Zahlung,EUR,"-20,00",B1',
+    ].join('\n')
+    const result = readBankStatement(payPalCsv, categories, [], 'USD')
+    expect(expectCandidates(result).map(({ note, amount }) => ({ note, amount }))).toEqual([{ note: 'Shop A', amount: 10 }])
   })
 })

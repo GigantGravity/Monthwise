@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CATEGORY_ICON_LABELS,
-  CATEGORY_ICONS,
-  DEFAULT_CATEGORY_ICON,
-  LEGACY_EMOJI_ICONS,
-  resolveCategoryIcon,
-  UNKNOWN_CATEGORY_ICON,
-} from './categoryIcons'
+import { CATEGORY_ICONS, DEFAULT_CATEGORY_ICON, LEGACY_EMOJI_ICONS, resolveCategoryIcon, UNKNOWN_CATEGORY_ICON } from './categoryIcons'
 
 describe('Kategorie-Symbole', () => {
   it('enthalten jedes Symbol nur einmal', () => expect(new Set(CATEGORY_ICONS).size).toBe(CATEGORY_ICONS.length))
@@ -31,8 +24,4 @@ describe('resolveCategoryIcon', () => {
     expect(resolveCategoryIcon('cart')).toBe('cart')
     expect(resolveCategoryIcon('🦄')).toBe('🦄')
   })
-})
-
-describe('CATEGORY_ICON_LABELS', () => {
-  it('benennt jedes auswählbare Symbol', () => CATEGORY_ICONS.forEach((icon) => expect(CATEGORY_ICON_LABELS[icon]).toBeTruthy()))
 })

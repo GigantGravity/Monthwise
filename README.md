@@ -13,9 +13,11 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Verlauf über 6, 12 oder 24 Monate, Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Farbe und eigens gezeichneten Symbolen (alte Emoji-Symbole werden automatisch zugeordnet)
 - Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
+- Auf Deutsch und Englisch: folgt der Sprache des Browsers oder per Umschalter in den Einstellungen, Zahlen und Daten passen sich an
+- Einträge in Euro, US-Dollar, Pfund und Franken: umgerechnet in deine Primärwährung mit dem EZB-Kurs vom Tag des Eintrags, der Betrag lässt sich an den Kontoauszug anpassen
 - Offline nutzbar: Änderungen werden hochgeladen, sobald wieder Internet da ist
 - Auch ohne Konto nutzbar (Daten nur auf dem Gerät); beim späteren Anmelden werden die Einträge ins Konto übernommen
-- Export als CSV (für Excel)
+- Export als CSV (für Excel), Spaltennamen und Zahlenformat in der gewählten Sprache
 - Kontoauszug-Import als CSV (Volksbank, Sparkasse, ING, DKB, N26 u. a.) und PayPal-Aktivitäten, mit Kategorie-Vorschlägen und Dublettenerkennung; PayPal-Abbuchungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
 - Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen, lokale Daten werden beim Abmelden entfernt
@@ -53,7 +55,7 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 6. Unter **Authentication → Sign In / Providers → Email** dieselben Passwortregeln wie in der App einstellen: **Minimum password length** `8` und **Password requirements** „Lowercase, uppercase letters and digits“, dann **Save**. So gelten die Regeln auch, wenn jemand die App umgeht.
 7. `npm run dev` neu starten, Konto anlegen, fertig.
 
-**Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (z. B. neue Tabelle `savings_goals` und Spalte `transactions.savings_goal_id` für Sparziele), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
+**Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (zuletzt: neue Tabelle `user_settings` und Währungsspalten in `transactions`, `categories` und `savings_goals`), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
 
 ## Online stellen (damit das iPhone die App erreicht)
 
@@ -92,6 +94,14 @@ psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/supabase-stub
 - **CI:** GitHub Actions prüft jeden Push und Pull Request (Lint, Format, Typen, Unit-, E2E- und Datenbank-Tests, Build, `npm audit`).
 - **CD:** Nach grüner CI wird `main` automatisch auf GitHub Pages veröffentlicht.
 - **Abhängigkeiten:** Updates werden von Hand eingespielt (`npm outdated`, `npm update`).
+
+## Wechselkurse
+
+Die App liefert die Referenzkurse der Europäischen Zentralbank ab 2015 selbst aus (`src/data/exchangeRates.json`) und fragt keinen fremden Dienst an. Für ältere Einträge gilt der erste Kurs von 2015, am Wochenende der letzte davor.
+
+- Der CI-Workflow holt die Kurse vor jedem Veröffentlichen neu und läuft dafür zusätzlich werktags nach 16 Uhr (UTC 16:30).
+- GitHub schaltet zeitgesteuerte Workflows in öffentlichen Repos nach 60 Tagen ohne Aktivität ab. Dann unter **Actions** wieder einschalten.
+- Datei im Repo von Hand aktualisieren: `npm run rates`
 
 ## Icons neu erzeugen
 

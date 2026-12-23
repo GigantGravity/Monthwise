@@ -1,19 +1,21 @@
 import { findDuplicateCategories } from '../domain/categoryDuplicates'
+import type { Currency } from '../domain/currency'
+import { getTodayISO } from '../domain/date'
 import { createDefaultCategories, DEFAULT_CATEGORY_NAMES } from '../domain/defaultCategories'
-import {
-  createSavingsBookingNote,
-  findCategoryByName,
-  SAVINGS_CATEGORY_TEMPLATES,
-  type SavingsBookingDirection,
-} from '../domain/savingsGoals'
+import { convertMoney, type ExchangeRates } from '../domain/exchangeRates'
+import { convertToPrimaryCurrency, getPrimaryCurrency } from '../domain/primaryCurrency'
+import { findCategoryByName, SAVINGS_CATEGORY_TEMPLATES, type SavingsBookingDirection } from '../domain/savingsGoals'
 import { createStableId } from '../domain/stableId'
-import type { Category, FinanceData, SavingsGoal, Transaction } from '../domain/types'
+import { USER_SETTINGS_ID, type Category, type FinanceData, type SavingsGoal, type Transaction } from '../domain/types'
+import { completeCachedChange, completeCachedData } from './currencyDefaults'
 import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
+import { EXCHANGE_RATES } from './exchangeRates'
 import { JsonStorage, type KeyValueStorage } from './jsonStorage'
 import { OfflineError, type RemoteRepository } from './remoteRepository'
 
 export type SyncStatus = 'localOnly' | 'syncing' | 'synced' | 'offline' | 'error'
 
+/** Alle Beträge sind in der Primärwährung */
 export interface FinanceState extends FinanceData {
   isLoaded: boolean
   syncStatus: SyncStatus
@@ -21,11 +23,12 @@ export interface FinanceState extends FinanceData {
   lastError: string | null
 }
 
-export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt'> & { id?: string }
-export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder'> & { id?: string; sortOrder?: number }
-export type SavingsGoalInput = Omit<SavingsGoal, 'id' | 'updatedAt'> & { id?: string }
+// Beträge werden immer in der Primärwährung gespeichert, die Währung ergänzt der Store
+export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt' | 'currency'> & { id?: string }
+export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder' | 'budgetCurrency'> & { id?: string; sortOrder?: number }
+export type SavingsGoalInput = Omit<SavingsGoal, 'id' | 'updatedAt' | 'currency'> & { id?: string }
 
-const EMPTY_DATA: FinanceData = { categories: [], transactions: [], savingsGoals: [] }
+const EMPTY_DATA: FinanceData = { categories: [], transactions: [], savingsGoals: [], userSettings: [] }
 /** Datenbestand ohne Konto (nur auf diesem Gerät) */
 export const LOCAL_CACHE_ID = 'local'
 const createDataKey = (cacheId: string) => `monthwise:data:${cacheId}`
@@ -41,16 +44,23 @@ const getErrorMessage = (error: unknown) => (error instanceof Error ? error.mess
  */
 export class FinanceStore {
   private state: FinanceState = { ...EMPTY_DATA, isLoaded: false, syncStatus: 'localOnly', pendingChangeCount: 0, lastError: null }
+  /** Datensätze wie gespeichert, auch in anderen Währungen (z. B. nach einem Wechsel der Primärwährung) */
+  private storedData: FinanceData = EMPTY_DATA
   private readonly listeners = new Set<() => void>()
   private readonly storage: JsonStorage
   private repository: RemoteRepository | null = null
   private cacheId = LOCAL_CACHE_ID
   private pendingChanges: EntityChange[] = []
   private isUploading = false
+  /** Ohne Konto gewählte Primärwährung, bis der Stand des Kontos bekannt ist */
+  private adoptedCurrency: Currency | null = null
   private retryTimer: ReturnType<typeof setTimeout> | undefined
   private unsubscribeRemote: (() => void) | undefined
 
-  constructor(storage: KeyValueStorage) {
+  constructor(
+    storage: KeyValueStorage,
+    private readonly exchangeRates: ExchangeRates = EXCHANGE_RATES,
+  ) {
     this.storage = new JsonStorage(storage)
   }
 
@@ -70,11 +80,11 @@ export class FinanceStore {
     this.stop()
     this.repository = repository
     this.cacheId = cacheId
-    this.pendingChanges = this.storage.read<EntityChange[]>(this.pendingChangesKey, [])
+    this.pendingChanges = this.storage.read<EntityChange[]>(this.pendingChangesKey, []).map(completeCachedChange)
     const cachedData = this.readCachedData(this.dataKey)
 
+    this.showData(cachedData ?? EMPTY_DATA)
     this.setState({
-      ...(cachedData ?? EMPTY_DATA),
       isLoaded: cachedData !== null,
       syncStatus: repository ? 'syncing' : 'localOnly',
       pendingChangeCount: this.pendingChanges.length,
@@ -105,7 +115,9 @@ export class FinanceStore {
     this.storage.remove(this.dataKey)
     this.storage.remove(this.pendingChangesKey)
     this.pendingChanges = []
-    this.setState({ ...EMPTY_DATA, isLoaded: false, pendingChangeCount: 0 })
+    this.adoptedCurrency = null
+    this.showData(EMPTY_DATA)
+    this.setState({ isLoaded: false, pendingChangeCount: 0 })
   }
 
   /** Lädt ausstehende Änderungen hoch und holt danach den aktuellen Stand vom Server */
@@ -119,6 +131,7 @@ export class FinanceStore {
       const serverData = await repository.fetchAll()
       if (this.repository !== repository) return // inzwischen abgemeldet
       this.applyServerData(serverData)
+      this.adoptCurrencyWithoutAccount()
       if (serverData.categories.length === 0) await this.seedDefaultCategories()
       this.mergeDuplicateCategories()
       await this.uploadPendingChanges()
@@ -132,15 +145,25 @@ export class FinanceStore {
   // ---- Schreiben ----
 
   saveTransaction(input: TransactionInput) {
-    const record: Transaction = { ...input, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    const record: Transaction = {
+      ...input,
+      currency: this.primaryCurrency,
+      id: input.id ?? crypto.randomUUID(),
+      updatedAt: new Date().toISOString(),
+    }
     return this.commitChange({ type: 'upsert', entity: 'transactions', record })
   }
 
   /** Speichert viele Einträge auf einmal (z. B. CSV-Import) */
   saveTransactions(inputs: Array<Omit<TransactionInput, 'id'>>) {
     const now = new Date().toISOString()
+    const currency = this.primaryCurrency
     return this.commitChanges(
-      inputs.map((input) => ({ type: 'upsert', entity: 'transactions', record: { ...input, id: crypto.randomUUID(), updatedAt: now } })),
+      inputs.map((input) => ({
+        type: 'upsert',
+        entity: 'transactions',
+        record: { ...input, currency, id: crypto.randomUUID(), updatedAt: now },
+      })),
     )
   }
 
@@ -155,7 +178,13 @@ export class FinanceStore {
 
   saveCategory(input: CategoryInput) {
     const sortOrder = input.sortOrder ?? this.getNextCategorySortOrder()
-    const record: Category = { ...input, sortOrder, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    const record: Category = {
+      ...input,
+      sortOrder,
+      budgetCurrency: this.primaryCurrency,
+      id: input.id ?? crypto.randomUUID(),
+      updatedAt: new Date().toISOString(),
+    }
     return this.commitChange({ type: 'upsert', entity: 'categories', record })
   }
 
@@ -164,7 +193,12 @@ export class FinanceStore {
   }
 
   saveSavingsGoal(input: SavingsGoalInput) {
-    const record: SavingsGoal = { ...input, id: input.id ?? crypto.randomUUID(), updatedAt: new Date().toISOString() }
+    const record: SavingsGoal = {
+      ...input,
+      currency: this.primaryCurrency,
+      id: input.id ?? crypto.randomUUID(),
+      updatedAt: new Date().toISOString(),
+    }
     return this.commitChange({ type: 'upsert', entity: 'savingsGoals', record })
   }
 
@@ -176,7 +210,7 @@ export class FinanceStore {
    * Bucht einen Betrag für ein Sparziel als Eintrag, damit er in der Monatsübersicht erscheint.
    * Die Kategorie „Sparen“ bzw. „Aus Ersparnissen“ wird bei Bedarf angelegt.
    */
-  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string) {
+  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string, note: string) {
     const template = SAVINGS_CATEGORY_TEMPLATES[direction]
     const existingCategory = findCategoryByName(this.state.categories, template)
     const category: Category = existingCategory ?? {
@@ -184,6 +218,7 @@ export class FinanceStore {
       // Stabile ID: legen zwei Geräte die Kategorie gleichzeitig an, entsteht sie nur einmal
       id: await createStableId(`${this.cacheId}:savings-category:${template.name}`),
       monthlyBudget: null,
+      budgetCurrency: this.primaryCurrency,
       sortOrder: this.getNextCategorySortOrder(),
       updatedAt: new Date().toISOString(),
     }
@@ -191,15 +226,51 @@ export class FinanceStore {
       id: crypto.randomUUID(),
       kind: template.kind,
       amount,
+      currency: this.primaryCurrency,
+      original: null,
       categoryId: category.id,
       date,
-      note: createSavingsBookingNote(savingsGoal),
+      note,
       savingsGoalId: savingsGoal.id,
       updatedAt: new Date().toISOString(),
     }
     return this.commitChanges([
       ...(existingCategory ? [] : [{ type: 'upsert', entity: 'categories', record: category } satisfies EntityChange]),
       { type: 'upsert', entity: 'transactions', record: transaction },
+    ])
+  }
+
+  /**
+   * Wechselt die Primärwährung. Budgets und Sparziele werden einmalig zum aktuellen Kurs umgerechnet.
+   * Einträge bleiben gespeichert, wie sie sind, und werden beim Anzeigen mit dem Kurs ihres Tages umgerechnet.
+   */
+  setPrimaryCurrency(primaryCurrency: Currency) {
+    const previousCurrency = this.primaryCurrency
+    if (primaryCurrency === previousCurrency) return Promise.resolve()
+    const updatedAt = new Date().toISOString()
+    const convert = (amount: number) =>
+      convertMoney({ amount, currency: previousCurrency }, primaryCurrency, getTodayISO(), this.exchangeRates)
+    const { categories, savingsGoals } = this.state
+    return this.commitChanges([
+      { type: 'upsert', entity: 'userSettings', record: { id: USER_SETTINGS_ID, primaryCurrency, updatedAt } },
+      ...categories
+        .filter((category) => category.monthlyBudget)
+        .map((category): EntityChange => ({
+          type: 'upsert',
+          entity: 'categories',
+          record: { ...category, monthlyBudget: convert(category.monthlyBudget!), budgetCurrency: primaryCurrency, updatedAt },
+        })),
+      ...savingsGoals.map((savingsGoal): EntityChange => ({
+        type: 'upsert',
+        entity: 'savingsGoals',
+        record: {
+          ...savingsGoal,
+          targetAmount: convert(savingsGoal.targetAmount),
+          savedAmount: convert(savingsGoal.savedAmount),
+          currency: primaryCurrency,
+          updatedAt,
+        },
+      })),
     ])
   }
 
@@ -211,6 +282,10 @@ export class FinanceStore {
 
   // ---- intern ----
 
+  private get primaryCurrency() {
+    return getPrimaryCurrency(this.storedData.userSettings)
+  }
+
   private get dataKey() {
     return createDataKey(this.cacheId)
   }
@@ -218,12 +293,7 @@ export class FinanceStore {
   /** Ältere App-Versionen haben noch nicht alle Datenarten gespeichert, fehlende sind leer */
   private readCachedData(key: string): FinanceData | null {
     const cachedData = this.storage.read<Partial<FinanceData> | null>(key, null)
-    return cachedData && { ...EMPTY_DATA, ...cachedData }
-  }
-
-  private get currentData(): FinanceData {
-    const { categories, transactions, savingsGoals } = this.state
-    return { categories, transactions, savingsGoals }
+    return cachedData && completeCachedData({ ...EMPTY_DATA, ...cachedData })
   }
 
   private get pendingChangesKey() {
@@ -241,16 +311,21 @@ export class FinanceStore {
   }
 
   private applyLocally(change: EntityChange) {
-    this.replaceLocalData(applyChange(this.currentData, change))
+    this.replaceLocalData(applyChange(this.storedData, change))
   }
 
   private replaceLocalData(data: FinanceData) {
-    this.setState(data)
+    this.showData(data)
     this.storage.write(this.dataKey, data)
   }
 
+  private showData(data: FinanceData) {
+    this.storedData = data
+    this.setState(convertToPrimaryCurrency(data, getTodayISO(), this.exchangeRates))
+  }
+
   private receiveRemoteChange = (change: EntityChange) => {
-    if (!isOutdated(change, this.currentData)) this.applyLocally(change)
+    if (!isOutdated(change, this.storedData)) this.applyLocally(change)
   }
 
   private commitChange(change: EntityChange) {
@@ -264,7 +339,7 @@ export class FinanceStore {
   }
 
   private applyLocalChanges(changes: EntityChange[]) {
-    this.replaceLocalData(changes.reduce(applyChange, this.currentData))
+    this.replaceLocalData(changes.reduce(applyChange, this.storedData))
   }
 
   private async uploadAndReport() {
@@ -302,6 +377,7 @@ export class FinanceStore {
     const localData = this.readCachedData(localDataKey)
     if (!localData) return
     this.storage.remove(localDataKey)
+    this.adoptedCurrency = localData.userSettings[0]?.primaryCurrency ?? null
     if (localData.transactions.length === 0 && localData.savingsGoals.length === 0) return
     const now = new Date().toISOString()
     this.queueLocalChanges([
@@ -323,6 +399,15 @@ export class FinanceStore {
     ])
   }
 
+  /** Eine ohne Konto gewählte Primärwährung gilt nur, wenn im Konto noch keine festgelegt ist */
+  private adoptCurrencyWithoutAccount() {
+    const primaryCurrency = this.adoptedCurrency
+    this.adoptedCurrency = null
+    if (!primaryCurrency || this.storedData.userSettings.length > 0) return
+    const record = { id: USER_SETTINGS_ID, primaryCurrency, updatedAt: new Date().toISOString() } as const
+    this.queueLocalChanges([{ type: 'upsert', entity: 'userSettings', record }])
+  }
+
   /** Stabile IDs pro Konto: Melden sich zwei Geräte gleichzeitig zum ersten Mal an, entstehen keine Duplikate */
   private async seedDefaultCategories() {
     const ids = await Promise.all(DEFAULT_CATEGORY_NAMES.map((name) => createStableId(`${this.cacheId}:default-category:${name}`)))
@@ -331,10 +416,10 @@ export class FinanceStore {
 
   /** Führt doppelte Kategorien zusammen: Einträge wandern zur verbleibenden Kategorie, danach wird das Duplikat gelöscht */
   private mergeDuplicateCategories() {
-    const keptIdByDuplicateId = findDuplicateCategories(this.state.categories)
+    const keptIdByDuplicateId = findDuplicateCategories(this.storedData.categories)
     if (keptIdByDuplicateId.size === 0) return
     const now = new Date().toISOString()
-    const movedTransactions: EntityChange[] = this.state.transactions
+    const movedTransactions: EntityChange[] = this.storedData.transactions
       .filter((transaction) => transaction.categoryId && keptIdByDuplicateId.has(transaction.categoryId))
       .map((transaction) => ({
         type: 'upsert',
@@ -348,16 +433,17 @@ export class FinanceStore {
 
   /** Hat nur das Duplikat ein Budget, übernimmt die verbleibende Kategorie es */
   private adoptBudgetsFromDuplicates(keptIdByDuplicateId: Map<string, string>, now: string): EntityChange[] {
-    const categoriesById = new Map(this.state.categories.map((category) => [category.id, category]))
-    const budgetByKeptId = new Map<string, number>()
+    const categoriesById = new Map(this.storedData.categories.map((category) => [category.id, category]))
+    const budgetByKeptId = new Map<string, Pick<Category, 'monthlyBudget' | 'budgetCurrency'>>()
     for (const [duplicateId, keptId] of keptIdByDuplicateId) {
-      const duplicateBudget = categoriesById.get(duplicateId)?.monthlyBudget
-      if (duplicateBudget != null && categoriesById.get(keptId)?.monthlyBudget == null) budgetByKeptId.set(keptId, duplicateBudget)
+      const duplicate = categoriesById.get(duplicateId)
+      if (duplicate?.monthlyBudget == null || categoriesById.get(keptId)?.monthlyBudget != null) continue
+      budgetByKeptId.set(keptId, { monthlyBudget: duplicate.monthlyBudget, budgetCurrency: duplicate.budgetCurrency })
     }
-    return [...budgetByKeptId].map(([keptId, monthlyBudget]) => ({
+    return [...budgetByKeptId].map(([keptId, budget]) => ({
       type: 'upsert',
       entity: 'categories',
-      record: { ...categoriesById.get(keptId)!, monthlyBudget, updatedAt: now },
+      record: { ...categoriesById.get(keptId)!, ...budget, updatedAt: now },
     }))
   }
 

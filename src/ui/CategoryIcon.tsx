@@ -74,6 +74,5 @@ function CategoryArtwork({ artwork, className }: CategoryArtworkProps) {
   )
 }
 
-export const getCategoryName = (category: Pick<Category, 'name'> | null | undefined) => category?.name ?? FALLBACK_CATEGORY_STYLE.name
 export const getCategoryColor = (category: Pick<Category, 'color'> | null | undefined) =>
   resolveCategoryColor(category?.color ?? FALLBACK_CATEGORY_STYLE.color)

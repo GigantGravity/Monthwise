@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { groupCategoriesByArea } from '../../domain/categoryGroups'
 import type { Category } from '../../domain/types'
+import { useI18n } from '../../i18n/useI18n'
 import { CategoryIcon, getCategoryColor } from '../../ui/CategoryIcon'
 
 interface CategoryPickerProps {
@@ -11,16 +12,17 @@ interface CategoryPickerProps {
 
 /** Kategorien nach Bereichen gruppiert, wie in der Symbolauswahl beim Anlegen einer Kategorie */
 export function CategoryPicker({ categories, selectedCategoryId, onSelect }: CategoryPickerProps) {
+  const { t } = useI18n()
   const categoryGroups = useMemo(() => groupCategoriesByArea(categories), [categories])
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium text-slate-500">Kategorie</legend>
+      <legend className="mb-2 text-sm font-medium text-slate-500">{t.common.category}</legend>
       {/* Ab Tablet-Breite zwei Spalten, damit das Formular am Desktop ohne Scrollen passt */}
       <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-x-4 sm:gap-y-2.5 sm:space-y-0">
         {categoryGroups.map((group) => (
-          <div key={group.label} role="group" aria-label={group.label}>
-            <p className="mb-1.5 text-xs font-medium text-slate-400">{group.label}</p>
+          <div key={group.area} role="group" aria-label={t.areas[group.area]}>
+            <p className="mb-1.5 text-xs font-medium text-slate-400">{t.areas[group.area]}</p>
             <div className="flex flex-wrap gap-2">
               {group.categories.map((category) => {
                 const isSelected = selectedCategoryId === category.id

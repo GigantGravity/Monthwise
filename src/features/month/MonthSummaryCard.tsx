@@ -1,5 +1,6 @@
-import { formatMoney, formatPercent } from '../../domain/money'
+import { usePrimaryCurrency } from '../../data/store'
 import { calculateChangeRatio, type Totals } from '../../domain/statistics'
+import { useI18n } from '../../i18n/useI18n'
 
 interface MonthSummaryCardProps {
   totals: Totals
@@ -7,21 +8,24 @@ interface MonthSummaryCardProps {
 }
 
 export function MonthSummaryCard({ totals, previousTotals }: MonthSummaryCardProps) {
+  const { t, formatMoney, formatPercent } = useI18n()
+  const primaryCurrency = usePrimaryCurrency()
   const expenseChange = calculateChangeRatio(totals.expense, previousTotals.expense)
   return (
-    <section className="card bg-linear-to-br! from-indigo-600 to-violet-600 text-white ring-0!" aria-label="Monatssumme">
-      <p className="text-sm text-white/70">Ausgaben</p>
+    <section className="card bg-linear-to-br! from-indigo-600 to-violet-600 text-white ring-0!" aria-label={t.month.total}>
+      <p className="text-sm text-white/70">{t.common.expenses}</p>
       <p className="mt-1 text-4xl font-bold tracking-tight" data-testid="month-expense-total">
-        {formatMoney(totals.expense)}
+        {formatMoney(totals.expense, primaryCurrency)}
       </p>
       {expenseChange !== null && (
         <p className="mt-1 text-sm text-white/80">
-          {expenseChange > 0 ? '▲' : '▼'} {formatPercent(Math.abs(expenseChange))} zum Vormonat ({formatMoney(previousTotals.expense)})
+          {expenseChange > 0 ? '▲' : '▼'}{' '}
+          {t.month.comparedToPrevious(formatPercent(Math.abs(expenseChange)), formatMoney(previousTotals.expense, primaryCurrency))}
         </p>
       )}
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <SummaryTile label="Einnahmen" value={formatMoney(totals.income)} />
-        <SummaryTile label="Übrig" value={formatMoney(totals.balance)} isNegative={totals.balance < 0} />
+        <SummaryTile label={t.common.incomes} value={formatMoney(totals.income, primaryCurrency)} />
+        <SummaryTile label={t.month.left} value={formatMoney(totals.balance, primaryCurrency)} isNegative={totals.balance < 0} />
       </div>
     </section>
   )

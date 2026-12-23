@@ -3,7 +3,7 @@ import { buildCategory } from '../testing/factories'
 import { groupCategoriesByArea } from './categoryGroups'
 
 const summarize = (categories: Parameters<typeof groupCategoriesByArea>[0]) =>
-  groupCategoriesByArea(categories).map((group) => [group.label, group.categories.map((category) => category.name)])
+  groupCategoriesByArea(categories).map((group) => [group.area, group.categories.map((category) => category.name)])
 
 describe('groupCategoriesByArea', () => {
   it('ordnet Kategorien über ihr Symbol den Bereichen der Symbolauswahl zu, in deren Reihenfolge', () => {
@@ -13,8 +13,8 @@ describe('groupCategoriesByArea', () => {
       buildCategory({ name: 'Strom', icon: 'bulb', sortOrder: 2 }),
     ]
     expect(summarize(categories)).toEqual([
-      ['Wohnen & Haushalt', ['Wohnen', 'Strom']],
-      ['Mobilität', ['Auto']],
+      ['home', ['Wohnen', 'Strom']],
+      ['mobility', ['Auto']],
     ])
   })
 
@@ -23,7 +23,7 @@ describe('groupCategoriesByArea', () => {
       buildCategory({ name: 'Café', icon: 'coffee', sortOrder: 5 }),
       buildCategory({ name: 'Lebensmittel', icon: 'cart', sortOrder: 1 }),
     ]
-    expect(summarize(categories)).toEqual([['Essen & Trinken', ['Lebensmittel', 'Café']]])
+    expect(summarize(categories)).toEqual([['food', ['Lebensmittel', 'Café']]])
   })
 
   it('legt Kategorien mit unbekanntem Symbol unter „Sonstiges“ ab', () => {
@@ -31,7 +31,7 @@ describe('groupCategoriesByArea', () => {
       buildCategory({ name: 'Kiste', icon: 'box', sortOrder: 0 }),
       buildCategory({ name: 'Eigenes', icon: '🦄', sortOrder: 1 }),
     ]
-    expect(summarize(categories)).toEqual([['Sonstiges', ['Kiste', 'Eigenes']]])
+    expect(summarize(categories)).toEqual([['other', ['Kiste', 'Eigenes']]])
   })
 
   it('ordnet Kategorien mit altem Emoji wie das passende neue Symbol zu', () => {
@@ -39,7 +39,7 @@ describe('groupCategoriesByArea', () => {
       buildCategory({ name: 'Auto', icon: '🚗', sortOrder: 0 }),
       buildCategory({ name: 'Bahn', icon: 'train', sortOrder: 1 }),
     ]
-    expect(summarize(categories)).toEqual([['Mobilität', ['Auto', 'Bahn']]])
+    expect(summarize(categories)).toEqual([['mobility', ['Auto', 'Bahn']]])
   })
 
   it('lässt leere Bereiche weg', () => expect(groupCategoriesByArea([])).toEqual([]))

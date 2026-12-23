@@ -19,8 +19,6 @@ const normalizeName = (name: string) => name.trim().toLocaleLowerCase('de-DE')
 export const findCategoryByName = (categories: Category[], { name, kind }: { name: string; kind: EntryKind }) =>
   categories.find((category) => category.kind === kind && normalizeName(category.name) === normalizeName(name))
 
-export const createSavingsBookingNote = (savingsGoal: Pick<SavingsGoal, 'name'>) => `Sparziel: ${savingsGoal.name}`
-
 /** Gesparter Betrag je Ziel: Startbetrag plus Einzahlungen minus Entnahmen */
 export function calculateSavedAmounts(savingsGoals: SavingsGoal[], transactions: Transaction[]): Map<string, number> {
   const savedAmounts = new Map(savingsGoals.map((savingsGoal) => [savingsGoal.id, savingsGoal.savedAmount]))

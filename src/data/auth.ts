@@ -1,17 +1,20 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabaseClient } from './supabaseClient'
 
-export type AuthResult = { ok: true; needsEmailConfirmation: boolean } | { ok: false; message: string }
+export type AuthErrorCode = 'invalidCredentials' | 'alreadyRegistered' | 'emailNotConfirmed' | 'weakPassword'
+/** Ohne `code` ist der Fehler unbekannt, dann bleibt nur die Meldung von Supabase */
+export type AuthResult = { ok: true; needsEmailConfirmation: boolean } | { ok: false; code: AuthErrorCode | null; message: string }
 
-function translateAuthError(message: string) {
-  if (/invalid login/i.test(message)) return 'E-Mail oder Passwort ist falsch.'
-  if (/already registered/i.test(message)) return 'Diese E-Mail ist bereits registriert. Bitte melde dich an.'
-  if (/email not confirmed/i.test(message)) return 'Bitte bestätige zuerst deine E-Mail-Adresse.'
+function findErrorCode(message: string): AuthErrorCode | null {
+  if (/invalid login/i.test(message)) return 'invalidCredentials'
+  if (/already registered/i.test(message)) return 'alreadyRegistered'
+  if (/email not confirmed/i.test(message)) return 'emailNotConfirmed'
   // Greift, falls in Supabase strengere Passwortregeln eingestellt sind als in der App
-  if (/password should|weak password|known to be weak/i.test(message))
-    return 'Das Passwort ist zu schwach. Bitte wähle ein längeres Passwort mit Groß- und Kleinbuchstaben und Zahlen.'
-  return message
+  if (/password should|weak password|known to be weak/i.test(message)) return 'weakPassword'
+  return null
 }
+
+const toFailure = ({ message }: { message: string }): AuthResult => ({ ok: false, code: findErrorCode(message), message })
 
 function requireClient() {
   if (!supabaseClient) throw new Error('Supabase ist nicht konfiguriert')
@@ -20,7 +23,7 @@ function requireClient() {
 
 export async function signIn(email: string, password: string): Promise<AuthResult> {
   const { error } = await requireClient().auth.signInWithPassword({ email, password })
-  return error ? { ok: false, message: translateAuthError(error.message) } : { ok: true, needsEmailConfirmation: false }
+  return error ? toFailure(error) : { ok: true, needsEmailConfirmation: false }
 }
 
 export async function signUp(email: string, password: string): Promise<AuthResult> {
@@ -29,7 +32,7 @@ export async function signUp(email: string, password: string): Promise<AuthResul
     password,
     options: { emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
   })
-  return error ? { ok: false, message: translateAuthError(error.message) } : { ok: true, needsEmailConfirmation: !data.session }
+  return error ? toFailure(error) : { ok: true, needsEmailConfirmation: !data.session }
 }
 
 export async function signOut() {

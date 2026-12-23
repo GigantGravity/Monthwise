@@ -6,3 +6,4 @@ test-results
 package-lock.json
 public
 dist-e2e-auth
+src/data/exchangeRates.json
