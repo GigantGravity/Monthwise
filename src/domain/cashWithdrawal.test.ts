@@ -12,6 +12,10 @@ describe('isCashWithdrawal', () => {
     'Barauszahlung',
     'Cash Withdrawal',
     'ATM Berlin',
+    'CASHPOINT LONDON',
+    'Cash machine withdrawal',
+    'Bezug Bancomat Bern',
+    'Postomat Zürich',
   ])('erkennt "%s" als Bargeldabhebung', (text) => expect(isCashWithdrawal(text)).toBe(true))
 
   it.each(['REWE Markt GmbH', 'Kartenzahlung', 'Gaarden Apotheke', 'Atmosphäre Bar', 'Sagaa GmbH', 'Lastschrift Stadtwerke'])(

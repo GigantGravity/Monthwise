@@ -13,6 +13,8 @@ const IGNORED_WORDS = new Set([
   'ltd',
   'inc',
   'llc',
+  'plc',
+  'corp',
   'sarl',
   's',
   'a',
@@ -27,6 +29,9 @@ const IGNORED_WORDS = new Set([
   'payments',
   'zahlung',
   'kartenzahlung',
+  'card',
+  'debit',
+  'contactless',
   'lastschrift',
   'sagt',
   'danke',
@@ -42,6 +47,8 @@ const IGNORED_WORDS = new Set([
   'org',
   'gb',
   'uk',
+  'ch',
+  'usa',
   'lu',
 ])
 
