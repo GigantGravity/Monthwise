@@ -1,4 +1,4 @@
-import type { MonthKey } from './date'
+import { shiftMonth, toISODate, toMonthKey, type MonthKey } from './date'
 import type { Category, EntryKind, Transaction } from './types'
 
 export const UNCATEGORIZED_ID = 'uncategorized'
@@ -33,6 +33,31 @@ export function calculateTotals(transactions: Transaction[]): Totals {
 
 /** Relative Veränderung von `previous` zu `current`, null wenn es keinen Vergleichswert gibt */
 export const calculateChangeRatio = (current: number, previous: number) => (previous ? (current - previous) / previous : null)
+
+export interface MonthComparison {
+  previousMonth: MonthKey
+  /** Veränderung der Ausgaben, 0.5 = 50 % mehr */
+  changeRatio: number
+  /** Im laufenden Monat zählen beide Monate nur bis zu diesem Tag, sonst null */
+  untilDay: number | null
+}
+
+/**
+ * Vergleicht die Ausgaben mit dem Vormonat. Der laufende Monat wird nur bis heute verglichen, sonst sähe es bis kurz vor
+ * Monatsende immer nach Sparen aus. null, wenn es nichts zu vergleichen gibt (z. B. bei künftigen Monaten).
+ */
+export function compareWithPreviousMonth(transactions: Transaction[], month: MonthKey, today: Date = new Date()): MonthComparison | null {
+  const currentMonth = toMonthKey(today)
+  if (month > currentMonth) return null
+  const isLastDay = toMonthKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)) !== currentMonth
+  const untilDay = month === currentMonth && !isLastDay ? today.getDate() : null
+  const dayLimit = untilDay === null ? '31' : toISODate(today).slice(-2)
+  const previousMonth = shiftMonth(month, -1)
+  const calculateExpense = (comparedMonth: MonthKey) =>
+    calculateTotals(filterByMonth(transactions, comparedMonth).filter((transaction) => transaction.date.slice(-2) <= dayLimit)).expense
+  const changeRatio = calculateChangeRatio(calculateExpense(month), calculateExpense(previousMonth))
+  return changeRatio === null ? null : { previousMonth, changeRatio, untilDay }
+}
 
 export const calculateSavingsRate = ({ income, expense }: Pick<Totals, 'income' | 'expense'>) =>
   income ? (income - expense) / income : null
@@ -107,4 +132,16 @@ export function findBudgetAlerts(summaries: CategorySummary[]): BudgetAlert[] {
       return status && (status.isWarning || status.isExceeded) ? [{ summary, status }] : []
     })
     .sort((a, b) => b.status.usedRatio - a.status.usedRatio)
+}
+
+/** So viele Kategorien zeigt die Monatsübersicht einzeln, der Rest wird zusammengefasst */
+const MAIN_CATEGORY_COUNT = 5
+
+/** Trennt die größten Kategorien von den kleinen. Kategorien mit Budget-Warnung bleiben immer sichtbar. */
+export function splitCategorySummaries(summaries: CategorySummary[]): { main: CategorySummary[]; others: CategorySummary[] } {
+  const alertIds = new Set(findBudgetAlerts(summaries).map(({ summary }) => summary.id))
+  const isMain = (summary: CategorySummary, index: number) => index < MAIN_CATEGORY_COUNT || alertIds.has(summary.id)
+  const others = summaries.filter((summary, index) => !isMain(summary, index))
+  // Eine einzelne Kategorie zusammenzufassen spart keinen Platz
+  return others.length < 2 ? { main: summaries, others: [] } : { main: summaries.filter(isMain), others }
 }

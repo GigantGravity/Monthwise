@@ -4,6 +4,8 @@ import {
   UNCATEGORIZED_ID,
   calculateBudgetStatus,
   calculateChangeRatio,
+  compareWithPreviousMonth,
+  splitCategorySummaries,
   calculateSavingsRate,
   calculateTotals,
   filterByMonth,
@@ -127,4 +129,56 @@ describe('findBudgetAlerts', () => {
       ['Lebensmittel', false],
     ])
   })
+})
+
+describe('compareWithPreviousMonth', () => {
+  const transactions = [
+    buildTransaction({ date: '2026-11-05', amount: 100 }),
+    buildTransaction({ date: '2026-11-25', amount: 300 }),
+    buildTransaction({ date: '2026-12-03', amount: 150 }),
+    buildTransaction({ date: '2026-12-28', amount: 50 }),
+  ]
+
+  it('vergleicht den laufenden Monat nur bis zum heutigen Tag', () => {
+    expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2026, 11, 10))).toEqual({
+      previousMonth: '2026-11',
+      changeRatio: 0.5,
+      untilDay: 10,
+    })
+  })
+
+  it('vergleicht abgeschlossene Monate und den letzten Tag mit dem ganzen Vormonat', () => {
+    const expected = { previousMonth: '2026-11', changeRatio: -0.5, untilDay: null }
+    expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2027, 0, 3))).toEqual(expected)
+    expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2026, 11, 31))).toEqual(expected)
+  })
+
+  it('liefert null ohne Vergleichswert und für künftige Monate', () => {
+    expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2026, 11, 4))).toBeNull()
+    expect(compareWithPreviousMonth(transactions, '2027-01', new Date(2026, 11, 10))).toBeNull()
+  })
+})
+
+describe('splitCategorySummaries', () => {
+  const buildSummaries = (count: number, budgetOfLast: number | null = null) =>
+    Array.from({ length: count }, (_, index) => ({
+      id: String(index),
+      category: buildCategory({ monthlyBudget: index === count - 1 ? budgetOfLast : null }),
+      total: 100 - index,
+      count: 1,
+      share: 0.1,
+    }))
+  const getIds = (summaries: { id: string }[]) => summaries.map(({ id }) => id).join('')
+
+  it('zeigt die fünf größten Kategorien und fasst den Rest zusammen', () => {
+    const { main, others } = splitCategorySummaries(buildSummaries(8))
+    expect([getIds(main), getIds(others)]).toEqual(['01234', '567'])
+  })
+
+  it('zeigt Kategorien mit Budget-Warnung immer', () => {
+    const { main, others } = splitCategorySummaries(buildSummaries(8, 10))
+    expect([getIds(main), getIds(others)]).toEqual(['012347', '56'])
+  })
+
+  it('fasst eine einzelne Kategorie nicht zusammen', () => expect(splitCategorySummaries(buildSummaries(6)).others).toEqual([]))
 })

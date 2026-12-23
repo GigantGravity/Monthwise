@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
-import { calculateTotals, filterByMonth, findBudgetAlerts, getCategoryKey, summarizeByCategory } from '../../domain/statistics'
+import { compareWithPreviousMonth, filterByMonth, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { useCategories, useI18n } from '../../i18n/useI18n'
 import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
 import { useSwipe } from '../../ui/useSwipe'
 import { TransactionList } from '../transactions/TransactionList'
-import { BudgetAlerts } from './BudgetAlerts'
-import { CategoryBreakdown } from './CategoryBreakdown'
-import { MonthSummaryCard } from './MonthSummaryCard'
+import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
 const MONTH_SWIPE_DISTANCE = 70
@@ -27,25 +25,18 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
   const { t, formatMonthLabel } = useI18n()
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useCategories()
-  const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null)
   /** Richtung des letzten Monatswechsels, bestimmt die Richtung der Animation */
   const [slideDirection, setSlideDirection] = useState<'next' | 'previous' | null>(null)
 
   const monthTransactions = useMemo(() => filterByMonth(transactions, month), [transactions, month])
-  const previousMonthTotals = useMemo(() => calculateTotals(filterByMonth(transactions, shiftMonth(month, -1))), [transactions, month])
+  const comparison = useMemo(() => compareWithPreviousMonth(transactions, month), [transactions, month])
   const categorySummaries = useMemo(() => summarizeByCategory(monthTransactions, categories), [monthTransactions, categories])
-  const budgetAlerts = useMemo(() => findBudgetAlerts(categorySummaries), [categorySummaries])
-  const visibleTransactions = selectedCategoryKey
-    ? monthTransactions.filter((transaction) => getCategoryKey(transaction) === selectedCategoryKey)
-    : monthTransactions
 
   const goToMonth = (target: MonthKey) => {
     if (target === month) return
     setSlideDirection(target > month ? 'next' : 'previous')
     onMonthChange(target)
-    setSelectedCategoryKey(null)
   }
-  const toggleCategory = (categoryKey: string) => setSelectedCategoryKey((current) => (current === categoryKey ? null : categoryKey))
   // Nach links wischen = nächster Monat, nach rechts = vorheriger (Einträge haben ihre eigene Wischgeste)
   const { distance, swipeHandlers } = useSwipe({
     axis: 'x',
@@ -87,18 +78,15 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
         className={`space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6 lg:space-y-0 ${slideAnimationClass}`}
         style={distance ? { transform: `translateX(${distance * SWIPE_FOLLOW_FACTOR}px)` } : undefined}
       >
-        <div className="space-y-4 lg:sticky lg:top-8">
-          <MonthSummaryCard totals={calculateTotals(monthTransactions)} previousTotals={previousMonthTotals} />
-          {budgetAlerts.length > 0 && <BudgetAlerts alerts={budgetAlerts} />}
-
-          {categorySummaries.length > 0 && (
-            <CategoryBreakdown summaries={categorySummaries} selectedCategoryKey={selectedCategoryKey} onToggleCategory={toggleCategory} />
-          )}
-        </div>
+        <MonthOverviewCard
+          transactions={monthTransactions}
+          summaries={categorySummaries}
+          comparison={comparison}
+          onSelectTransaction={onEditTransaction}
+        />
         <TransactionList
-          transactions={visibleTransactions}
+          transactions={monthTransactions}
           categories={categories}
-          onClearFilter={selectedCategoryKey ? () => setSelectedCategoryKey(null) : undefined}
           onSelectTransaction={onEditTransaction}
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />

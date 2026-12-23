@@ -60,6 +60,12 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 
 - **Kategorie-Symbole** sind eigene, mehrfarbige Zeichnungen mit dunklem Umriss (`src/ui/categoryIconArtwork.ts`), keine Emojis und keine vereinfachten Piktogramme. Weißer Sticker-Rand und weicher Schatten am Boden kommen aus `CategoryIcon`. Keine Kachel dahinter, Symbole nicht schräg stellen.
 - **Kategorie-Farben:** Jede Kategorie soll eine eigene, klar unterscheidbare Farbe haben. Die Palette steht in `src/domain/categoryColors.ts`, neue Kategorien bekommen automatisch eine freie Farbe. Keine ähnlichen Farbtöne ergänzen.
+- **Ring als Mittelpunkt:** Die Monatsübersicht beginnt mit dem Ring aus dem App-Icon, in der Mitte die Ausgaben, direkt darunter die größten Kategorien. Am Handy müssen Kategorien ohne Scrollen sichtbar sein. Keine Farbverlauf-Karte darüber.
+- **Nur die größten fünf Kategorien** stehen einzeln im Ring und in der Liste, dazu alle mit Budget-Warnung. Der Rest ist als „weitere Kategorien“ zusammengefasst (`splitCategorySummaries`).
+- **Ein Maßstab je Darstellung:** Der Ring zeigt Anteile am Monat, Balken in der Monatsübersicht nur das verbrauchte Budget.
+- **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
+- **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
+- **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.
 - **Alte Daten:** Früher gespeicherte Emojis und Farben werden beim Anzeigen zugeordnet (`LEGACY_EMOJI_ICONS`, `LEGACY_COLORS`). Diese Zuordnungen nicht entfernen, eine Datenmigration gibt es nicht.
 - **Tab-Leiste am Smartphone** darf nicht gequetscht wirken: zwei Tabs, Plus-Knopf, zwei Tabs. Weitere Bereiche kommen unter „Mehr“ (`mobileParent` in `src/ui/navigationTabs.tsx`). Die Seitenleiste am Desktop zeigt alle Bereiche.
 

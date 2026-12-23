@@ -27,18 +27,19 @@ test('Monatsbudget festlegen und Restbetrag in der Übersicht sehen', async ({ p
 test('Warnung, sobald 80 % des Budgets erreicht sind', async ({ page }) => {
   await openApp(page)
   await setFoodBudget(page, '100')
-  const alerts = page.getByRole('region', { name: 'Budget-Warnungen' })
+  const alerts = page.getByTestId('budget-alerts')
+  const categoryRow = page.getByRole('region', { name: 'Wofür?' }).getByRole('button', { name: /Lebensmittel/ })
 
   await addEntry(page, { amount: '79', category: 'Lebensmittel' })
   await expect(alerts).toBeHidden()
 
   await addEntry(page, { amount: '6', category: 'Lebensmittel' })
-  await expect(alerts).toContainText('Budget fast aufgebraucht')
-  await expect(alerts).toContainText('85 % verbraucht, noch 15,00 €')
+  await expect(alerts).toHaveText('1 Budget fast aufgebraucht')
+  await expect(categoryRow).toContainText('15,00 € übrig')
 
   await addEntry(page, { amount: '20', category: 'Lebensmittel' })
-  await expect(alerts).toContainText('Budget überschritten')
-  await expect(alerts).toContainText('5,00 € über Budget')
+  await expect(alerts).toHaveText('1 Budget überschritten')
+  await expect(categoryRow).toContainText('5,00 € über Budget')
 })
 
 test('Kategorien liegen auf dem Handy unter „Mehr“', async ({ page, isMobile }) => {

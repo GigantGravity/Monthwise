@@ -16,7 +16,7 @@ export function BottomNavigation({ activeTab, onTabChange, onAddEntry }: Navigat
         onClick={() => onTabChange(id)}
         aria-current={isActive ? 'page' : undefined}
         className={`flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-medium transition ${
-          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted'
         }`}
       >
         <TabIcon path={iconPath} isActive={isActive} />
