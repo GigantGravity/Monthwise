@@ -52,6 +52,11 @@ export const en: Translations = {
     },
     pending: (count) => ` · ${count} pending`,
     tapToSync: 'Tap to sync',
+    problems: {
+      offline: 'Offline. New entries will be uploaded later.',
+      error: 'Syncing did not work.',
+    },
+    retry: 'Try again',
   },
   auth: {
     tagline: 'Your spending at a glance, every month.',

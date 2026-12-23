@@ -4,7 +4,7 @@ import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date
 import { compareWithPreviousMonth, filterByMonth, summarizeByCategory } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { useCategories, useI18n } from '../../i18n/useI18n'
-import { SyncStatusBadge } from '../../ui/SyncStatusBadge'
+import { SyncProblemNotice } from '../../ui/SyncProblemNotice'
 import { useSwipe } from '../../ui/useSwipe'
 import { BankImportDialog } from '../import/BankImportDialog'
 import { TransactionList } from '../transactions/TransactionList'
@@ -63,13 +63,12 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
           </h1>
           <MonthStepButton label={t.month.next} direction="next" onClick={() => goToMonth(shiftMonth(month, 1))} />
         </div>
-        <div className="flex items-center gap-1">
-          <div className="lg:hidden">
-            <SyncStatusBadge />
-          </div>
-          <SearchButton onClick={onOpenSearch} />
-        </div>
+        <SearchButton onClick={onOpenSearch} />
       </header>
+      {/* Am Desktop steht der Status in der Seitenleiste */}
+      <div className="lg:hidden">
+        <SyncProblemNotice />
+      </div>
       {month !== getCurrentMonthKey() && (
         <button
           onClick={() => goToMonth(getCurrentMonthKey())}

@@ -92,7 +92,7 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
           <section className="card space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{t.settings.account}</h2>
-              <SyncStatusBadge alwaysShowLabel />
+              <SyncStatusBadge />
             </div>
             {email ? (
               <>
