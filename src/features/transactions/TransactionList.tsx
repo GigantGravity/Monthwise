@@ -13,8 +13,6 @@ const DELETE_SWIPE_DISTANCE = 90
 interface TransactionListProps {
   transactions: Transaction[]
   categories: Category[]
-  /** Nur gesetzt, wenn ein Filter aktiv ist, den man entfernen kann */
-  onClearFilter?: () => void
   /** Ersetzt den Standard-Hinweis, wenn es keine Einträge gibt */
   emptyState?: ReactNode
   onSelectTransaction: (transaction: Transaction) => void
@@ -24,7 +22,6 @@ interface TransactionListProps {
 export function TransactionList({
   transactions,
   categories,
-  onClearFilter,
   emptyState = <EmptyMonthHint />,
   onSelectTransaction,
   onDeleteTransactions,
@@ -65,7 +62,6 @@ export function TransactionList({
       <div className="flex items-center justify-between gap-3 px-1">
         <h2 className="font-semibold">{t.entries.title}</h2>
         <div className="flex items-center gap-4 text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          {onClearFilter && !isSelecting && <button onClick={onClearFilter}>{t.entries.clearFilter} ✕</button>}
           {isSelecting && (
             <button onClick={() => setSelectedIds(areAllSelected ? new Set() : new Set(transactions.map((transaction) => transaction.id)))}>
               {areAllSelected ? t.entries.selectNone : t.entries.selectAll}
@@ -83,7 +79,7 @@ export function TransactionList({
 
       {transactionsByDay.map(([day, dayTransactions]) => (
         <div key={day} className="card p-2!">
-          <div className="flex justify-between px-3 pb-1 pt-2 text-xs font-medium text-slate-500">
+          <div className="flex justify-between px-3 pb-1 pt-2 text-xs font-medium text-muted">
             <span>{formatDayLabel(day)}</span>
             <span>{formatMoney(calculateNetAmount(dayTransactions), primaryCurrency)}</span>
           </div>
@@ -102,7 +98,7 @@ export function TransactionList({
 
       {isSelecting && (
         <div className="sticky bottom-28 z-30 flex items-center justify-between gap-3 rounded-2xl bg-white/90 p-3 shadow-lg ring-1 ring-black/5 backdrop-blur-xl lg:bottom-6 dark:bg-slate-900/90 dark:ring-white/10">
-          <span className="pl-1 text-sm text-slate-500">{t.entries.selectedCount(visibleSelectedIds.length)}</span>
+          <span className="pl-1 text-sm text-muted">{t.entries.selectedCount(visibleSelectedIds.length)}</span>
           <button onClick={deleteSelected} disabled={visibleSelectedIds.length === 0} className="btn-danger px-5! disabled:opacity-40">
             {t.common.delete}
           </button>
@@ -115,7 +111,7 @@ export function TransactionList({
 function EmptyMonthHint() {
   const { t } = useI18n()
   return (
-    <div className="card text-center text-slate-500">
+    <div className="card text-center text-muted">
       <p className="text-3xl">🧾</p>
       <p className="mt-2">{t.entries.emptyMonth}</p>
       <p className="text-sm">
@@ -191,15 +187,15 @@ function TransactionRowButton({
       <CategoryIcon category={category} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{label}</p>
-        {transaction.note && <p className="truncate text-xs text-slate-500">{categoryName}</p>}
+        {transaction.note && <p className="truncate text-xs text-muted">{categoryName}</p>}
       </div>
       <span className="shrink-0 text-right tabular-nums">
-        <span className={`block font-semibold ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+        <span className={`block font-semibold ${isIncome ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
           {isIncome ? '+' : '−'}
           {formatMoney(transaction.amount, transaction.currency)}
         </span>
         {transaction.original && (
-          <span className="block text-xs text-slate-500">{formatMoney(transaction.original.amount, transaction.original.currency)}</span>
+          <span className="block text-xs text-muted">{formatMoney(transaction.original.amount, transaction.original.currency)}</span>
         )}
       </span>
     </button>

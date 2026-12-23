@@ -6,7 +6,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 
 - Ausgaben und Einnahmen in Sekunden erfassen (Betrag, Kategorie, Datum, Notiz)
 - Monatsübersicht: Ausgaben, Einnahmen, was übrig bleibt, Vergleich zum Vormonat
-- Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen filtert die Einträge
+- Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen klappt die Einträge der Kategorie auf
 - Monatsbudgets pro Kategorie mit Fortschrittsbalken und Warnung, sobald 80 % erreicht sind
 - Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken; Einzahlungen und Entnahmen erscheinen als Einträge in der Monatsübersicht
 - Suche über alle Einträge nach Text (Notiz, Kategorie), Betrag und Zeitraum

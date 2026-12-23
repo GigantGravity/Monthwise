@@ -20,6 +20,9 @@ export const CATEGORY_COLORS = [
   { value: '#cbd5e1', name: 'gray' },
 ] as const
 
+/** Zusammengefasste kleine Kategorien: dunkler als das Grau der Palette, damit man beide unterscheiden kann */
+export const OTHER_CATEGORIES_COLOR = '#64748b'
+
 export type CategoryColorName = (typeof CATEGORY_COLORS)[number]['name']
 
 /**

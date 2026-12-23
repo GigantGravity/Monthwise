@@ -96,20 +96,24 @@ export const en: Translations = {
     search: 'Search entries',
     total: 'Month total',
     left: 'Left over',
-    comparedToPrevious: (change, previousAmount) => `${change} vs. last month (${previousAmount})`,
+    comparedToPrevious: (change, direction, previousMonth, untilDay) =>
+      (untilDay ? `By day ${untilDay}: ` : '') +
+      (direction === 0 ? `about the same as in ${previousMonth}` : `${change} ${direction > 0 ? 'more' : 'less'} than in ${previousMonth}`),
     breakdown: 'Where did it go?',
-    all: 'Total',
-    entryCount: (count) => (count === 1 ? '1 entry' : `${count} entries`),
     overBudget: (amount) => `${amount} over budget`,
     budgetLeft: (amount) => `${amount} left`,
-    budgetAlerts: 'Budget alerts',
-    budgetExceeded: 'Over budget',
-    budgetAlmostUsed: 'Budget almost used up',
-    budgetUsed: (percent, amount) => `${percent} used, ${amount} left`,
+    ofBudget: (budget) => `of ${budget}`,
+    shareOfExpenses: (percent) => `${percent} of expenses`,
+    budgetAlerts: (exceededCount, almostUsedCount) => {
+      if (exceededCount === 0) return `${almostUsedCount} ${almostUsedCount === 1 ? 'budget' : 'budgets'} almost used up`
+      return `${exceededCount} over budget` + (almostUsedCount > 0 ? ` · ${almostUsedCount} almost used up` : '')
+    },
+    showOthers: (count) => `${count} more categories`,
+    showFewer: 'Show fewer',
+    withoutNote: 'No note',
   },
   entries: {
     title: 'Entries',
-    clearFilter: 'Clear filter',
     selectNone: 'Select none',
     selectAll: 'Select all',
     select: 'Select',

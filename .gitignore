@@ -9,3 +9,6 @@ dev-dist
 coverage
 .idea
 dist-e2e-auth
+
+# Berichte des Impeccable-Skills (enthalten lokale Pfade)
+.impeccable/

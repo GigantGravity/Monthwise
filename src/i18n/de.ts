@@ -104,20 +104,29 @@ export const de = {
     search: 'Einträge suchen',
     total: 'Monatssumme',
     left: 'Übrig',
-    comparedToPrevious: (change: string, previousAmount: string) => `${change} zum Vormonat (${previousAmount})`,
+    comparedToPrevious: (change: string, direction: number, previousMonth: string, untilDay: number | null) =>
+      (untilDay ? `Bis zum ${untilDay}.: ` : '') +
+      (direction === 0
+        ? `ungefähr so viel wie im ${previousMonth}`
+        : `${change} ${direction > 0 ? 'mehr' : 'weniger'} als im ${previousMonth}`),
     breakdown: 'Wofür?',
-    all: 'Gesamt',
-    entryCount: (count: number) => (count === 1 ? '1 Eintrag' : `${count} Einträge`),
     overBudget: (amount: string) => `${amount} über Budget`,
     budgetLeft: (amount: string) => `${amount} übrig`,
-    budgetAlerts: 'Budget-Warnungen',
-    budgetExceeded: 'Budget überschritten',
-    budgetAlmostUsed: 'Budget fast aufgebraucht',
-    budgetUsed: (percent: string, amount: string) => `${percent} verbraucht, noch ${amount}`,
+    ofBudget: (budget: string) => `von ${budget}`,
+    shareOfExpenses: (percent: string) => `${percent} der Ausgaben`,
+    budgetAlerts: (exceededCount: number, almostUsedCount: number) => {
+      if (exceededCount === 0) return `${almostUsedCount} ${almostUsedCount === 1 ? 'Budget' : 'Budgets'} fast aufgebraucht`
+      return (
+        `${exceededCount} ${exceededCount === 1 ? 'Budget' : 'Budgets'} überschritten` +
+        (almostUsedCount > 0 ? ` · ${almostUsedCount} fast aufgebraucht` : '')
+      )
+    },
+    showOthers: (count: number) => `${count} weitere Kategorien`,
+    showFewer: 'Weniger anzeigen',
+    withoutNote: 'Ohne Notiz',
   },
   entries: {
     title: 'Einträge',
-    clearFilter: 'Filter entfernen',
     selectNone: 'Keine auswählen',
     selectAll: 'Alle auswählen',
     select: 'Auswählen',
