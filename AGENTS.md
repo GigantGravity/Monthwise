@@ -66,7 +66,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
 - **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
 - **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen.
-- **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`). Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
+- **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`, am Desktop auch Strg/Cmd+Z). Es holt alle Löschungen zurück, solange der Hinweis steht. Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.

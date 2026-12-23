@@ -236,6 +236,18 @@ describe('FinanceStore', () => {
     expect(store.getState().pendingChangeCount).toBe(0)
   })
 
+  it('holt auch Einträge aus mehreren Löschungen nacheinander zurück', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveTransactions([transactionInput, transactionInput, transactionInput])
+    const [first, second, third] = store.getState().transactions.map((transaction) => transaction.id)
+
+    await store.deleteTransactions([first])
+    await store.deleteTransactions([second])
+    await store.restoreDeletedTransactions()
+
+    expect(repository.data.transactions.map((transaction) => transaction.id).sort()).toEqual([first, second, third].sort())
+  })
+
   it('holt Einträge ohne Kategorie zurück, wenn sie inzwischen gelöscht wurde', async () => {
     await store.start(repository, 'user-1')
     const [category] = store.getState().categories

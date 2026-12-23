@@ -177,10 +177,11 @@ export class FinanceStore {
     )
   }
 
-  /** Löscht Einträge in einem Schritt. Danach holt `restoreDeletedTransactions()` sie zurück. */
+  /** Löscht Einträge in einem Schritt. `restoreDeletedTransactions()` holt sie zurück, auch nach mehreren Löschungen. */
   deleteTransactions(ids: string[]) {
     // Aus den gespeicherten Daten, `getState()` enthält schon umgerechnete Beträge
-    this.setState({ deletedTransactions: this.storedData.transactions.filter((transaction) => ids.includes(transaction.id)) })
+    const newlyDeleted = this.storedData.transactions.filter((transaction) => ids.includes(transaction.id))
+    this.setState({ deletedTransactions: [...this.state.deletedTransactions, ...newlyDeleted] })
     return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 

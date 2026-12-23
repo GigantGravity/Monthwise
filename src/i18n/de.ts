@@ -142,6 +142,8 @@ export const de = {
     selectedCount: (count: number) => `${count} ausgewählt`,
     deleted: (count: number) => (count === 1 ? 'Eintrag gelöscht' : `${count} Einträge gelöscht`),
     undo: 'Rückgängig',
+    swipeHint: 'Tipp: Wische einen Eintrag nach links, um ihn zu löschen.',
+    swipeHintSeen: 'Verstanden',
     newEntry: 'Neuer Eintrag',
     editEntry: 'Eintrag bearbeiten',
     chooseCategory: 'Bitte eine Kategorie wählen.',

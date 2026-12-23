@@ -67,7 +67,7 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   const navigation = { activeTab, onTabChange: changeTab, onAddEntry: () => setEditedTransaction({}) }
 
   return (
-    <div className="min-h-dvh lg:flex">
+    <div className="group/app min-h-dvh lg:flex">
       <SideNavigation {...navigation} />
       <main className="safe-top mx-auto w-full max-w-2xl px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
         {isSearchOpen ? (

@@ -93,3 +93,46 @@ test('Kategorien im Eintragsformular sind nach Bereichen gruppiert', async ({ pa
   await expect(foodGroup.getByRole('button')).toHaveText(['Lebensmittel', 'Restaurant & Café'])
   await expect(dialog.getByRole('group', { name: 'Mobilität' }).getByRole('button', { name: 'Reisen' })).toBeVisible()
 })
+
+test('Mehrmals nacheinander löschen: Rückgängig holt alle Einträge zurück, auch per Tastatur', async ({ page }) => {
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  await addEntry(page, { amount: '20', category: 'Shopping', note: 'Mütze' })
+  for (const note of ['Socken', 'Mütze']) {
+    await entryList(page).getByText(note).click()
+    await page.getByRole('dialog', { name: 'Eintrag bearbeiten' }).getByRole('button', { name: 'Löschen' }).click()
+    await expect(entryList(page).getByRole('heading', { name: 'Einträge' })).toBeFocused()
+  }
+  await expect(page.getByTestId('undo-toast')).toContainText('2 Einträge gelöscht')
+
+  await page.keyboard.press('Control+z')
+  await expect(monthExpenseTotal(page)).toHaveText('30,00 €')
+})
+
+test('Rückgängig verdeckt die Leiste im Auswahlmodus nicht', async ({ page }) => {
+  for (const note of ['Socken', 'Mütze', 'Schal']) await addEntry(page, { amount: '10', category: 'Shopping', note })
+  const list = entryList(page)
+  for (const note of ['Socken', 'Mütze']) {
+    await list.getByRole('button', { name: 'Auswählen' }).click()
+    await list.getByRole('checkbox', { name: note }).click()
+    // Klickt nur, wenn nichts darüber liegt
+    await list.getByRole('button', { name: 'Löschen' }).click()
+  }
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('30,00 €')
+})
+
+test('Rückgängig verschwindet von selbst, aber nicht während man es bedient', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Zeiger und Tastaturfokus gibt es nur am Desktop')
+  await page.clock.install()
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  await entryList(page).getByText('Socken').click()
+  await page.getByRole('dialog', { name: 'Eintrag bearbeiten' }).getByRole('button', { name: 'Löschen' }).click()
+
+  const undoButton = page.getByRole('button', { name: 'Rückgängig' })
+  await undoButton.focus()
+  await page.clock.runFor(30_000)
+  await expect(undoButton).toBeVisible()
+  await undoButton.blur()
+  await page.clock.runFor(11_000)
+  await expect(undoButton).toBeHidden()
+})
