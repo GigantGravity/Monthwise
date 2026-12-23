@@ -283,6 +283,12 @@ const FALLBACK_CATEGORY_NAMES: Record<EntryKind, string> = { expense: 'Sonstiges
 
 export const normalizeForMatching = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim()
 
+export interface CategorySuggestion {
+  categoryId: string | null
+  /** false: nichts erkannt, die Kategorie ist nur ein Platzhalter */
+  isCertain: boolean
+}
+
 /**
  * Schlägt eine Kategorie vor:
  * 1. Gleicher Händler wurde schon einmal kategorisiert → dieselbe Kategorie (lernt aus deinen Zuordnungen,
@@ -302,15 +308,15 @@ export function createCategorySuggester(categories: Category[], existingTransact
     }
   }
 
-  return function suggestCategoryId(kind: EntryKind, note: string, details = ''): string | null {
+  return function suggestCategoryId(kind: EntryKind, note: string, details = ''): CategorySuggestion {
     const learned = note ? learnedCategoryByMerchant.get(`${kind}:${createMerchantKey(note)}`) : undefined
-    if (learned) return learned
+    if (learned) return { categoryId: learned, isCertain: true }
 
     const searchText = ` ${normalizeForMatching(`${note} ${details}`)} `
     for (const rule of KEYWORD_RULES) {
       const categoryId = findByName(kind, rule.categoryName)
-      if (categoryId && rule.keywords.some((keyword) => searchText.includes(keyword))) return categoryId
+      if (categoryId && rule.keywords.some((keyword) => searchText.includes(keyword))) return { categoryId, isCertain: true }
     }
-    return findByName(kind, FALLBACK_CATEGORY_NAMES[kind])
+    return { categoryId: findByName(kind, FALLBACK_CATEGORY_NAMES[kind]), isCertain: false }
   }
 }

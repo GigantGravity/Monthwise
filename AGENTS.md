@@ -99,11 +99,14 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **PayPal-Abbuchungen** im Kontoauszug sind vorab abgewählt. Die echten Händler stehen in der CSV-Datei aus PayPal, beides zusammen würde doppelt zählen.
 - **Bargeldabhebungen** sind vorab abgewählt. Abheben ist noch keine Ausgabe, Barkäufe werden einzeln eingetragen.
 - **Kreditkarten-Abrechnungen** sind vorab abgewählt (`src/domain/cardBill.ts`), als Abbuchung im Kontoauszug und als Eingang im Kartenauszug. Die Ausgaben sind die einzelnen Käufe auf der Karte. Mehrdeutige Texte wie „Payment received“ zählen nur in erkannten Kartenauszügen, Gebühren und Zinsen bleiben Ausgaben.
-- Abgewählte Umsätze bleiben sichtbar und lassen sich von Hand wieder auswählen.
+- **Vorschau nach Händlern** (`src/domain/importGroups.ts`): Eine Zuordnung gilt für alle Umsätze eines Händlers, einzelne ändert man nach dem Aufklappen. Unbekannte Händler stehen oben, abgewählte Umsätze unten mit Begründung und lassen sich von Hand wieder auswählen.
+- **Doppelte Umsätze** werden gezählt: Zwei gleiche Käufe am selben Tag sind zwei Ausgaben. Als vorhanden gelten nur so viele, wie schon gespeichert sind.
+- **Rückfragen nur bei Bedarf:** Währung und Vorzeichen erscheinen nur, wenn die Datei sie offenlässt.
+- **Nach dem Import** führt ein Knopf zum neuesten importierten Monat, daneben steht „Import rückgängig machen“. Schließen fragt nach, sobald in der Vorschau etwas geändert wurde.
 - **Neue Bankformate** über die Spaltennamen in `src/domain/bankEntries.ts` ergänzen, nicht mit einem eigenen Parser je Bank. Jedes Format bekommt einen Test mit erfundenen Umsätzen, aber echter Kopfzeile.
-- **Währung:** Steht sie in der Datei, gilt sie, sonst die im Dialog gewählte. Umsätze in unbekannten Währungen werden nicht übernommen, sondern gezählt und gemeldet.
+- **Währung:** Steht sie in der Datei, gilt sie, sonst die Primärwährung, in der Vorschau änderbar. Aus PayPal kommen nur Umsätze in einer Währung. Umsätze in unbekannten Währungen werden nicht übernommen, sondern gezählt und gemeldet.
 - **Datum mit Schrägstrich** (`03/04/2026`): Ein Tag über 12 entscheidet für die ganze Datei, sonst typische US-Spalten oder US-Dollar (Monat zuerst).
-- **Positive Ausgaben:** Manche Kreditkarten schreiben Ausgaben ohne Minus. Bekannte Formate werden erkannt, sonst schaltet man in der Vorschau um.
+- **Positive Ausgaben:** Manche Kreditkarten schreiben Ausgaben ohne Minus. Bekannte Formate werden erkannt. Sind mindestens die Hälfte der Umsätze Einnahmen, lässt sich das in der Vorschau umschalten.
 - **Vorgemerkte und abgelehnte Umsätze** werden übersprungen, weil sie sich ändern und später doppelt kämen.
 
 ## Tests

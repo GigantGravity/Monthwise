@@ -1,9 +1,10 @@
 import type { AuthErrorCode } from '../data/auth'
 import type { SyncStatus } from '../data/financeStore'
-import type { BankStatementError } from '../domain/bankStatementImport'
+import type { BankStatementError, CurrencyChoice } from '../domain/bankStatementImport'
 import type { CategoryColorName } from '../domain/categoryColors'
 import type { CategoryArea } from '../domain/categoryIcons'
 import type { Currency } from '../domain/currency'
+import type { SkipReason } from '../domain/importGroups'
 import type { PasswordRuleId } from '../domain/passwordRules'
 
 /** Alle deutschen Texte. Die Struktur gilt auch für en.ts, fehlende Übersetzungen meldet TypeScript. **Text** wird fett. */
@@ -248,26 +249,43 @@ export const de = {
       'Die Datei hier auswählen. Du kannst vor dem Import alles prüfen.',
     ],
     accountCurrency: 'Währung des Kontos',
-    accountCurrencyHint: 'Steht die Währung in der Datei, wird sie automatisch erkannt.',
+    currencyHint: {
+      missing: 'In der Datei steht keine Währung.',
+      payPal: 'Aus PayPal werden immer nur Umsätze in einer Währung übernommen.',
+    } satisfies Record<CurrencyChoice['reason'], string> as Record<CurrencyChoice['reason'], string>,
     chooseFile: 'CSV-Datei auswählen',
+    dropFile: 'oder die Datei hierher ziehen',
     file: 'CSV-Datei',
     supportedBanks:
       'Erkennt PayPal, Revolut, Wise und die Formate vieler Banken aus Deutschland, der Schweiz, Großbritannien und den USA. Die Datei wird nur in deinem Browser gelesen und nicht hochgeladen. Gespeichert werden nur die Umsätze, die du importierst.',
     errors: {
+      notCsv: 'Das ist eine PDF- oder Excel-Datei. Wähle beim Export im Online-Banking das Format CSV.',
       missingColumns: 'In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es ein Kontoauszug im CSV-Format?',
       noEntries: 'Die Datei enthält keine Umsätze.',
       unsupportedCurrency: 'Die Umsätze sind in einer Währung, die Monthwise noch nicht kennt. Möglich sind EUR, USD, GBP und CHF.',
     } satisfies Record<BankStatementError, string> as Record<BankStatementError, string>,
-    summary: (count: number, duplicates: number) =>
-      `${count} Umsätze gefunden${duplicates > 0 ? ` · ${duplicates} bereits vorhanden (abgewählt)` : ''}. Prüfe die Kategorien und passe sie bei Bedarf an.`,
-    payPalHint: (count: number) =>
-      `${count === 1 ? 'Eine Zahlung über PayPal ist' : `${count} Zahlungen über PayPal sind`} abgewählt. Importiere dafür die CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler und nichts wird doppelt gezählt.`,
-    cashHint: (count: number) =>
-      `${count === 1 ? 'Eine Bargeldabhebung ist' : `${count} Bargeldabhebungen sind`} abgewählt. Abheben ist noch keine Ausgabe: Trag lieber ein, wofür du das Bargeld ausgibst, dann wird nichts doppelt gezählt.`,
-    cardBillHint: (count: number) =>
-      `${count === 1 ? 'Eine Kreditkarten-Abrechnung ist' : `${count} Kreditkarten-Abrechnungen sind`} abgewählt. Importiere dafür die CSV deiner Kreditkarte, dann siehst du die einzelnen Käufe und nichts wird doppelt gezählt. Ohne diese Datei wähle die Abrechnung wieder aus, sonst fehlen die Ausgaben.`,
-    cardCreditHint: (count: number) =>
-      `${count === 1 ? 'Eine Zahlung an deine Kreditkarte ist' : `${count} Zahlungen an deine Kreditkarte sind`} abgewählt. Damit gleichst du nur die Karte aus, das ist keine Einnahme.`,
+    summary: (count: number) => (count === 1 ? '1 Umsatz gefunden' : `${count} Umsätze gefunden`),
+    otherFile: 'Andere Datei',
+    confirmDiscard: 'Deine Änderungen an diesem Kontoauszug verwerfen?',
+    uncertain: 'Bitte prüfen',
+    uncertainHint: 'Diese Händler kennt Monthwise noch nicht. Deine Auswahl merkt es sich für den nächsten Import.',
+    certain: 'Erkannt',
+    skipped: 'Abgewählt',
+    skippedHint: 'Damit nichts doppelt zählt. Öffne eine Zeile, um Umsätze doch zu übernehmen.',
+    skippedCount: {
+      duplicate: (count: number) => `${count} bereits vorhanden`,
+      payPal: (count: number) => (count === 1 ? '1 Zahlung über PayPal' : `${count} Zahlungen über PayPal`),
+      cash: (count: number) => (count === 1 ? '1 Bargeldabhebung' : `${count} Bargeldabhebungen`),
+      cardBill: (count: number) => (count === 1 ? '1 Kreditkarten-Abrechnung' : `${count} Kreditkarten-Abrechnungen`),
+      cardCredit: (count: number) => (count === 1 ? '1 Zahlung an deine Kreditkarte' : `${count} Zahlungen an deine Kreditkarte`),
+    } satisfies Record<SkipReason, (count: number) => string>,
+    skippedReason: {
+      duplicate: 'Diese Umsätze sind schon gespeichert.',
+      payPal: 'Importiere die CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler.',
+      cash: 'Abheben ist noch keine Ausgabe. Trag lieber ein, wofür du das Bargeld ausgibst.',
+      cardBill: 'Importiere die CSV deiner Kreditkarte, dann siehst du die einzelnen Käufe. Ohne diese Datei fehlen die Ausgaben.',
+      cardCredit: 'Damit gleichst du nur die Karte aus, das ist keine Einnahme.',
+    } satisfies Record<SkipReason, string> as Record<SkipReason, string>,
     unsupportedCurrencyHint: (count: number) =>
       `${count === 1 ? 'Ein Umsatz fehlt' : `${count} Umsätze fehlen`} unten, weil Monthwise die Währung noch nicht kennt.`,
     positiveCharges: 'Ausgaben sind in dieser Datei positive Beträge',
@@ -275,13 +293,15 @@ export const de = {
       'So schreiben es manche Kreditkarten. Schalte um, wenn Ausgaben unten als Einnahmen erscheinen. Geänderte Kategorien werden dabei zurückgesetzt.',
     include: (note: string) => `${note} übernehmen`,
     noDescription: 'Ohne Beschreibung',
-    duplicate: 'bereits vorhanden',
-    viaPayPal: 'über PayPal',
-    cashWithdrawal: 'Bargeld abgehoben',
-    cardBill: 'Ausgleich der Kreditkarte',
+    mixedCategories: 'Verschiedene Kategorien',
+    showEntries: (count: number) => `${count} Umsätze anzeigen`,
+    hideEntries: 'Einzelne Umsätze ausblenden',
     categoryFor: (note: string) => `Kategorie für ${note}`,
     submit: (count: number) => (count === 1 ? '1 Umsatz importieren' : `${count} Umsätze importieren`),
     success: (count: number) => (count === 1 ? '1 Umsatz wurde importiert.' : `${count} Umsätze wurden importiert.`),
+    period: (first: string, last: string) => `${first} bis ${last}`,
+    openMonth: (month: string) => `${month} ansehen`,
+    undo: 'Import rückgängig machen',
   },
   settings: {
     categoriesTitle: 'Kategorien & Budgets',

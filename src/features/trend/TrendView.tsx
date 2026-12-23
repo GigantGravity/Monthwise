@@ -113,7 +113,7 @@ export function TrendView({ rangeInMonths, onRangeChange, onOpenMonth, onAddEntr
       ) : (
         <FirstEntriesCard title={t.trend.empty} hint={t.trend.emptyHint} onImport={() => setIsImportOpen(true)} onAddEntry={onAddEntry} />
       )}
-      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} />}
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={onOpenMonth} />}
     </div>
   )
 }

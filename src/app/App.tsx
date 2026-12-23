@@ -4,7 +4,7 @@ import { isLocalModeChosen, setLocalModeChosen } from '../data/localMode'
 import { financeStore, useFinanceState } from '../data/store'
 import { supabaseClient } from '../data/supabaseClient'
 import { SupabaseRepository } from '../data/supabaseRepository'
-import { getCurrentMonthKey } from '../domain/date'
+import { getCurrentMonthKey, type MonthKey } from '../domain/date'
 import type { Transaction } from '../domain/types'
 import { AuthScreen } from '../features/auth/AuthScreen'
 import { useSession } from '../features/auth/useSession'
@@ -66,6 +66,11 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
     setActiveTab(tab)
   }
 
+  function openMonth(month: MonthKey) {
+    setDisplayedMonth(month)
+    changeTab('month')
+  }
+
   const navigation = { activeTab, onTabChange: changeTab, onAddEntry: () => setEditedTransaction({}) }
 
   return (
@@ -90,16 +95,18 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
                 rangeInMonths={trendRange}
                 onRangeChange={setTrendRange}
                 onAddEntry={navigation.onAddEntry}
-                onOpenMonth={(month) => {
-                  setDisplayedMonth(month)
-                  setActiveTab('month')
-                }}
+                onOpenMonth={openMonth}
               />
             )}
             {activeTab === 'categories' && <CategoriesView month={displayedMonth} onBack={() => changeTab('settings')} />}
             {activeTab === 'goals' && <SavingsGoalsView />}
             {activeTab === 'settings' && (
-              <SettingsView email={email} onSignInRequested={onSignInRequested} onOpenCategories={() => changeTab('categories')} />
+              <SettingsView
+                email={email}
+                onSignInRequested={onSignInRequested}
+                onOpenCategories={() => changeTab('categories')}
+                onOpenMonth={openMonth}
+              />
             )}
           </>
         )}

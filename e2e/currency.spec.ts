@@ -64,13 +64,14 @@ test('Kontoauszug eines Dollar-Kontos wird beim Import umgerechnet', async ({ pa
   await openSettings(page)
   await page.getByRole('button', { name: 'Kontoauszug importieren (CSV)' }).click()
   const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
-  await dialog.getByLabel('Währung des Kontos').selectOption('USD')
   const csv = 'Datum;Name;Betrag\n22.12.2026;Coffee Shop;-50,00'
   await dialog.getByLabel('CSV-Datei').setInputFiles({ name: 'umsaetze.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await dialog.getByLabel('Kategorie für Coffee Shop').selectOption({ label: 'Freizeit' })
+  await dialog.getByLabel('Währung des Kontos').selectOption('USD')
+  await expect(dialog.getByLabel('Kategorie für Coffee Shop').locator('option:checked')).toHaveText('Freizeit')
   await expect(dialog.getByText('−50,00 $')).toBeVisible()
   await dialog.getByRole('button', { name: '1 Umsatz importieren' }).click()
-  await dialog.getByRole('button', { name: 'Fertig' }).click()
+  await dialog.getByRole('button', { name: 'Dezember 2026 ansehen' }).click()
 
-  await openMonth(page)
   await expect(monthExpenseTotal(page)).toHaveText('46,77 €')
 })

@@ -3,7 +3,7 @@ import { signOut } from '../../data/auth'
 import { financeStore, useFinanceState } from '../../data/store'
 import { isCloudSyncEnabled } from '../../data/supabaseClient'
 import { buildTransactionsCsv } from '../../domain/csvExport'
-import { getTodayISO } from '../../domain/date'
+import { getTodayISO, type MonthKey } from '../../domain/date'
 import type { Language } from '../../domain/language'
 import { getPrimaryCurrency } from '../../domain/primaryCurrency'
 import { downloadTextFile } from '../../ui/downloadFile'
@@ -57,9 +57,10 @@ interface SettingsViewProps {
   onSignInRequested: () => void
   /** Auf dem Handy liegen die Kategorien hier unter „Mehr“ */
   onOpenCategories: () => void
+  onOpenMonth: (month: MonthKey) => void
 }
 
-export function SettingsView({ email, onSignInRequested, onOpenCategories }: SettingsViewProps) {
+export function SettingsView({ email, onSignInRequested, onOpenCategories, onOpenMonth }: SettingsViewProps) {
   const { t, language } = useI18n()
   const transactionCount = useFinanceState((state) => state.transactions.length)
   const syncStatus = useFinanceState((state) => state.syncStatus)
@@ -184,7 +185,7 @@ export function SettingsView({ email, onSignInRequested, onOpenCategories }: Set
         </div>
       </div>
 
-      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} />}
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={onOpenMonth} />}
       <p className="pb-4 text-center text-xs text-slate-400">Monthwise · v{__APP_VERSION__}</p>
     </div>
   )

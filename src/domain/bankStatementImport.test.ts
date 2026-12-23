@@ -68,16 +68,30 @@ describe('readBankStatement', () => {
     ])
   })
 
-  it('markiert bereits vorhandene Umsätze und doppelte Zeilen als Duplikat', () => {
-    const existing = buildTransaction({ date: '2026-12-10', kind: 'expense', amount: 23.45, note: 'REWE Markt GmbH' })
+  it('markiert nur so viele gleiche Umsätze als Duplikat, wie schon gespeichert sind', () => {
+    const existing = [
+      buildTransaction({ date: '2026-12-10', kind: 'expense', amount: 23.45, note: 'REWE Markt GmbH' }),
+      buildTransaction({ date: '2026-12-11', kind: 'expense', amount: 3.2, note: 'Bäckerei' }),
+    ]
     const csv = [
       'Buchungstag;Name Zahlungsbeteiligter;Betrag',
       '10.12.2026;REWE Markt GmbH;-23,45',
       '11.12.2026;Bäckerei;-3,20',
       '11.12.2026;Bäckerei;-3,20',
     ].join('\n')
-    const result = readBankStatement(csv, categories, [existing])
-    expect(result.ok && result.candidates.map((candidate) => candidate.isDuplicate)).toEqual([false, true, true])
+    const result = readBankStatement(csv, categories, existing)
+    expect(result.ok && result.candidates.map((candidate) => candidate.isDuplicate)).toEqual([true, false, true])
+  })
+
+  it.each(['%PDF-1.7 …', 'PK\u0003\u0004…', 'ÐÏ\u0011à…'])('erkennt PDF- und Excel-Dateien', (content) => {
+    expect(readBankStatement(content, categories, [])).toEqual({ ok: false, error: 'notCsv' })
+  })
+
+  it('fragt nur dann nach den Vorzeichen, wenn Einnahmen überwiegen', () => {
+    const read = (...amounts: string[]) =>
+      readBankStatement(['Datum;Name;Betrag', ...amounts.map((amount) => `01.12.2026;Laden;${amount}`)].join('\n'), categories, [])
+    expect(read('-5,00', '-6,00', '2.000,00')).toMatchObject({ hasPositiveCharges: null })
+    expect(read('5,00', '6,00', '-20,00')).toMatchObject({ hasPositiveCharges: false })
   })
 
   it('meldet Dateien ohne erkennbare Spalten', () => {
@@ -273,6 +287,29 @@ describe('Währung des Kontos', () => {
       '01.12.2026,Shop B,Zahlung,EUR,"-20,00",B1',
     ].join('\n')
     const result = readBankStatement(payPalCsv, categories, [], 'USD')
+    expect(result).toMatchObject({ currencyChoice: { currency: 'USD', options: ['EUR', 'USD'], reason: 'payPal' } })
     expect(expectCandidates(result).map(({ note, amount }) => ({ note, amount }))).toEqual([{ note: 'Shop A', amount: 10 }])
+  })
+
+  it('ist nur wählbar, wenn sie in der Datei fehlt', () => {
+    expect(readBankStatement(csv, categories, [], 'USD')).toMatchObject({ currencyChoice: { currency: 'USD', reason: 'missing' } })
+    const withCurrency = 'Datum;Name;Betrag;Währung\n01.12.2026;Coffee Shop;-5,00;USD'
+    expect(readBankStatement(withCurrency, categories, [], 'EUR')).toMatchObject({
+      currencyChoice: null,
+      candidates: [{ currency: 'USD' }],
+    })
+  })
+
+  it('liest ein Datum mit Schrägstrich nach der Währung in der Datei', () => {
+    const withCurrency = 'Date,Name,Amount,Currency\n03/04/2026,Coffee Shop,-5.00,USD'
+    expect(readBankStatement(withCurrency, categories, [], 'EUR')).toMatchObject({ candidates: [{ date: '2026-03-04' }] })
+  })
+
+  it('nimmt aus PayPal eine andere Währung, wenn es in der gewünschten keine Umsätze gibt', () => {
+    const payPalCsv = 'Datum,Name,Typ,Währung,Brutto,Transaktionscode\n01.12.2026,Shop A,Zahlung,USD,"-10,00",A1'
+    expect(readBankStatement(payPalCsv, categories, [], 'EUR')).toMatchObject({
+      currencyChoice: null,
+      candidates: [{ note: 'Shop A', currency: 'USD' }],
+    })
   })
 })

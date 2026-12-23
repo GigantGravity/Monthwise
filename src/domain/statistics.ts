@@ -21,7 +21,7 @@ export interface CategorySummary {
 export const filterByMonth = (transactions: Transaction[], month: MonthKey) =>
   transactions.filter((transaction) => transaction.date.startsWith(month))
 
-export function calculateTotals(transactions: Transaction[]): Totals {
+export function calculateTotals(transactions: Array<Pick<Transaction, 'kind' | 'amount'>>): Totals {
   let expense = 0
   let income = 0
   for (const transaction of transactions) {

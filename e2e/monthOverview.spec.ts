@@ -49,6 +49,6 @@ test('Leerer Monat führt direkt zum Import und zum ersten Eintrag', async ({ pa
   await dialog.getByLabel('CSV-Datei').setInputFiles({ name: 'konto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   await dialog.getByRole('button', { name: '1 Umsatz importieren' }).click()
   await expect(dialog.getByRole('status')).toHaveText('1 Umsatz wurde importiert.')
-  await dialog.getByRole('button', { name: 'Fertig' }).click()
+  await dialog.getByRole('button', { name: /ansehen$/ }).click()
   await expect(entryList(page).getByText('Buchladen')).toBeVisible()
 })
