@@ -215,6 +215,27 @@ describe('FinanceStore', () => {
     expect(store.getState().deletedTransactions).toEqual([])
   })
 
+  it('verliert keine Änderung, die während des Hochladens am selben Eintrag passiert', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveTransaction(transactionInput)
+    const [transaction] = store.getState().transactions
+    const originalApplyChanges = repository.applyChanges.bind(repository)
+    let finishUpload = () => {}
+    const uploadPaused = new Promise<void>((resolve) => (finishUpload = resolve))
+    repository.applyChanges = async (changes) => {
+      if (changes[0].type === 'delete') await uploadPaused
+      return originalApplyChanges(changes)
+    }
+
+    const deletion = store.deleteTransactions([transaction.id])
+    await store.restoreDeletedTransactions()
+    finishUpload()
+    await deletion
+
+    expect(repository.data.transactions).toMatchObject([{ id: transaction.id }])
+    expect(store.getState().pendingChangeCount).toBe(0)
+  })
+
   it('holt Einträge ohne Kategorie zurück, wenn sie inzwischen gelöscht wurde', async () => {
     await store.start(repository, 'user-1')
     const [category] = store.getState().categories

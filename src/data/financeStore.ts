@@ -491,7 +491,8 @@ export class FinanceStore {
       while (this.pendingChanges.length > 0) {
         const batch = this.pendingChanges.slice(0, UPLOAD_BATCH_SIZE)
         await this.uploadBatch(batch)
-        this.pendingChanges = this.pendingChanges.slice(batch.length)
+        // Nur Hochgeladenes entfernen: Während des Hochladens kann eine neuere Änderung am selben Datensatz dazugekommen sein
+        this.pendingChanges = this.pendingChanges.filter((change) => !batch.includes(change))
         this.persistPendingChanges()
       }
     } finally {
