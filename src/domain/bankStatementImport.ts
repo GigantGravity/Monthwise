@@ -1,4 +1,5 @@
 import { createMissingHeader, detectPositiveCharges, isBankHeader, readBankEntries } from './bankEntries'
+import { isCardBillPayment } from './cardBill'
 import { isCashWithdrawal } from './cashWithdrawal'
 import { createCategorySuggester, normalizeForMatching } from './categorySuggestion'
 import { DEFAULT_CURRENCY, type Currency, type Money } from './currency'
@@ -21,6 +22,8 @@ export interface ImportCandidate {
   isPayPalPayment: boolean
   /** Abhebung am Geldautomaten: Bargeld ist noch nicht ausgegeben, Barkäufe werden einzeln eingetragen */
   isCashWithdrawal: boolean
+  /** Ausgleich der Kreditkarte: Ausgaben sind die einzelnen Käufe im Kartenauszug */
+  isCardBillPayment: boolean
 }
 
 export type BankStatementError = 'missingColumns' | 'noEntries' | 'unsupportedCurrency'
@@ -64,7 +67,7 @@ export function readBankStatement(
     : readBankEntries(headers, dataRows, accountCurrency, hasPositiveCharges ?? false)
 
   if (entries.length === 0) return { ok: false, error: unsupportedCurrencyCount > 0 ? 'unsupportedCurrency' : 'noEntries' }
-  const candidates = createCandidates(entries, categories, existingTransactions, !isPayPalFile)
+  const candidates = createCandidates(entries, categories, existingTransactions, !isPayPalFile, hasPositiveCharges ?? false)
   return {
     ok: true,
     candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)),
@@ -78,6 +81,7 @@ function createCandidates(
   categories: Category[],
   existingTransactions: Transaction[],
   isBankStatement: boolean,
+  isCardStatement: boolean,
 ): ImportCandidate[] {
   const suggestCategoryId = createCategorySuggester(categories, existingTransactions)
   const existingKeys = new Set(
@@ -103,6 +107,7 @@ function createCandidates(
       isDuplicate,
       isPayPalPayment: isBankStatement && kind === 'expense' && normalizeForMatching(note).includes('paypal'),
       isCashWithdrawal: isBankStatement && kind === 'expense' && isCashWithdrawal(`${note} ${details}`),
+      isCardBillPayment: isBankStatement && isCardBillPayment(kind, note, details, isCardStatement),
     }
   })
 }

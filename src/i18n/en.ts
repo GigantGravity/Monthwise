@@ -224,6 +224,10 @@ export const en: Translations = {
       `${count === 1 ? 'One PayPal payment is' : `${count} PayPal payments are`} deselected. Import the CSV from PayPal for these instead (Activity → Download). You will then see the actual merchants and nothing is counted twice.`,
     cashHint: (count) =>
       `${count === 1 ? 'One cash withdrawal is' : `${count} cash withdrawals are`} deselected. Withdrawing cash is not an expense yet: add what you spend the cash on instead, so nothing is counted twice.`,
+    cardBillHint: (count) =>
+      `${count === 1 ? 'One credit card bill is' : `${count} credit card bills are`} deselected. Import the CSV from your credit card for this instead. You will then see each purchase and nothing is counted twice. Without that file, select the bill again, otherwise those expenses are missing.`,
+    cardCreditHint: (count) =>
+      `${count === 1 ? 'One payment to your credit card is' : `${count} payments to your credit card are`} deselected. This only pays off the card and is not income.`,
     unsupportedCurrencyHint: (count) =>
       `${count === 1 ? 'One transaction is' : `${count} transactions are`} missing below because Monthwise does not support the currency yet.`,
     positiveCharges: 'Expenses are positive amounts in this file',
@@ -234,6 +238,7 @@ export const en: Translations = {
     duplicate: 'already saved',
     viaPayPal: 'via PayPal',
     cashWithdrawal: 'cash withdrawal',
+    cardBill: 'credit card payment',
     categoryFor: (note) => `Category for ${note}`,
     submit: (count) => (count === 1 ? 'Import 1 transaction' : `Import ${count} transactions`),
     success: (count) => (count === 1 ? '1 transaction was imported.' : `${count} transactions were imported.`),

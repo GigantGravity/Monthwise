@@ -86,6 +86,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Kein direkter Bankzugriff (API):** Umsätze kommen bewusst nur per CSV-Datei in die App. Die Datei wird im Browser gelesen und nie hochgeladen.
 - **PayPal-Abbuchungen** im Kontoauszug sind vorab abgewählt. Die echten Händler stehen in der CSV-Datei aus PayPal, beides zusammen würde doppelt zählen.
 - **Bargeldabhebungen** sind vorab abgewählt. Abheben ist noch keine Ausgabe, Barkäufe werden einzeln eingetragen.
+- **Kreditkarten-Abrechnungen** sind vorab abgewählt (`src/domain/cardBill.ts`), als Abbuchung im Kontoauszug und als Eingang im Kartenauszug. Die Ausgaben sind die einzelnen Käufe auf der Karte. Mehrdeutige Texte wie „Payment received“ zählen nur in erkannten Kartenauszügen, Gebühren und Zinsen bleiben Ausgaben.
 - Abgewählte Umsätze bleiben sichtbar und lassen sich von Hand wieder auswählen.
 - **Neue Bankformate** über die Spaltennamen in `src/domain/bankEntries.ts` ergänzen, nicht mit einem eigenen Parser je Bank. Jedes Format bekommt einen Test mit erfundenen Umsätzen, aber echter Kopfzeile.
 - **Währung:** Steht sie in der Datei, gilt sie, sonst die im Dialog gewählte. Umsätze in unbekannten Währungen werden nicht übernommen, sondern gezählt und gemeldet.

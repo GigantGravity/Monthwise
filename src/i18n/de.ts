@@ -232,6 +232,10 @@ export const de = {
       `${count === 1 ? 'Eine Zahlung über PayPal ist' : `${count} Zahlungen über PayPal sind`} abgewählt. Importiere dafür die CSV aus PayPal (Aktivitäten → Herunterladen), dann siehst du die echten Händler und nichts wird doppelt gezählt.`,
     cashHint: (count: number) =>
       `${count === 1 ? 'Eine Bargeldabhebung ist' : `${count} Bargeldabhebungen sind`} abgewählt. Abheben ist noch keine Ausgabe: Trag lieber ein, wofür du das Bargeld ausgibst, dann wird nichts doppelt gezählt.`,
+    cardBillHint: (count: number) =>
+      `${count === 1 ? 'Eine Kreditkarten-Abrechnung ist' : `${count} Kreditkarten-Abrechnungen sind`} abgewählt. Importiere dafür die CSV deiner Kreditkarte, dann siehst du die einzelnen Käufe und nichts wird doppelt gezählt. Ohne diese Datei wähle die Abrechnung wieder aus, sonst fehlen die Ausgaben.`,
+    cardCreditHint: (count: number) =>
+      `${count === 1 ? 'Eine Zahlung an deine Kreditkarte ist' : `${count} Zahlungen an deine Kreditkarte sind`} abgewählt. Damit gleichst du nur die Karte aus, das ist keine Einnahme.`,
     unsupportedCurrencyHint: (count: number) =>
       `${count === 1 ? 'Ein Umsatz fehlt' : `${count} Umsätze fehlen`} unten, weil Monthwise die Währung noch nicht kennt.`,
     positiveCharges: 'Ausgaben sind in dieser Datei positive Beträge',
@@ -242,6 +246,7 @@ export const de = {
     duplicate: 'bereits vorhanden',
     viaPayPal: 'über PayPal',
     cashWithdrawal: 'Bargeld abgehoben',
+    cardBill: 'Ausgleich der Kreditkarte',
     categoryFor: (note: string) => `Kategorie für ${note}`,
     submit: (count: number) => (count === 1 ? '1 Umsatz importieren' : `${count} Umsätze importieren`),
     success: (count: number) => (count === 1 ? '1 Umsatz wurde importiert.' : `${count} Umsätze wurden importiert.`),
