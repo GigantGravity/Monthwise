@@ -46,3 +46,15 @@ test('Fenster nach unten wischen schließt es', async ({ page }) => {
   await swipe(dialog.getByTestId('sheet-grabber'), 0, 150)
   await expect(dialog).toBeHidden()
 })
+
+test('Hinweis auf die Wischgeste erscheint am Touchscreen, bis man ihn bestätigt', async ({ page, isMobile }) => {
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  const hint = entryList(page).getByText('Wische einen Eintrag nach links')
+  if (!isMobile) return expect(hint).toBeHidden()
+
+  await entryList(page).getByRole('button', { name: 'Verstanden' }).click()
+  await expect(hint).toBeHidden()
+  await page.reload()
+  await expect(entryList(page).getByText('Socken')).toBeVisible()
+  await expect(hint).toBeHidden()
+})

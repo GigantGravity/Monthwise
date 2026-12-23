@@ -59,6 +59,11 @@ export const de = {
     } satisfies Record<SyncStatus, string> as Record<SyncStatus, string>,
     pending: (count: number) => ` · ${count} ausstehend`,
     tapToSync: 'Tippen zum Synchronisieren',
+    problems: {
+      offline: 'Offline. Neue Einträge werden später hochgeladen.',
+      error: 'Synchronisieren hat nicht geklappt.',
+    },
+    retry: 'Erneut versuchen',
   },
   auth: {
     tagline: 'Deine Ausgaben jeden Monat im Blick.',
@@ -137,6 +142,8 @@ export const de = {
     selectedCount: (count: number) => `${count} ausgewählt`,
     deleted: (count: number) => (count === 1 ? 'Eintrag gelöscht' : `${count} Einträge gelöscht`),
     undo: 'Rückgängig',
+    swipeHint: 'Tipp: Wische einen Eintrag nach links, um ihn zu löschen.',
+    swipeHintSeen: 'Verstanden',
     newEntry: 'Neuer Eintrag',
     editEntry: 'Eintrag bearbeiten',
     chooseCategory: 'Bitte eine Kategorie wählen.',

@@ -52,6 +52,11 @@ export const en: Translations = {
     },
     pending: (count) => ` · ${count} pending`,
     tapToSync: 'Tap to sync',
+    problems: {
+      offline: 'Offline. New entries will be uploaded later.',
+      error: 'Syncing did not work.',
+    },
+    retry: 'Try again',
   },
   auth: {
     tagline: 'Your spending at a glance, every month.',
@@ -124,6 +129,8 @@ export const en: Translations = {
     selectedCount: (count) => `${count} selected`,
     deleted: (count) => (count === 1 ? 'Entry deleted' : `${count} entries deleted`),
     undo: 'Undo',
+    swipeHint: 'Tip: Swipe an entry to the left to delete it.',
+    swipeHintSeen: 'Got it',
     newEntry: 'New entry',
     editEntry: 'Edit entry',
     chooseCategory: 'Please choose a category.',

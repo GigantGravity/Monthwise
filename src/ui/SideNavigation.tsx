@@ -38,7 +38,7 @@ export function SideNavigation({ activeTab, onTabChange, onAddEntry }: Navigatio
       </nav>
 
       <div className="mt-auto px-2">
-        <SyncStatusBadge alwaysShowLabel />
+        <SyncStatusBadge />
       </div>
     </aside>
   )

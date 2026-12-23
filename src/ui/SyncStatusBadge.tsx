@@ -10,8 +10,7 @@ const DOT_CLASS_NAMES: Record<SyncStatus, string> = {
   error: 'bg-rose-500',
 }
 
-/** Auf schmalen Bildschirmen nur der Punkt, außer `alwaysShowLabel` ist gesetzt */
-export function SyncStatusBadge({ alwaysShowLabel = false }: { alwaysShowLabel?: boolean }) {
+export function SyncStatusBadge() {
   const { t } = useI18n()
   const syncStatus = useFinanceState((state) => state.syncStatus)
   const pendingChangeCount = useFinanceState((state) => state.pendingChangeCount)
@@ -23,10 +22,11 @@ export function SyncStatusBadge({ alwaysShowLabel = false }: { alwaysShowLabel?:
       onClick={() => void financeStore.synchronize()}
       title={`${label}${pendingSuffix} · ${t.sync.tapToSync}`}
       aria-label={label + pendingSuffix}
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/70 p-2 text-xs sm:px-2.5 sm:py-1 text-slate-500 ring-1 ring-black/5 dark:bg-slate-900/70 dark:ring-white/10"
+      // Tippfläche 44 px hoch, ohne dass die Anzeige größer aussieht
+      className="relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/70 px-2.5 py-1 text-xs text-slate-500 after:absolute after:-inset-y-2.5 after:inset-x-0 ring-1 ring-black/5 dark:bg-slate-900/70 dark:ring-white/10"
     >
       <span className={`h-2 w-2 rounded-full ${DOT_CLASS_NAMES[syncStatus]}`} />
-      <span className={alwaysShowLabel ? '' : 'hidden sm:inline'}>{label + pendingSuffix}</span>
+      <span>{label + pendingSuffix}</span>
     </button>
   )
 }
