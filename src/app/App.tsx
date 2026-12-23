@@ -14,6 +14,7 @@ import { MonthView } from '../features/month/MonthView'
 import { SearchView } from '../features/search/SearchView'
 import { SettingsView } from '../features/settings/SettingsView'
 import { TransactionForm } from '../features/transactions/TransactionForm'
+import { UndoDeletionToast } from '../features/transactions/UndoDeletionToast'
 import { TrendView } from '../features/trend/TrendView'
 import { BottomNavigation } from '../ui/BottomNavigation'
 import type { AppTab } from '../ui/navigationTabs'
@@ -79,6 +80,7 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
                 onMonthChange={setDisplayedMonth}
                 onEditTransaction={setEditedTransaction}
                 onOpenSearch={() => setIsSearchOpen(true)}
+                onAddEntry={navigation.onAddEntry}
               />
             )}
             {activeTab === 'trend' && (
@@ -98,6 +100,7 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
         )}
       </main>
       <BottomNavigation {...navigation} />
+      <UndoDeletionToast />
       {editedTransaction && (
         <TransactionForm transaction={editedTransaction} displayedMonth={displayedMonth} onClose={() => setEditedTransaction(null)} />
       )}

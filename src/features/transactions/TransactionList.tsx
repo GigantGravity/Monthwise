@@ -4,28 +4,24 @@ import { calculateNetAmount, groupByDay } from '../../domain/statistics'
 import type { Category, Transaction } from '../../domain/types'
 import { useI18n } from '../../i18n/useI18n'
 import { CategoryIcon } from '../../ui/CategoryIcon'
-import { RichText } from '../../ui/RichText'
 import { useSwipe } from '../../ui/useSwipe'
 
-/** Ab dieser Strecke (in Pixeln) nach links wird beim Loslassen gefragt, ob gelöscht werden soll */
+/** Ab dieser Strecke (in Pixeln) nach links wird beim Loslassen gelöscht */
 const DELETE_SWIPE_DISTANCE = 90
+
+/** Textknopf mit ausreichend großer Tippfläche */
+const TEXT_BUTTON = 'min-h-11 rounded-xl px-2'
 
 interface TransactionListProps {
   transactions: Transaction[]
   categories: Category[]
-  /** Ersetzt den Standard-Hinweis, wenn es keine Einträge gibt */
-  emptyState?: ReactNode
+  /** Wird gezeigt, wenn es keine Einträge gibt */
+  emptyState: ReactNode
   onSelectTransaction: (transaction: Transaction) => void
   onDeleteTransactions: (ids: string[]) => void
 }
 
-export function TransactionList({
-  transactions,
-  categories,
-  emptyState = <EmptyMonthHint />,
-  onSelectTransaction,
-  onDeleteTransactions,
-}: TransactionListProps) {
+export function TransactionList({ transactions, categories, emptyState, onSelectTransaction, onDeleteTransactions }: TransactionListProps) {
   const { t, formatMoney, formatDayLabel } = useI18n()
   const primaryCurrency = usePrimaryCurrency()
   const categoriesById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
@@ -36,6 +32,11 @@ export function TransactionList({
   // Nur sichtbare Einträge zählen (z. B. nach Monatswechsel oder Filter)
   const visibleSelectedIds = transactions.filter((transaction) => selectedIds.has(transaction.id)).map((transaction) => transaction.id)
   const areAllSelected = transactions.length > 0 && visibleSelectedIds.length === transactions.length
+
+  function formatDaySum(dayTransactions: Transaction[]) {
+    const netAmount = calculateNetAmount(dayTransactions)
+    return `${netAmount < 0 ? '−' : '+'}${formatMoney(Math.abs(netAmount), primaryCurrency)}`
+  }
 
   function toggleSelection(id: string) {
     setSelectedIds((current) => {
@@ -51,8 +52,6 @@ export function TransactionList({
   }
 
   function deleteSelected() {
-    const count = visibleSelectedIds.length
-    if (!confirm(t.entries.confirmDelete(count))) return
     onDeleteTransactions(visibleSelectedIds)
     stopSelecting()
   }
@@ -61,14 +60,17 @@ export function TransactionList({
     <section className="space-y-3" aria-label={t.entries.title}>
       <div className="flex items-center justify-between gap-3 px-1">
         <h2 className="font-semibold">{t.entries.title}</h2>
-        <div className="flex items-center gap-4 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+        <div className="-my-2 -mr-2 flex items-center text-sm font-medium text-indigo-600 dark:text-indigo-400">
           {isSelecting && (
-            <button onClick={() => setSelectedIds(areAllSelected ? new Set() : new Set(transactions.map((transaction) => transaction.id)))}>
+            <button
+              className={TEXT_BUTTON}
+              onClick={() => setSelectedIds(areAllSelected ? new Set() : new Set(transactions.map((transaction) => transaction.id)))}
+            >
               {areAllSelected ? t.entries.selectNone : t.entries.selectAll}
             </button>
           )}
           {transactions.length > 0 && (
-            <button onClick={isSelecting ? stopSelecting : () => setIsSelecting(true)}>
+            <button className={TEXT_BUTTON} onClick={isSelecting ? stopSelecting : () => setIsSelecting(true)}>
               {isSelecting ? t.common.done : t.entries.select}
             </button>
           )}
@@ -77,24 +79,29 @@ export function TransactionList({
 
       {transactionsByDay.length === 0 && emptyState}
 
-      {transactionsByDay.map(([day, dayTransactions]) => (
-        <div key={day} className="card p-2!">
-          <div className="flex justify-between px-3 pb-1 pt-2 text-xs font-medium text-muted">
-            <span>{formatDayLabel(day)}</span>
-            <span>{formatMoney(calculateNetAmount(dayTransactions), primaryCurrency)}</span>
-          </div>
-          {dayTransactions.map((transaction) => (
-            <TransactionRow
-              key={transaction.id}
-              transaction={transaction}
-              category={transaction.categoryId ? categoriesById.get(transaction.categoryId) : undefined}
-              selection={isSelecting ? { isSelected: selectedIds.has(transaction.id) } : null}
-              onClick={() => (isSelecting ? toggleSelection(transaction.id) : onSelectTransaction(transaction))}
-              onDelete={() => onDeleteTransactions([transaction.id])}
-            />
+      {transactionsByDay.length > 0 && (
+        <div className="card space-y-3 px-2! py-3!">
+          {transactionsByDay.map(([day, dayTransactions]) => (
+            <div key={day}>
+              <div className="text-muted flex justify-between px-3 pb-0.5 text-xs font-medium">
+                <h3>{formatDayLabel(day)}</h3>
+                {/* Bei nur einem Eintrag stünde derselbe Betrag zweimal da */}
+                {dayTransactions.length > 1 && <span className="tabular-nums">{formatDaySum(dayTransactions)}</span>}
+              </div>
+              {dayTransactions.map((transaction) => (
+                <TransactionRow
+                  key={transaction.id}
+                  transaction={transaction}
+                  category={transaction.categoryId ? categoriesById.get(transaction.categoryId) : undefined}
+                  selection={isSelecting ? { isSelected: selectedIds.has(transaction.id) } : null}
+                  onClick={() => (isSelecting ? toggleSelection(transaction.id) : onSelectTransaction(transaction))}
+                  onDelete={() => onDeleteTransactions([transaction.id])}
+                />
+              ))}
+            </div>
           ))}
         </div>
-      ))}
+      )}
 
       {isSelecting && (
         <div className="sticky bottom-28 z-30 flex items-center justify-between gap-3 rounded-2xl bg-white/90 p-3 shadow-lg ring-1 ring-black/5 backdrop-blur-xl lg:bottom-6 dark:bg-slate-900/90 dark:ring-white/10">
@@ -105,19 +112,6 @@ export function TransactionList({
         </div>
       )}
     </section>
-  )
-}
-
-function EmptyMonthHint() {
-  const { t } = useI18n()
-  return (
-    <div className="card text-center text-muted">
-      <p className="text-3xl">🧾</p>
-      <p className="mt-2">{t.entries.emptyMonth}</p>
-      <p className="text-sm">
-        <RichText text={t.entries.emptyMonthHint} />
-      </p>
-    </div>
   )
 }
 
@@ -132,12 +126,11 @@ interface TransactionRowProps {
 
 function TransactionRow({ transaction, category, selection, onClick, onDelete }: TransactionRowProps) {
   const { t } = useI18n()
-  const label = transaction.note || (category?.name ?? t.common.uncategorized)
   const { distance, isSwiping, swipeHandlers } = useSwipe({
     axis: 'x',
     isEnabled: !selection,
     onSwipeEnd: (swipedDistance) => {
-      if (swipedDistance <= -DELETE_SWIPE_DISTANCE && confirm(t.entries.confirmDeleteNamed(label))) onDelete()
+      if (swipedDistance <= -DELETE_SWIPE_DISTANCE) onDelete()
     },
   })
   const offset = Math.min(0, distance)
@@ -181,10 +174,10 @@ function TransactionRowButton({
       role={selection ? 'checkbox' : undefined}
       aria-checked={selection ? selection.isSelected : undefined}
       aria-label={selection ? label : undefined}
-      className={`relative flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/50 ${selection?.isSelected ? 'bg-indigo-50! dark:bg-indigo-500/10!' : ''}`}
+      className={`relative flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/50 ${selection?.isSelected ? 'bg-indigo-50! dark:bg-indigo-500/10!' : ''}`}
     >
       {selection && <SelectionMark isSelected={selection.isSelected} />}
-      <CategoryIcon category={category} />
+      <CategoryIcon category={category} size="small" />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{label}</p>
         {transaction.note && <p className="truncate text-xs text-muted">{categoryName}</p>}

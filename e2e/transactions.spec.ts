@@ -37,6 +37,12 @@ test('Eintrag bearbeiten und löschen', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Eintrag bearbeiten' }).getByRole('button', { name: 'Löschen' }).click()
   await expect(monthExpenseTotal(page)).toHaveText('0,00 €')
   await expect(entryList(page).getByText('Noch keine Einträge')).toBeVisible()
+
+  await page.getByTestId('undo-toast').getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('12,50 €')
+  await expect(page.getByTestId('undo-toast')).toBeEmpty()
+  await page.reload()
+  await expect(entryList(page).getByText('Socken')).toBeVisible()
 })
 
 test('Ungültige Eingaben werden abgefangen', async ({ page }) => {
@@ -66,6 +72,10 @@ test('Mehrere Einträge auswählen und gemeinsam löschen', async ({ page }) => 
   await expect(monthExpenseTotal(page)).toHaveText('5,00 €')
   await expect(list.getByText('Schal')).toBeVisible()
   await expect(list.getByRole('button', { name: 'Auswählen' })).toBeVisible()
+
+  await expect(page.getByTestId('undo-toast')).toContainText('2 Einträge gelöscht')
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(monthExpenseTotal(page)).toHaveText('35,00 €')
 })
 
 test('Tastatur öffnet sich auf dem Handy erst beim Antippen des Betrags', async ({ page, isMobile }) => {

@@ -199,6 +199,32 @@ describe('FinanceStore', () => {
     expect(repository.uploadedBatchSizes).toEqual([2])
   })
 
+  it('holt gelöschte Einträge unverändert zurück, auch auf dem Server', async () => {
+    await store.start(repository, 'user-1')
+    await store.saveTransactions([{ ...transactionInput, original: { amount: 12, currency: 'USD' } }, transactionInput])
+    await store.setPrimaryCurrency('CHF')
+    const [first, second] = repository.data.transactions
+
+    await store.deleteTransactions([first.id])
+    expect(store.getState().deletedTransactions).toHaveLength(1)
+    await store.restoreDeletedTransactions()
+
+    const restored = repository.data.transactions.find((transaction) => transaction.id === first.id)
+    expect(restored).toEqual({ ...first, updatedAt: expect.any(String) })
+    expect(repository.data.transactions.map((transaction) => transaction.id).sort()).toEqual([first.id, second.id].sort())
+    expect(store.getState().deletedTransactions).toEqual([])
+  })
+
+  it('holt Einträge ohne Kategorie zurück, wenn sie inzwischen gelöscht wurde', async () => {
+    await store.start(repository, 'user-1')
+    const [category] = store.getState().categories
+    await store.saveTransaction({ ...transactionInput, categoryId: category.id })
+    await store.deleteTransactions(store.getState().transactions.map((transaction) => transaction.id))
+    await store.deleteCategory(category.id)
+    await store.restoreDeletedTransactions()
+    expect(repository.data.transactions).toMatchObject([{ categoryId: null }])
+  })
+
   it('verwirft bei einer Ablehnung durch den Server nur die fehlerhafte Änderung', async () => {
     await store.start(repository, 'user-1')
     const originalApplyChanges = repository.applyChanges.bind(repository)

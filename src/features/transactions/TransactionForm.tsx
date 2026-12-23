@@ -73,10 +73,8 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
   }
 
   function handleDelete() {
-    if (transaction.id && confirm(t.entries.confirmDelete(1))) {
-      void financeStore.deleteTransaction(transaction.id)
-      onClose()
-    }
+    if (transaction.id) void financeStore.deleteTransactions([transaction.id])
+    onClose()
   }
 
   return (

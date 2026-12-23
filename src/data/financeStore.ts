@@ -20,6 +20,8 @@ export interface FinanceState extends FinanceData {
   isLoaded: boolean
   syncStatus: SyncStatus
   pendingChangeCount: number
+  /** Zuletzt gelöschte Einträge, wie sie gespeichert waren, solange sich das Löschen zurücknehmen lässt */
+  deletedTransactions: Transaction[]
   lastError: string | null
 }
 
@@ -43,7 +45,14 @@ const getErrorMessage = (error: unknown) => (error instanceof Error ? error.mess
  * Änderungen werden sofort lokal angezeigt und über eine Warteschlange hochgeladen.
  */
 export class FinanceStore {
-  private state: FinanceState = { ...EMPTY_DATA, isLoaded: false, syncStatus: 'localOnly', pendingChangeCount: 0, lastError: null }
+  private state: FinanceState = {
+    ...EMPTY_DATA,
+    isLoaded: false,
+    syncStatus: 'localOnly',
+    pendingChangeCount: 0,
+    deletedTransactions: [],
+    lastError: null,
+  }
   /** Datensätze wie gespeichert, auch in anderen Währungen (z. B. nach einem Wechsel der Primärwährung) */
   private storedData: FinanceData = EMPTY_DATA
   private readonly listeners = new Set<() => void>()
@@ -88,6 +97,7 @@ export class FinanceStore {
       isLoaded: cachedData !== null,
       syncStatus: repository ? 'syncing' : 'localOnly',
       pendingChangeCount: this.pendingChanges.length,
+      deletedTransactions: [],
       lastError: null,
     })
 
@@ -117,7 +127,7 @@ export class FinanceStore {
     this.pendingChanges = []
     this.adoptedCurrency = null
     this.showData(EMPTY_DATA)
-    this.setState({ isLoaded: false, pendingChangeCount: 0 })
+    this.setState({ isLoaded: false, pendingChangeCount: 0, deletedTransactions: [] })
   }
 
   /** Lädt ausstehende Änderungen hoch und holt danach den aktuellen Stand vom Server */
@@ -167,13 +177,34 @@ export class FinanceStore {
     )
   }
 
-  deleteTransaction(id: string) {
-    return this.commitChange({ type: 'delete', entity: 'transactions', id })
+  /** Löscht Einträge in einem Schritt. Danach holt `restoreDeletedTransactions()` sie zurück. */
+  deleteTransactions(ids: string[]) {
+    // Aus den gespeicherten Daten, `getState()` enthält schon umgerechnete Beträge
+    this.setState({ deletedTransactions: this.storedData.transactions.filter((transaction) => ids.includes(transaction.id)) })
+    return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 
-  /** Löscht mehrere Einträge in einem Schritt */
-  deleteTransactions(ids: string[]) {
-    return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
+  restoreDeletedTransactions() {
+    const updatedAt = new Date().toISOString()
+    const { categories, savingsGoals } = this.storedData
+    // Kategorie oder Sparziel können inzwischen gelöscht sein
+    const keepExisting = (records: Array<{ id: string }>, id: string | null) => (records.some((record) => record.id === id) ? id : null)
+    const changes = this.state.deletedTransactions.map((transaction): EntityChange => ({
+      type: 'upsert',
+      entity: 'transactions',
+      record: {
+        ...transaction,
+        categoryId: keepExisting(categories, transaction.categoryId),
+        savingsGoalId: keepExisting(savingsGoals, transaction.savingsGoalId),
+        updatedAt,
+      },
+    }))
+    this.forgetDeletedTransactions()
+    return this.commitChanges(changes)
+  }
+
+  forgetDeletedTransactions() {
+    this.setState({ deletedTransactions: [] })
   }
 
   saveCategory(input: CategoryInput) {
