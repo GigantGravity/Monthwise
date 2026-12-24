@@ -12,13 +12,18 @@ export function readThemePreference(): ThemePreference {
   return stored === 'light' || stored === 'dark' ? stored : 'system'
 }
 
-export function applyTheme(preference: ThemePreference) {
+function applyTheme(preference: ThemePreference) {
   const isDark = preference === 'dark' || (preference === 'system' && systemDarkQuery().matches)
   document.documentElement.classList.toggle('dark', isDark)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BACKGROUND_COLORS[isDark ? 'dark' : 'light'])
 }
 
-/** Gewählte Darstellung; bei "system" wird Änderungen der Systemeinstellung gefolgt */
+/** Bei "system" auch dann mitwechseln, wenn das Gerät umschaltet, während die App offen ist (z. B. abends automatisch) */
+export function followSystemTheme() {
+  systemDarkQuery().addEventListener('change', () => applyTheme(readThemePreference()))
+}
+
+/** Gewählte Darstellung, wird auf dem Gerät gespeichert */
 export function useThemePreference() {
   const [preference, setPreference] = useState(readThemePreference)
 
@@ -26,11 +31,6 @@ export function useThemePreference() {
     applyTheme(preference)
     if (preference === 'system') window.localStorage.removeItem(THEME_STORAGE_KEY)
     else window.localStorage.setItem(THEME_STORAGE_KEY, preference)
-    if (preference !== 'system') return
-    const query = systemDarkQuery()
-    const followSystem = () => applyTheme('system')
-    query.addEventListener('change', followSystem)
-    return () => query.removeEventListener('change', followSystem)
   }, [preference])
 
   return [preference, setPreference] as const

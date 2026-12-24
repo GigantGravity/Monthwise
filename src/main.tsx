@@ -4,9 +4,11 @@ import { registerSW } from 'virtual:pwa-register'
 import { App } from './app/App'
 import { financeStore, synchronizeOnResume } from './data/store'
 import { applyDocumentLanguage } from './i18n/language'
+import { followSystemTheme } from './ui/theme'
 import './index.css'
 
 applyDocumentLanguage()
+followSystemTheme()
 registerSW({ immediate: true })
 synchronizeOnResume(financeStore)
 
