@@ -34,6 +34,41 @@ textarea {
   font-size: 16px;
 }
 
+/* Bedienelemente sollen sich wie in einer App anfühlen. Im Base-Layer, damit einzelne Elemente es überschreiben können. */
+@layer base {
+  button,
+  summary,
+  label:has(> :is([type='checkbox'], [type='radio'], [type='file'])) {
+    /* Kein Warten auf einen möglichen Doppeltipp */
+    touch-action: manipulation;
+    /* Langes Drücken soll keinen Knopftext markieren. Inhalte außerhalb bleiben kopierbar. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    /* Ersetzt das abgeschaltete Aufblitzen (tap-highlight), sonst gäbe es beim Tippen keine Rückmeldung */
+    &:active:not(:disabled) {
+      opacity: 0.7;
+    }
+  }
+}
+
+/*
+ * In der installierten App schreibt iOS Uhr und Akku immer in Weiß über die Seite (black-translucent in index.html).
+ * Der dunkle Streifen hält sie auch im hellen Modus und beim Scrollen lesbar. Ohne Aussparung ist er 0 px hoch.
+ */
+@media (display-mode: standalone) {
+  body::before {
+    content: '';
+    @apply pointer-events-none fixed inset-x-0 top-0 z-40 bg-slate-900;
+    height: env(safe-area-inset-top, 0px);
+  }
+  /* Im Dunkelmodus unsichtbar, gleiche Farbe wie die Seite. Die Variante „dark:“ wirkt bei ::before nicht. */
+  .dark body::before {
+    background-color: #0b0f17;
+  }
+}
+
 @utility card {
   @apply rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10;
 }
@@ -65,7 +100,7 @@ textarea {
 }
 
 .safe-top {
-  padding-top: max(env(safe-area-inset-top), 1rem);
+  padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 1rem);
 }
 .safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);

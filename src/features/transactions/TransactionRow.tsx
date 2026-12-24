@@ -67,9 +67,10 @@ function TransactionRowButton({
       onClick={onClick}
       role={selection ? 'checkbox' : undefined}
       aria-checked={selection ? selection.isSelected : undefined}
+      // Gedrückt nur einfärben, nicht durchscheinen lassen: beim Wischen liegt die rote Löschfläche dahinter
       // Datum und Betrag unterscheiden gleichnamige Einträge
       aria-label={selection ? `${label}, ${formatShortDate(transaction.date)}, ${amountText}` : undefined}
-      className={`relative flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/50 ${selection?.isSelected ? 'bg-indigo-50! dark:bg-indigo-500/10!' : ''}`}
+      className={`relative flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left hover:bg-slate-50 active:bg-slate-100 active:opacity-100! dark:bg-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-800 ${selection?.isSelected ? 'bg-indigo-50! dark:bg-indigo-500/10!' : ''}`}
     >
       {selection && <SelectionMark isSelected={selection.isSelected} />}
       <CategoryIcon category={category} size="small" />

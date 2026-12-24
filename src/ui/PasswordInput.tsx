@@ -14,7 +14,15 @@ export function PasswordInput(props: PasswordInputProps) {
 
   return (
     <div className="relative">
-      <input {...props} type={isVisible ? 'text' : 'password'} className="field pr-12 aria-invalid:ring-2 aria-invalid:ring-rose-500" />
+      <input
+        {...props}
+        type={isVisible ? 'text' : 'password'}
+        // Sichtbar ist es ein normales Textfeld: die Tastatur würde sonst groß beginnen und das Passwort „korrigieren“
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className="field pr-12 aria-invalid:ring-2 aria-invalid:ring-rose-500"
+      />
       <button
         type="button"
         onClick={() => setIsVisible((wasVisible) => !wasVisible)}
