@@ -77,6 +77,8 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Kein Verrat von Konten:** Supabase meldet nicht, ob es zu einer Adresse ein Konto gibt. Texte nach Registrierung und Zurücksetzen erklären deshalb beide Fälle (`EmailSentCard`).
 - **Abmelden** gilt nur für dieses Gerät und muss auch ohne Verbindung klappen (`signOut` mit `scope: 'local'`).
 - **Sicherung wiederherstellen** (`src/data/backup.ts`) ergänzt nur Fehlendes und ändert nichts Vorhandenes. Die Datei wird wie eine fremde Eingabe geprüft. Bekommen Datensätze neue Felder, dort die Prüfung und in `currencyDefaults.ts` den Standardwert für ältere Sicherungen ergänzen.
+- **Suche:** Ein Feld für Notiz, Kategorie, Sparziel und Betrag, unabhängig von Akzenten und Umlauten (`searchTransactions`). Die Summe steht groß über den Treffern und zählt immer alle, auch wenn erst ein Teil gezeigt wird (`takeNewestDays`). Am Smartphone bleiben die genauen Filter eingeklappt.
+- **Tagesüberschriften** nennen das Jahr, sobald es nicht das laufende ist (`formatDayLabel`).
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.

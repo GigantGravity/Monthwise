@@ -32,6 +32,11 @@ describe('formatDayLabel', () => {
     expect(formatDayLabel('2026-12-01', 'de', today)).toBe('Dienstag, 1. Dezember')
   })
 
+  it('nennt das Jahr, wenn es nicht das laufende ist', () => {
+    expect(formatDayLabel('2025-03-08', 'de', today)).toBe('Samstag, 8. März 2025')
+    expect(formatDayLabel('2025-03-08', 'en', today)).toMatch(/^Saturday,? 8 March 2025$/)
+  })
+
   it('kürzt den September auf drei Buchstaben', () => expect(formatShortMonthLabel('2026-09', 'en')).toBe('Sep'))
 
   it('schreibt Tage auf Englisch', () => {

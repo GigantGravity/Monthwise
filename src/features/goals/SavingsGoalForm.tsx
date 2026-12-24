@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { haveValuesChanged } from '../../ui/formValues'
 import { IconOption } from '../../ui/IconOption'
 import { Sheet } from '../../ui/Sheet'
-import { SavingsGoalField } from './SavingsGoalField'
+import { LabeledField } from '../../ui/LabeledField'
 
 const FORM_ID = 'savings-goal-form'
 
@@ -82,7 +82,7 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-4 pb-4" noValidate>
-        <SavingsGoalField
+        <LabeledField
           label={t.common.name}
           placeholder={t.goals.nameExample}
           maxLength={40}
@@ -90,7 +90,7 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
           onChange={(name) => change({ name })}
           error={errors.name}
         />
-        <SavingsGoalField
+        <LabeledField
           label={t.goals.target(primaryCurrency)}
           placeholder={t.goals.targetExample}
           inputMode="decimal"
@@ -98,14 +98,14 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
           onChange={(targetText) => change({ targetText })}
           error={errors.target}
         />
-        <SavingsGoalField
+        <LabeledField
           label={t.goals.targetDate}
           type="date"
           value={values.targetDate}
           onChange={(targetDate) => change({ targetDate })}
           hint={t.goals.targetDateHint}
         />
-        <SavingsGoalField
+        <LabeledField
           label={t.goals.savedBefore(primaryCurrency)}
           placeholder="0"
           inputMode="decimal"

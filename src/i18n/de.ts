@@ -6,6 +6,7 @@ import type { CategoryArea } from '../domain/categoryIcons'
 import type { Currency } from '../domain/currency'
 import type { SkipReason } from '../domain/importGroups'
 import type { PasswordRuleId } from '../domain/passwordRules'
+import type { SearchPeriodId } from '../domain/transactionSearch'
 
 /** Alle deutschen Texte. Die Struktur gilt auch für en.ts, fehlende Übersetzungen meldet TypeScript. **Text** wird fett. */
 export const de = {
@@ -189,17 +190,30 @@ export const de = {
     close: 'Suche schließen',
     filters: 'Filter',
     term: 'Suchbegriff',
-    termExample: 'Notiz oder Kategorie, z. B. Rewe',
+    termExample: 'Notiz, Kategorie oder Betrag',
+    periods: {
+      thisMonth: 'Dieser Monat',
+      thisYear: 'Dieses Jahr',
+      lastYear: 'Letztes Jahr',
+    } satisfies Record<SearchPeriodId, string> as Record<SearchPeriodId, string>,
+    moreFilters: 'Zeitraum und Betrag',
     from: 'Von',
     to: 'Bis',
     minAmount: (currency: string) => `Betrag ab (${currency})`,
     maxAmount: (currency: string) => `Betrag bis (${currency})`,
     anyAmount: 'beliebig',
-    reset: 'Filter zurücksetzen',
-    summary: (count: number, expenses: string) => `${count} Treffer · Ausgaben ${expenses}`,
-    summaryIncome: (income: string) => ` · Einnahmen ${income}`,
+    datesReversed: 'Liegt vor „Von“.',
+    amountsReversed: 'Kleiner als „Betrag ab“.',
+    reset: 'Zurücksetzen',
+    resultCount: (count: number) => `${count} Treffer`,
+    showMore: 'Mehr anzeigen',
+    shownCount: (shown: number, total: number) => `Die neuesten ${shown} von ${total} Einträgen`,
     noResults: 'Keine passenden Einträge gefunden.',
-    start: 'Gib einen Suchbegriff ein oder wähle einen Filter.',
+    noResultsHint: 'Prüfe die Schreibweise oder suche nach etwas Allgemeinerem, z. B. einer Kategorie.',
+    noResultsWithFilters: 'Vielleicht liegt es an den Filtern für Zeitraum und Betrag.',
+    removeFilters: 'Filter entfernen',
+    start: 'Finde Einträge aus allen Monaten, auch über den Namen eines Sparziels.',
+    frequentCategories: 'Häufige Kategorien',
   },
   trend: {
     title: 'Verlauf',

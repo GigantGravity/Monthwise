@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes } from 'react'
-import { FieldError } from '../../ui/FieldError'
+import { FieldError } from './FieldError'
 
-interface SavingsGoalFieldProps extends Pick<InputHTMLAttributes<HTMLInputElement>, 'type' | 'inputMode' | 'placeholder' | 'maxLength'> {
+interface LabeledFieldProps extends Pick<InputHTMLAttributes<HTMLInputElement>, 'type' | 'inputMode' | 'placeholder' | 'maxLength'> {
   label: string
   value: string
   onChange: (value: string) => void
@@ -10,7 +10,7 @@ interface SavingsGoalFieldProps extends Pick<InputHTMLAttributes<HTMLInputElemen
 }
 
 /** Eingabefeld mit Beschriftung, Hinweis und Fehlermeldung */
-export function SavingsGoalField({ label, value, onChange, hint, error, ...inputProps }: SavingsGoalFieldProps) {
+export function LabeledField({ label, value, onChange, hint, error, ...inputProps }: LabeledFieldProps) {
   const id = useId()
   const [hintId, errorId] = [`${id}-hint`, `${id}-error`]
   return (
