@@ -47,10 +47,11 @@ export function buildSavingsGoal(overrides: Partial<SavingsGoal> = {}): SavingsG
   return {
     id: createId(),
     name: 'Urlaub',
-    icon: '🏖️',
+    icon: 'beach',
     targetAmount: 1500,
     savedAmount: 0,
     currency: 'EUR',
+    targetDate: null,
     updatedAt: '2026-12-01T10:00:00.000Z',
     ...overrides,
   }

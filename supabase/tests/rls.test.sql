@@ -127,6 +127,16 @@ begin
   end;
 end $$;
 
+-- Das Zieldatum eines Sparziels ist freiwillig und lässt sich wieder entfernen
+do $$
+begin
+  assert (select target_date from public.savings_goals where id = '30000000-0000-0000-0000-00000000000a') is null, 'Zieldatum ist nicht freiwillig';
+  update public.savings_goals set target_date = '2027-07-01' where id = '30000000-0000-0000-0000-00000000000a';
+  assert (select target_date from public.savings_goals where id = '30000000-0000-0000-0000-00000000000a') = '2027-07-01',
+    'Zieldatum wurde nicht gespeichert';
+  update public.savings_goals set target_date = null where id = '30000000-0000-0000-0000-00000000000a';
+end $$;
+
 -- Ungültige Sparziele werden von der Datenbank abgelehnt
 do $$
 begin

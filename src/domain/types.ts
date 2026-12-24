@@ -41,6 +41,8 @@ export interface SavingsGoal {
   /** Schon vor dem ersten gebuchten Betrag gespart, in `currency`. Gebuchte Beträge sind Einträge mit savingsGoalId. */
   savedAmount: number
   currency: Currency
+  /** ISO-Datum, bis wann das Ziel erreicht sein soll */
+  targetDate: string | null
   updatedAt: string
 }
 

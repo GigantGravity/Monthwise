@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { EXCHANGE_RATES } from '../../data/exchangeRates'
-import { financeStore, usePrimaryCurrency } from '../../data/store'
+import { financeStore, useFinanceState, usePrimaryCurrency } from '../../data/store'
 import type { Currency } from '../../domain/currency'
 import { getDefaultEntryDate, type MonthKey } from '../../domain/date'
 import { convertMoney, findExchangeRate } from '../../domain/exchangeRates'
@@ -30,6 +30,7 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
   const { t, parseAmount, amountToInputText } = useI18n()
   const categories = useCategories()
   const isEditing = transaction.id !== undefined
+  const savingsGoal = useFinanceState((state) => state.savingsGoals.find(({ id }) => id === transaction.savingsGoalId))
   const [kind, setKind] = useState<EntryKind>(transaction.kind ?? 'expense')
   const primaryCurrency = usePrimaryCurrency()
   const [currency, setCurrency] = useState<Currency>(transaction.original?.currency ?? primaryCurrency)
@@ -80,7 +81,14 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
   return (
     <Sheet title={isEditing ? t.entries.editEntry : t.entries.newEntry} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
-        <EntryKindControl value={kind} onChange={setKind} />
+        {/* Mit der Art würde aus einer Einzahlung eine Entnahme, der Stand des Ziels wäre falsch */}
+        {savingsGoal ? (
+          <p className="text-muted text-sm text-pretty">
+            {kind === 'expense' ? t.goals.depositFor(savingsGoal.name) : t.goals.withdrawalFrom(savingsGoal.name)}
+          </p>
+        ) : (
+          <EntryKindControl value={kind} onChange={setKind} />
+        )}
 
         <div className="flex gap-2">
           <input

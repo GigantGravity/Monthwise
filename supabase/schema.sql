@@ -74,6 +74,8 @@ alter table public.categories add column if not exists budget_currency text not 
   check (budget_currency in ('EUR', 'USD', 'GBP', 'CHF'));
 alter table public.savings_goals add column if not exists currency text not null default 'EUR'
   check (currency in ('EUR', 'USD', 'GBP', 'CHF'));
+-- Freiwilliges Zieldatum (nachträglich ergänzt)
+alter table public.savings_goals add column if not exists target_date date;
 -- amount ist der Betrag in der Primärwährung beim Speichern, original_* der eingegebene Betrag in einer anderen Währung
 alter table public.transactions add column if not exists currency text not null default 'EUR'
   check (currency in ('EUR', 'USD', 'GBP', 'CHF'));

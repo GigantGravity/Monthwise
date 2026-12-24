@@ -34,7 +34,7 @@ describe('Supabase-Zeilen', () => {
   })
 
   it('wandelt Sparziele verlustfrei hin und zurück', () => {
-    const savingsGoal = buildSavingsGoal({ savedAmount: 320.5 })
+    const savingsGoal = buildSavingsGoal({ savedAmount: 320.5, targetDate: '2027-07-01' })
     expect(savingsGoalFromRow(savingsGoalToRow(savingsGoal))).toEqual(savingsGoal)
   })
 

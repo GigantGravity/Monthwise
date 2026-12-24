@@ -27,6 +27,12 @@ export function shiftMonth(monthKey: MonthKey, offset: number): MonthKey {
   return toMonthKey(new Date(date.getFullYear(), date.getMonth() + offset, 1))
 }
 
+/** Ganze Kalendermonate von `from` bis `to`, z. B. 2 von Dezember bis Februar */
+export function countMonthsBetween(from: MonthKey, to: MonthKey): number {
+  const [start, end] = [parseMonthKey(from), parseMonthKey(to)]
+  return (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth()
+}
+
 /** Die letzten `count` Monate bis einschließlich `lastMonth`, älteste zuerst */
 export const listMonthsUntil = (lastMonth: MonthKey, count: number): MonthKey[] =>
   Array.from({ length: count }, (_, index) => shiftMonth(lastMonth, index - count + 1))
@@ -59,3 +65,7 @@ export function getDefaultEntryDate(displayedMonth: MonthKey, today: Date = new 
 /** Kurzes Datum, z. B. "Di., 1. Dez." */
 export const formatShortDate = (isoDate: string, language: Language) =>
   parseISODate(isoDate).toLocaleDateString(LOCALES[language], { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** Datum mit Jahr, z. B. "1. Dezember 2026" */
+export const formatFullDate = (isoDate: string, language: Language) =>
+  parseISODate(isoDate).toLocaleDateString(LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })

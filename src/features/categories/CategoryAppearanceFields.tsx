@@ -1,7 +1,7 @@
 import { CATEGORY_COLORS } from '../../domain/categoryColors'
 import { CATEGORY_ICON_GROUPS } from '../../domain/categoryIcons'
 import { useI18n } from '../../i18n/useI18n'
-import { CategoryIcon } from '../../ui/CategoryIcon'
+import { IconOption } from '../../ui/IconOption'
 
 interface CategoryAppearanceFieldsProps {
   icon: string
@@ -49,20 +49,7 @@ export function CategoryAppearanceFields({ icon, onIconChange, color, onColorCha
             <p className="text-muted mb-1.5 text-sm">{t.areas[group.area]}</p>
             <div className="flex flex-wrap gap-1.5">
               {group.icons.map((iconOption) => (
-                <button
-                  type="button"
-                  key={iconOption}
-                  role="radio"
-                  aria-checked={icon === iconOption}
-                  aria-label={t.icons[iconOption]}
-                  title={t.icons[iconOption]}
-                  onClick={() => onIconChange(iconOption)}
-                  className={`grid h-12 w-12 place-items-center rounded-xl ${
-                    icon === iconOption ? 'bg-indigo-100 ring-2 ring-indigo-500 dark:bg-indigo-500/20' : 'bg-slate-50 dark:bg-slate-800'
-                  }`}
-                >
-                  <CategoryIcon category={{ icon: iconOption }} size="small" />
-                </button>
+                <IconOption key={iconOption} icon={iconOption} isSelected={icon === iconOption} onSelect={() => onIconChange(iconOption)} />
               ))}
             </div>
           </div>

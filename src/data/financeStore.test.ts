@@ -202,7 +202,7 @@ describe('FinanceStore', () => {
   it('entfernt einen Import wieder, ohne ihn als gelöscht zum Zurückholen anzubieten', async () => {
     await store.start(repository, 'user-1')
     await store.saveTransactions([{ ...transactionInput, id: 'imported' }, transactionInput])
-    await store.undoImport(['imported'])
+    await store.undoCreation(['imported'])
     expect(repository.data.transactions).toHaveLength(1)
     expect(repository.data.transactions[0].id).not.toBe('imported')
     expect(store.getState().deletedTransactions).toEqual([])
@@ -299,9 +299,9 @@ describe('FinanceStore', () => {
 
   it('speichert Sparziele und lädt sie hoch', async () => {
     await store.start(repository, 'user-1')
-    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 200 })
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 200, targetDate: null })
     const [savingsGoal] = store.getState().savingsGoals
-    await store.saveSavingsGoal({ ...savingsGoal, savedAmount: 250 })
+    await store.saveSavingsGoal({ ...savingsGoal, savedAmount: 250, targetDate: null })
 
     expect(repository.data.savingsGoals).toEqual([expect.objectContaining({ id: savingsGoal.id, savedAmount: 250 })])
 
@@ -311,12 +311,30 @@ describe('FinanceStore', () => {
 
   it('bucht Beträge für ein Sparziel als Einträge und legt die Kategorie nur einmal an', async () => {
     await store.start(repository, 'user-1')
-    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0 })
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 0, targetDate: null })
     const [savingsGoal] = store.getState().savingsGoals
 
-    await store.bookSavingsAmount(savingsGoal, 50, 'deposit', '2026-12-12', 'Sparziel: Urlaub')
-    await store.bookSavingsAmount(savingsGoal, 30, 'deposit', '2026-12-13', 'Sparziel: Urlaub')
-    await store.bookSavingsAmount(savingsGoal, 20, 'withdrawal', '2026-12-14', 'Sparziel: Urlaub')
+    await store.bookSavingsAmount(savingsGoal, {
+      id: 'booking-1',
+      amount: 50,
+      direction: 'deposit',
+      date: '2026-12-12',
+      note: 'Sparziel: Urlaub',
+    })
+    await store.bookSavingsAmount(savingsGoal, {
+      id: 'booking-2',
+      amount: 30,
+      direction: 'deposit',
+      date: '2026-12-13',
+      note: 'Sparziel: Urlaub',
+    })
+    await store.bookSavingsAmount(savingsGoal, {
+      id: 'booking-3',
+      amount: 20,
+      direction: 'withdrawal',
+      date: '2026-12-14',
+      note: 'Sparziel: Urlaub',
+    })
 
     const bookings = repository.data.transactions.map(({ kind, amount, note, savingsGoalId }) => ({ kind, amount, note, savingsGoalId }))
     expect(bookings).toEqual([
@@ -339,7 +357,7 @@ describe('FinanceStore', () => {
 
   it('übernimmt beim Anmelden die Sparziele, die ohne Konto angelegt wurden', async () => {
     await store.start(null)
-    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 300 })
+    await store.saveSavingsGoal({ name: 'Urlaub', icon: '🏖️', targetAmount: 1500, savedAmount: 300, targetDate: null })
 
     await store.start(repository, 'user-1')
 

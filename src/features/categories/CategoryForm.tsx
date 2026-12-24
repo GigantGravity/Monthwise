@@ -8,10 +8,11 @@ import { toStoredCategoryName } from '../../i18n/categoryNames'
 import { useCategories, useI18n } from '../../i18n/useI18n'
 import { CategoryIcon } from '../../ui/CategoryIcon'
 import { EntryKindControl } from '../../ui/EntryKindControl'
+import { FieldError } from '../../ui/FieldError'
+import { haveValuesChanged } from '../../ui/formValues'
 import { Sheet } from '../../ui/Sheet'
 import { CategoryAppearanceFields } from './CategoryAppearanceFields'
 import { CategoryDeletion } from './CategoryDeletion'
-import { FieldError } from './FieldError'
 
 const FORM_ID = 'category-form'
 const [NAME_ERROR_ID, BUDGET_ERROR_ID] = ['category-name-error', 'category-budget-error']
@@ -79,10 +80,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
   }
 
   function handleClose() {
-    const hasChanges = Object.keys(initialValues).some(
-      (key) => values[key as keyof typeof values] !== initialValues[key as keyof typeof values],
-    )
-    if (!hasChanges || confirm(t.categories.confirmDiscard)) onClose()
+    if (!haveValuesChanged(initialValues, values) || confirm(t.categories.confirmDiscard)) onClose()
   }
 
   if (isDeleting && category.id) {

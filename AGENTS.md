@@ -71,6 +71,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`, am Desktop auch Strg/Cmd+Z). Es holt alle Löschungen zurück, solange der Hinweis steht. Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
 - **Kategorien-Seite:** oben das verbrauchte Gesamtbudget, dann Kategorien mit Budget nach Auslastung, danach die übrigen (`createCategoryOverview`). Budgets sehen überall gleich aus (`BudgetLine`).
 - **Kategorie bearbeiten:** Name und Budget zuerst, Farbe und Symbol erst nach dem Aufklappen. Die Art lässt sich nur ohne Einträge ändern, gleiche Namen je Art sind nicht erlaubt (der Sync würde sie zusammenführen). Beim Löschen können die Einträge in eine andere Kategorie umziehen.
+- **Sparziele:** Buchungen klappen am Ziel auf und führen zum Eintrag. Einträge eines Sparziels behalten ihre Art, sonst würde aus einer Einzahlung eine Entnahme. Buchen geht nachträglich, aber nicht für die Zukunft, danach steht „Rückgängig“ (`UndoToast`). Der nötige Monatsbetrag erscheint nur mit Zieldatum (`calculateSavingsPlan`). Offene Ziele stehen vor erreichten. Symbole sind dieselben Zeichnungen wie bei Kategorien.
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.

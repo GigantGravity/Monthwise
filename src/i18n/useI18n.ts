@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { useFinanceState } from '../data/store'
 import type { Currency } from '../domain/currency'
-import { formatDayLabel, formatMonthLabel, formatShortDate, formatShortMonthLabel, type MonthKey } from '../domain/date'
+import { formatDayLabel, formatFullDate, formatMonthLabel, formatShortDate, formatShortMonthLabel, type MonthKey } from '../domain/date'
 import type { Language } from '../domain/language'
 import { amountToInputText, formatMoney, formatMoneyRounded, formatPercent, formatRate, parseAmount } from '../domain/money'
 import type { Category } from '../domain/types'
@@ -24,6 +24,7 @@ const createI18n = (language: Language, t: Translations) => ({
   formatShortMonthLabel: (month: MonthKey) => formatShortMonthLabel(month, language),
   formatDayLabel: (isoDate: string) => formatDayLabel(isoDate, language),
   formatShortDate: (isoDate: string) => formatShortDate(isoDate, language),
+  formatFullDate: (isoDate: string) => formatFullDate(isoDate, language),
 })
 
 const I18N = { de: createI18n('de', de), en: createI18n('en', en) }
