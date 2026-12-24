@@ -79,9 +79,7 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
     onClose()
   }
 
-  function handleClose() {
-    if (!haveValuesChanged(initialValues, values) || confirm(t.categories.confirmDiscard)) onClose()
-  }
+  const canDiscardEdits = () => !haveValuesChanged(initialValues, values) || confirm(t.categories.confirmDiscard)
 
   if (isDeleting && category.id) {
     return <CategoryDeletion categoryId={category.id} entryCount={entryCount} onCancel={() => setIsDeleting(false)} onClose={onClose} />
@@ -89,7 +87,8 @@ export function CategoryForm({ category, onClose }: CategoryFormProps) {
   return (
     <Sheet
       title={category.id ? t.categories.editCategory : t.categories.newCategory}
-      onClose={handleClose}
+      onClose={onClose}
+      canClose={canDiscardEdits}
       footer={
         <div className="flex gap-3">
           {category.id && (

@@ -81,6 +81,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Tagesüberschriften** nennen das Jahr, sobald es nicht das laufende ist (`formatDayLabel`).
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Rückmeldung beim Tippen:** Knöpfe werden beim Drücken blasser (global in `src/index.css`), weil das Aufblitzen des Browsers abgeschaltet ist. Text auf Knöpfen lässt sich nicht markieren, Inhalte schon. Zoomen nie sperren.
+- **Wischgesten** (`useSwipe`): Das Element folgt dem Finger genau und läuft mit dessen Schwung aus, ohne Nachschwingen. Es zählt die Strecke oder schnelles Wischen, zurückwischen bricht ab, ein Abbruch durch das System löst nie etwas aus. Während der Bewegung keinen React-State setzen. Rückfragen vor dem Schließen über `canClose` von `Sheet`, nicht in `onClose`.
 - **Statusleiste am iPhone:** Der obere Rand bleibt in der Farbe der Seite, kein eigener Streifen dahinter. Seit iOS 26 legt das System dort selbst einen Schleier darüber, der sich nicht abschalten lässt.
 - **Höhe der installierten App:** Seiten sind dort mindestens `100vh` hoch (`src/index.css`), sonst steht die Tab-Leiste am iPhone nach dem Start auf kurzen Seiten zu weit oben. Prüfen lässt sich das nur mit einem Build, dem Entwicklungsserver fehlt das Manifest.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.

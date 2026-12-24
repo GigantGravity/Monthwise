@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
 import { compareWithPreviousMonth, filterByMonth, summarizeByCategory } from '../../domain/statistics'
@@ -13,8 +13,8 @@ import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
 const MONTH_SWIPE_DISTANCE = 70
-/** Beim Wischen folgt der Inhalt dem Finger gedämpft */
-const SWIPE_FOLLOW_FACTOR = 0.4
+/** So weit seitlich (in Pixeln) beginnt der neue Monat, bevor er an seinen Platz gleitet */
+const MONTH_ENTER_DISTANCE = 64
 
 interface MonthViewProps {
   month: MonthKey
@@ -29,39 +29,34 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
   const transactions = useFinanceState((state) => state.transactions)
   const categories = useCategories()
   const [isImportOpen, setIsImportOpen] = useState(false)
-  /** Richtung des letzten Monatswechsels, bestimmt die Richtung der Animation */
-  const [slideDirection, setSlideDirection] = useState<'next' | 'previous' | null>(null)
 
   const monthTransactions = useMemo(() => filterByMonth(transactions, month), [transactions, month])
   const comparison = useMemo(() => compareWithPreviousMonth(transactions, month), [transactions, month])
   const categorySummaries = useMemo(() => summarizeByCategory(monthTransactions, categories), [monthTransactions, categories])
 
-  const goToMonth = (target: MonthKey) => {
-    if (target === month) return
-    setSlideDirection(target > month ? 'next' : 'previous')
-    onMonthChange(target)
-  }
   // Nach links wischen = nächster Monat, nach rechts = vorheriger (Einträge haben ihre eigene Wischgeste)
-  const { distance, swipeHandlers } = useSwipe({
+  const { swipeRef, swipeHandlers, enterFrom } = useSwipe<HTMLDivElement>({
     axis: 'x',
+    completionDistance: MONTH_SWIPE_DISTANCE,
     ignoreSelector: '[data-swipe-row]',
-    onSwipeEnd: (distance) => {
-      if (Math.abs(distance) >= MONTH_SWIPE_DISTANCE) goToMonth(shiftMonth(month, distance < 0 ? 1 : -1))
-    },
+    onComplete: (direction) => onMonthChange(shiftMonth(month, direction === -1 ? 1 : -1)),
   })
 
-  const slideAnimationClass =
-    slideDirection === 'next' ? 'animate-slide-from-right' : slideDirection === 'previous' ? 'animate-slide-from-left' : ''
+  // Der neue Monat kommt von der Seite, auf der er liegt, egal ob gewischt oder getippt wurde
+  const shownMonth = useRef(month)
+  useLayoutEffect(() => {
+    if (shownMonth.current === month) return
+    enterFrom(month > shownMonth.current ? MONTH_ENTER_DISTANCE : -MONTH_ENTER_DISTANCE)
+    shownMonth.current = month
+  })
 
   return (
     <div className="min-h-[70dvh] touch-pan-y space-y-4" data-testid="month-view" {...swipeHandlers}>
       <header className="flex items-center justify-between gap-2 pt-2">
         <div className="flex min-w-0 items-center gap-1">
-          <MonthStepButton label={t.month.previous} direction="previous" onClick={() => goToMonth(shiftMonth(month, -1))} />
-          <h1 key={month} className={`min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40 ${slideAnimationClass}`}>
-            {formatMonthLabel(month)}
-          </h1>
-          <MonthStepButton label={t.month.next} direction="next" onClick={() => goToMonth(shiftMonth(month, 1))} />
+          <MonthStepButton label={t.month.previous} direction="previous" onClick={() => onMonthChange(shiftMonth(month, -1))} />
+          <h1 className="min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40">{formatMonthLabel(month)}</h1>
+          <MonthStepButton label={t.month.next} direction="next" onClick={() => onMonthChange(shiftMonth(month, 1))} />
         </div>
         <SearchButton onClick={onOpenSearch} />
       </header>
@@ -71,7 +66,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       </div>
       {month !== getCurrentMonthKey() && (
         <button
-          onClick={() => goToMonth(getCurrentMonthKey())}
+          onClick={() => onMonthChange(getCurrentMonthKey())}
           className="-my-3 min-h-11 rounded-xl px-2 text-sm font-medium text-indigo-600 dark:text-indigo-400"
         >
           {t.month.toCurrent}
@@ -81,8 +76,8 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       {/* Am Desktop zweispaltig: links Überblick, rechts die Einträge */}
       <div
         key={month}
-        className={`space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6 lg:space-y-0 ${slideAnimationClass}`}
-        style={distance ? { transform: `translateX(${distance * SWIPE_FOLLOW_FACTOR}px)` } : undefined}
+        ref={swipeRef}
+        className="space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6 lg:space-y-0"
       >
         <MonthOverviewCard
           transactions={monthTransactions}
@@ -105,7 +100,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
           onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
         />
       </div>
-      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={goToMonth} />}
+      {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={onMonthChange} />}
     </div>
   )
 }

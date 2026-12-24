@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addEntry, entryList, monthExpenseTotal, openApp, swipe } from './helpers'
+import { addEntry, entryList, monthExpenseTotal, openApp, openCategories, swipe } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await openApp(page)
@@ -25,8 +25,26 @@ test('Eintrag nach links wischen löscht ihn ohne Rückfrage, aber mit Rückgän
 
 test('Kurzes Wischen löscht nichts', async ({ page }) => {
   await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
-  await swipe(entryList(page).getByRole('button', { name: /Socken/ }), -40)
+  const row = entryList(page).getByRole('button', { name: /Socken/ })
+  await swipe(row, -40, 0, { isSlow: true })
+  await expect(row).toHaveCSS('transform', 'none') // wieder an seinem Platz
   await expect(monthExpenseTotal(page)).toHaveText('10,00 €')
+})
+
+test('Schnelles Wischen löscht auch auf kurzer Strecke', async ({ page }) => {
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  await swipe(entryList(page).getByRole('button', { name: /Socken/ }), -70)
+  await expect(monthExpenseTotal(page)).toHaveText('0,00 €')
+})
+
+test('Eintrag bleibt, wenn das System abbricht, man zurückwischt oder ihn im Gleiten auffängt', async ({ page }) => {
+  await addEntry(page, { amount: '10', category: 'Shopping', note: 'Socken' })
+  const row = entryList(page).getByRole('button', { name: /Socken/ })
+  for (const ending of [{ isCancelled: true }, { isReversed: true }, { isCaught: true }]) {
+    await swipe(row, -150, 0, ending)
+    await expect(row).toHaveCSS('transform', 'none')
+    await expect(monthExpenseTotal(page)).toHaveText('10,00 €')
+  }
 })
 
 test('Seitlich wischen wechselt den Monat', async ({ page }) => {
@@ -57,4 +75,16 @@ test('Hinweis auf die Wischgeste erscheint am Touchscreen, bis man ihn bestätig
   await page.reload()
   await expect(entryList(page).getByText('Socken')).toBeVisible()
   await expect(hint).toBeHidden()
+})
+
+test('Wer beim Wischen das Verwerfen ablehnt, behält das Fenster mit seinen Änderungen', async ({ page }) => {
+  await openCategories(page)
+  await page.getByRole('button', { name: /Shopping/ }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill('Kleidung')
+  page.removeAllListeners('dialog')
+  page.once('dialog', (question) => void question.dismiss())
+  await swipe(dialog.getByTestId('sheet-grabber'), 0, 150)
+  await expect(dialog.getByLabel('Name')).toHaveValue('Kleidung')
+  await expect(dialog.getByLabel('Name')).toBeInViewport()
 })

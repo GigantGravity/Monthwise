@@ -89,7 +89,8 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   return (
     <div className="group/app min-h-dvh lg:flex">
       <SideNavigation {...navigation} />
-      <main className="safe-top mx-auto w-full max-w-2xl px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
+      {/* overflow-x-clip: beim Wischen gleitet der Monat seitlich hinaus */}
+      <main className="safe-top mx-auto w-full max-w-2xl overflow-x-clip px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
         {isSearchOpen ? (
           <SearchView
             filters={searchFilters}

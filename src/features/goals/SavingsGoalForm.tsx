@@ -53,9 +53,7 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
     onClose()
   }
 
-  function handleClose() {
-    if (!haveValuesChanged(initialValues, values) || confirm(t.goals.confirmDiscard)) onClose()
-  }
+  const canDiscardEdits = () => !haveValuesChanged(initialValues, values) || confirm(t.goals.confirmDiscard)
 
   function handleDelete() {
     if (savingsGoal.id && confirm(t.goals.confirmDelete(savingsGoal.name ?? ''))) {
@@ -67,7 +65,8 @@ export function SavingsGoalForm({ savingsGoal, onClose }: SavingsGoalFormProps) 
   return (
     <Sheet
       title={savingsGoal.id ? t.goals.editGoal : t.goals.newGoal}
-      onClose={handleClose}
+      onClose={onClose}
+      canClose={canDiscardEdits}
       footer={
         <div className="flex gap-3">
           {savingsGoal.id && (

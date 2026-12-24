@@ -124,32 +124,10 @@ textarea {
   animation: fade-in 0.2s ease-out;
 }
 
-/* Monatswechsel: der neue Monat gleitet aus der Wischrichtung herein */
-@keyframes slide-from-right {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-}
-@keyframes slide-from-left {
-  from {
-    opacity: 0;
-    transform: translateX(-32px);
-  }
-}
-.animate-slide-from-right {
-  animation: slide-from-right 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.animate-slide-from-left {
-  animation: slide-from-left 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
 /* Wer in den Systemeinstellungen weniger Bewegung wünscht, bekommt keine Animationen */
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet,
-  .animate-fade,
-  .animate-slide-from-right,
-  .animate-slide-from-left {
+  .animate-fade {
     animation: none;
   }
 }
