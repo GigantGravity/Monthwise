@@ -14,13 +14,13 @@ export function PasswordInput(props: PasswordInputProps) {
 
   return (
     <div className="relative">
-      <input {...props} type={isVisible ? 'text' : 'password'} className="field pr-12" />
+      <input {...props} type={isVisible ? 'text' : 'password'} className="field pr-12 aria-invalid:ring-2 aria-invalid:ring-rose-500" />
       <button
         type="button"
         onClick={() => setIsVisible((wasVisible) => !wasVisible)}
         aria-label={isVisible ? t.auth.hidePassword : t.auth.showPassword}
         aria-pressed={isVisible}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
       >
         <svg
           viewBox="0 0 24 24"
