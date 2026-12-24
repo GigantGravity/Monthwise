@@ -33,10 +33,11 @@ export const SAVINGS_CATEGORY_TEMPLATES: Record<SavingsBookingDirection, Pick<Ca
 }
 
 const normalizeName = (name: string) => name.trim().toLocaleLowerCase('de-DE')
+export const isSameName = (a: string, b: string) => normalizeName(a) === normalizeName(b)
 
 /** Vorhandene Kategorie gleicher Art und gleichen Namens, z. B. wenn der Nutzer „Sparen“ schon selbst angelegt hat */
 export const findCategoryByName = (categories: Category[], { name, kind }: { name: string; kind: EntryKind }) =>
-  categories.find((category) => category.kind === kind && normalizeName(category.name) === normalizeName(name))
+  categories.find((category) => category.kind === kind && isSameName(category.name, name))
 
 /** Ohne Einzahlungen und Entnahmen fürs Sparen: Zurückgelegtes Geld ist weder ausgegeben noch neu eingenommen */
 export function excludeSavings(transactions: Transaction[], categories: Category[]): Transaction[] {
@@ -108,4 +109,4 @@ export function sortSavingsGoals(savingsGoals: SavingsGoal[], savedAmounts: Map<
 
 /** Zwei Ziele mit gleichem Namen könnte man in Einträgen nicht unterscheiden */
 export const isSavingsGoalNameTaken = (savingsGoals: SavingsGoal[], name: string, ownId?: string) =>
-  savingsGoals.some((savingsGoal) => savingsGoal.id !== ownId && normalizeName(savingsGoal.name) === normalizeName(name))
+  savingsGoals.some((savingsGoal) => savingsGoal.id !== ownId && isSameName(savingsGoal.name, name))

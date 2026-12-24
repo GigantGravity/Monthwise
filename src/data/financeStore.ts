@@ -7,6 +7,7 @@ import { convertToPrimaryCurrency, getPrimaryCurrency } from '../domain/primaryC
 import { findCategoryByName, SAVINGS_CATEGORY_TEMPLATES, type SavingsBookingDirection } from '../domain/savingsGoals'
 import { createStableId } from '../domain/stableId'
 import { USER_SETTINGS_ID, type Category, type FinanceData, type SavingsGoal, type Transaction } from '../domain/types'
+import { planRestore, type Backup } from './backup'
 import { completeCachedChange, completeCachedData } from './currencyDefaults'
 import { applyChange, enqueueChange, isOutdated, type EntityChange } from './entityChange'
 import { EXCHANGE_RATES } from './exchangeRates'
@@ -329,6 +330,25 @@ export class FinanceStore {
     if (!this.repository) throw new Error('Kein Konto verbunden')
     await this.repository.deleteAccount()
     this.clearLocalData()
+  }
+
+  /** Löscht alles, was ohne Konto auf diesem Gerät gespeichert ist, und beginnt von vorn */
+  deleteDataWithoutAccount() {
+    this.clearLocalData()
+    return this.start(null)
+  }
+
+  /** Was beim Wiederherstellen dazukäme */
+  planRestore(backup: Backup): Promise<EntityChange[]> {
+    // Im Konto neue IDs: Die alten können noch einem anderen Konto gehören, dann lehnt die Datenbank sie ab.
+    // Ohne Konto bleiben sie gleich, damit eine spätere Anmeldung nichts verdoppelt.
+    const createId = (id: string) => (this.repository ? createStableId(`${this.cacheId}:restore:${id}`) : Promise.resolve(id))
+    return planRestore(this.storedData, backup, createId)
+  }
+
+  /** Ergänzt, was in der Sicherung steht und hier fehlt */
+  async restoreBackup(backup: Backup) {
+    return this.commitChanges(await this.planRestore(backup))
   }
 
   // ---- intern ----

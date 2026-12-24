@@ -72,6 +72,9 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Kategorien-Seite:** oben das verbrauchte Gesamtbudget, dann Kategorien mit Budget nach Auslastung, danach die übrigen (`createCategoryOverview`). Budgets sehen überall gleich aus (`BudgetLine`).
 - **Kategorie bearbeiten:** Name und Budget zuerst, Farbe und Symbol erst nach dem Aufklappen. Die Art lässt sich nur ohne Einträge ändern, gleiche Namen je Art sind nicht erlaubt (der Sync würde sie zusammenführen). Beim Löschen können die Einträge in eine andere Kategorie umziehen.
 - **Sparziele:** Buchungen klappen am Ziel auf und führen zum Eintrag. Einträge eines Sparziels behalten ihre Art, sonst würde aus einer Einzahlung eine Entnahme. Buchen geht nachträglich, aber nicht für die Zukunft, danach steht „Rückgängig“ (`UndoToast`). Der nötige Monatsbetrag erscheint nur mit Zieldatum (`calculateSavingsPlan`). Offene Ziele stehen vor erreichten. Symbole sind dieselben Zeichnungen wie bei Kategorien.
+- **Einstellungen:** Häufiges steht oben (Kategorien, Import), endgültiges Löschen allein ganz unten und nur nach Eintippen eines Worts. Texte passen zur Nutzung mit oder ohne Konto.
+- **Abmelden** gilt nur für dieses Gerät und muss auch ohne Verbindung klappen (`signOut` mit `scope: 'local'`).
+- **Sicherung wiederherstellen** (`src/data/backup.ts`) ergänzt nur Fehlendes und ändert nichts Vorhandenes. Die Datei wird wie eine fremde Eingabe geprüft. Bekommen Datensätze neue Felder, dort die Prüfung und in `currencyDefaults.ts` den Standardwert für ältere Sicherungen ergänzen.
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.

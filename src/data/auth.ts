@@ -35,8 +35,9 @@ export async function signUp(email: string, password: string): Promise<AuthResul
   return error ? toFailure(error) : { ok: true, needsEmailConfirmation: !data.session }
 }
 
+/** Nur auf diesem Gerät: Das klappt auch ohne Verbindung, und andere Geräte bleiben angemeldet */
 export async function signOut() {
-  await requireClient().auth.signOut()
+  await requireClient().auth.signOut({ scope: 'local' })
 }
 
 export async function getSession(): Promise<Session | null> {
