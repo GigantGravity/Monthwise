@@ -257,6 +257,21 @@ describe('FinanceStore', () => {
     expect(repository.data.transactions.map((transaction) => transaction.id).sort()).toEqual([first, second, third].sort())
   })
 
+  it('verschiebt beim Löschen einer Kategorie ihre Einträge auf Wunsch in eine andere', async () => {
+    repository.data = { categories: [], transactions: [], savingsGoals: [], userSettings: [] } // legt die Standardkategorien an
+    await store.start(repository, 'user-1')
+    const [category, replacement, unrelated] = store.getState().categories
+    await store.saveTransactions([
+      { ...transactionInput, categoryId: category.id },
+      { ...transactionInput, categoryId: unrelated.id },
+    ])
+
+    await store.deleteCategory(category.id, replacement.id)
+
+    expect(repository.data.transactions.map(({ categoryId }) => categoryId)).toEqual([replacement.id, unrelated.id])
+    expect(repository.data.categories.some(({ id }) => id === category.id)).toBe(false)
+  })
+
   it('holt Einträge ohne Kategorie zurück, wenn sie inzwischen gelöscht wurde', async () => {
     await store.start(repository, 'user-1')
     const [category] = store.getState().categories

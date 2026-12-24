@@ -14,6 +14,7 @@ test('eigenes Symbol für eine Kategorie auswählen und behalten', async ({ page
   await openCategories(page)
 
   let dialog = await editFoodCategory(page)
+  await dialog.getByRole('button', { name: 'Farbe und Symbol ändern' }).click()
   const symbols = dialog.getByRole('radiogroup', { name: 'Symbol' })
   await expect(symbols.getByRole('radio', { name: 'Lebensmittel' })).toHaveAttribute('aria-checked', 'true')
   await symbols.getByRole('radio', { name: 'Pizza' }).click()
@@ -22,6 +23,7 @@ test('eigenes Symbol für eine Kategorie auswählen und behalten', async ({ page
   await page.reload()
   await openCategories(page)
   dialog = await editFoodCategory(page)
+  await dialog.getByRole('button', { name: 'Farbe und Symbol ändern' }).click()
   await expect(dialog.getByRole('radio', { name: 'Pizza' })).toHaveAttribute('aria-checked', 'true')
 })
 

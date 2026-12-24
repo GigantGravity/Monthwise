@@ -1,12 +1,10 @@
 import { useId } from 'react'
 import { usePrimaryCurrency } from '../../data/store'
-import { calculateBudgetStatus, type BudgetStatus, type CategorySummary } from '../../domain/statistics'
+import type { CategorySummary } from '../../domain/statistics'
 import type { Transaction } from '../../domain/types'
 import { useI18n } from '../../i18n/useI18n'
+import { BudgetLine } from '../../ui/BudgetLine'
 import { CategoryIcon, getCategoryColor } from '../../ui/CategoryIcon'
-import { ProgressBar } from '../../ui/ProgressBar'
-
-const BUDGET_COLORS = { ok: '#64748b', warning: '#d97706', exceeded: '#e11d48' }
 
 interface CategoryRowProps {
   summary: CategorySummary
@@ -22,7 +20,6 @@ export function CategoryRow({ summary, isOpen, transactions, onToggle, onSelectT
   const primaryCurrency = usePrimaryCurrency()
   const entriesId = useId()
   const monthlyBudget = summary.category?.monthlyBudget ?? null
-  const budgetStatus = calculateBudgetStatus(summary.total, monthlyBudget)
 
   return (
     <li className={`rounded-2xl ${isOpen ? 'bg-slate-50 dark:bg-slate-800/50' : ''}`}>
@@ -40,8 +37,8 @@ export function CategoryRow({ summary, isOpen, transactions, onToggle, onSelectT
             <span className="min-w-0 flex-1 truncate font-medium">{summary.category?.name ?? t.common.uncategorized}</span>
             <span className="font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
           </span>
-          {budgetStatus && monthlyBudget ? (
-            <BudgetLine status={budgetStatus} monthlyBudget={monthlyBudget} />
+          {monthlyBudget ? (
+            <BudgetLine spent={summary.total} monthlyBudget={monthlyBudget} />
           ) : (
             <span className="text-muted block text-xs">{t.month.shareOfExpenses(formatPercent(summary.share))}</span>
           )}
@@ -50,33 +47,6 @@ export function CategoryRow({ summary, isOpen, transactions, onToggle, onSelectT
       </button>
       {isOpen && <CategoryEntries id={entriesId} transactions={transactions} onSelectTransaction={onSelectTransaction} />}
     </li>
-  )
-}
-
-/** Der Balken zeigt immer das verbrauchte Budget, nie den Anteil am Monat (den zeigt der Ring) */
-function BudgetLine({ status, monthlyBudget }: { status: BudgetStatus; monthlyBudget: number }) {
-  const { t, formatMoney } = useI18n()
-  const primaryCurrency = usePrimaryCurrency()
-  const level = status.isExceeded ? 'exceeded' : status.isWarning ? 'warning' : 'ok'
-  const levelClassName = {
-    ok: 'text-muted',
-    warning: 'font-medium text-amber-800 dark:text-amber-400',
-    exceeded: 'font-medium text-rose-700 dark:text-rose-400',
-  }[level]
-  return (
-    <>
-      <span className="my-1.5 block">
-        <ProgressBar ratio={status.usedRatio} color={BUDGET_COLORS[level]} />
-      </span>
-      <span className="flex flex-wrap justify-between gap-x-2 text-xs">
-        <span className="text-muted">{t.month.ofBudget(formatMoney(monthlyBudget, primaryCurrency))}</span>
-        <span className={levelClassName}>
-          {status.isExceeded
-            ? t.month.overBudget(formatMoney(-status.remaining, primaryCurrency))
-            : t.month.budgetLeft(formatMoney(status.remaining, primaryCurrency))}
-        </span>
-      </span>
-    </>
   )
 }
 

@@ -1,6 +1,12 @@
 import type { Category } from './types'
 
-const createDuplicateKey = (category: Category) => `${category.kind}:${category.name.trim().toLowerCase()}`
+type NamedCategory = Pick<Category, 'name' | 'kind'>
+
+const createDuplicateKey = (category: NamedCategory) => `${category.kind}:${category.name.trim().toLowerCase()}`
+
+/** Gleichnamige Kategorien derselben Art würden beim nächsten Sync zusammengeführt, deshalb gar nicht erst zulassen */
+export const isCategoryNameTaken = (categories: Category[], candidate: NamedCategory & { id?: string }) =>
+  categories.some((category) => category.id !== candidate.id && createDuplicateKey(category) === createDuplicateKey(candidate))
 
 /**
  * Findet Kategorien mit gleicher Art und gleichem Namen (z. B. wenn zwei Geräte gleichzeitig die
