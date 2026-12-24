@@ -21,12 +21,25 @@ export const CATEGORY_ICON_GROUPS: Array<{ area: CategoryArea; icons: string[] }
   { area: 'shopping', icons: ['shopping-bag', 'shirt', 'gift'] },
   {
     area: 'leisure',
-    icons: ['party', 'gamepad', 'clapperboard', 'dumbbell', 'football', 'music', 'palette', 'camera', 'fishing', 'swim-ring', 'ticket'],
+    icons: [
+      'party',
+      'gamepad',
+      'clapperboard',
+      'dumbbell',
+      'football',
+      'music',
+      'palette',
+      'camera',
+      'fishing',
+      'swim-ring',
+      'beach',
+      'ticket',
+    ],
   },
   { area: 'health', icons: ['first-aid', 'scissors', 'tooth', 'glasses', 'lotion', 'brain'] },
   { area: 'digital', icons: ['subscription', 'phone', 'laptop', 'cloud', 'headphones'] },
   { area: 'family', icons: ['baby-bottle', 'paw', 'books', 'graduation', 'teddy', 'heart-gift', 'ring'] },
-  { area: 'finance', icons: ['shield', 'receipt', 'bank', 'credit-card', 'town-hall', 'money-wings', 'piggy-bank', 'coin'] },
+  { area: 'finance', icons: ['shield', 'receipt', 'bank', 'credit-card', 'town-hall', 'money-wings', 'piggy-bank', 'coin', 'target'] },
   { area: 'income', icons: ['briefcase', 'cash', 'chart', 'freelancer', 'price-tag', 'refund'] },
   { area: 'other', icons: ['box'] },
 ]
@@ -39,7 +52,7 @@ export const DEFAULT_CATEGORY_ICON = 'box'
 /** Symbol für Einträge ohne Kategorie, nicht auswählbar */
 export const UNKNOWN_CATEGORY_ICON = 'unknown'
 
-/** Emojis der früheren Symbolauswahl. 📱 war das Symbol für „Abos & Verträge“, deshalb das Abo-Symbol. */
+/** Emojis der früheren Symbolauswahl für Kategorien und Sparziele. 📱 war das Symbol für „Abos & Verträge“, deshalb das Abo-Symbol. */
 export const LEGACY_EMOJI_ICONS: Record<string, string> = {
   '🏠': 'home',
   '💡': 'bulb',
@@ -80,6 +93,8 @@ export const LEGACY_EMOJI_ICONS: Record<string, string> = {
   '📷': 'camera',
   '🎣': 'fishing',
   '🏊': 'swim-ring',
+  '🛟': 'swim-ring',
+  '🏖️': 'beach',
   '🎟️': 'ticket',
   '💊': 'first-aid',
   '💇': 'scissors',
@@ -106,6 +121,7 @@ export const LEGACY_EMOJI_ICONS: Record<string, string> = {
   '💸': 'money-wings',
   '🐷': 'piggy-bank',
   '🪙': 'coin',
+  '🎯': 'target',
   '💼': 'briefcase',
   '💰': 'cash',
   '📈': 'chart',

@@ -9,7 +9,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Monatsübersicht: Ausgaben, Einnahmen, was übrig bleibt, Vergleich zum Vormonat
 - Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen klappt die Einträge der Kategorie auf
 - Monatsbudgets pro Kategorie mit Fortschrittsbalken und Warnung, sobald 80 % erreicht sind
-- Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken; Einzahlungen und Entnahmen erscheinen als Einträge in der Monatsübersicht
+- Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken, Buchungsverlauf und auf Wunsch Zieldatum samt nötigem Monatsbetrag; Einzahlungen und Entnahmen erscheinen als Einträge in der Monatsübersicht
 - Suche über alle Einträge nach Text (Notiz, Kategorie), Betrag und Zeitraum
 - Verlauf über 6, 12 oder 24 Monate, aufgeteilt nach Kategorien, mit Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Farbe und eigens gezeichneten Symbolen (alte Emoji-Symbole werden automatisch zugeordnet)
@@ -56,7 +56,7 @@ Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (prakt
 6. Unter **Authentication → Sign In / Providers → Email** dieselben Passwortregeln wie in der App einstellen: **Minimum password length** `8` und **Password requirements** „Lowercase, uppercase letters and digits“, dann **Save**. So gelten die Regeln auch, wenn jemand die App umgeht.
 7. `npm run dev` neu starten, Konto anlegen, fertig.
 
-**Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (zuletzt: neue Tabelle `user_settings` und Währungsspalten in `transactions`, `categories` und `savings_goals`), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
+**Nach einem Update:** Wenn sich `supabase/schema.sql` geändert hat (zuletzt: neue Spalte `target_date` in `savings_goals`), die Datei **vor dem Veröffentlichen** erneut im SQL Editor ausführen. Das ist unschädlich, bestehende Daten bleiben erhalten. Sonst kann die neue App-Version nicht synchronisieren.
 
 ## Online stellen (damit das iPhone die App erreicht)
 

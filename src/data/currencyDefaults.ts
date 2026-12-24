@@ -12,6 +12,7 @@ const completeTransaction = (transaction: Transaction): Transaction => ({
 const completeSavingsGoal = (savingsGoal: SavingsGoal): SavingsGoal => ({
   ...savingsGoal,
   currency: savingsGoal.currency ?? DEFAULT_CURRENCY,
+  targetDate: savingsGoal.targetDate ?? null, // kam später dazu
 })
 
 /** Ergänzt zwischengespeicherte Daten älterer App-Versionen */

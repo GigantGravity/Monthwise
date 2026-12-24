@@ -73,7 +73,7 @@ export function BankImportDialog({ onClose, onOpenMonth }: BankImportDialogProps
   }
 
   function undoImport() {
-    void financeStore.undoImport(importedEntries?.map((entry) => entry.id) ?? [])
+    void financeStore.undoCreation(importedEntries?.map((entry) => entry.id) ?? [])
     setImportedEntries(null)
   }
 

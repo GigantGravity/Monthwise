@@ -36,6 +36,7 @@ export interface SavingsGoalRow {
   target_amount: number | string
   saved_amount: number | string
   currency: Currency
+  target_date: string | null
   updated_at: string
 }
 
@@ -108,6 +109,7 @@ export const savingsGoalFromRow = (row: SavingsGoalRow): SavingsGoal => ({
   targetAmount: Number(row.target_amount),
   savedAmount: Number(row.saved_amount),
   currency: row.currency,
+  targetDate: row.target_date ?? null,
   updatedAt: row.updated_at,
 })
 
@@ -118,6 +120,7 @@ export const savingsGoalToRow = (savingsGoal: SavingsGoal): SavingsGoalRow => ({
   target_amount: savingsGoal.targetAmount,
   saved_amount: savingsGoal.savedAmount,
   currency: savingsGoal.currency,
+  target_date: savingsGoal.targetDate,
   updated_at: savingsGoal.updatedAt,
 })
 

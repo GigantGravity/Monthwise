@@ -99,7 +99,7 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
               />
             )}
             {activeTab === 'categories' && <CategoriesView month={displayedMonth} onBack={() => changeTab('settings')} />}
-            {activeTab === 'goals' && <SavingsGoalsView />}
+            {activeTab === 'goals' && <SavingsGoalsView onEditTransaction={setEditedTransaction} />}
             {activeTab === 'settings' && (
               <SettingsView
                 email={email}

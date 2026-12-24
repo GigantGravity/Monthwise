@@ -1,6 +1,25 @@
+import { resolveCategoryIcon } from './categoryIcons'
+import { countMonthsBetween } from './date'
 import type { Category, EntryKind, SavingsGoal, Transaction } from './types'
 
-export const SAVINGS_GOAL_ICONS = ['🎯', '🏖️', '✈️', '🚗', '🏠', '💻', '📱', '🎁', '💍', '🎓', '🛟', '🐷']
+/** Auswahl an Symbolen für Sparziele, dieselben Zeichnungen wie bei den Kategorien */
+export const SAVINGS_GOAL_ICONS = [
+  'target',
+  'beach',
+  'plane',
+  'car',
+  'home',
+  'laptop',
+  'phone',
+  'gift',
+  'ring',
+  'graduation',
+  'swim-ring',
+  'piggy-bank',
+]
+
+/** Früher gespeicherte Emojis als Symbol. 📱 war bei Sparzielen ein Handy, bei Kategorien ein Abo. */
+export const resolveSavingsGoalIcon = (icon: string): string => (icon === '📱' ? 'phone' : resolveCategoryIcon(icon))
 
 export type SavingsBookingDirection = 'deposit' | 'withdrawal'
 
@@ -39,8 +58,14 @@ export function calculateSavedAmounts(savingsGoals: SavingsGoal[], transactions:
   return savedAmounts
 }
 
+/** Ein- und Auszahlungen eines Ziels, neueste zuerst */
+export const findSavingsGoalBookings = (transactions: Transaction[], savingsGoalId: string): Transaction[] =>
+  transactions
+    .filter((transaction) => transaction.savingsGoalId === savingsGoalId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))
+
 export interface SavingsGoalProgress {
-  /** 0..1, über 1 wenn mehr gespart als geplant */
+  /** Mindestens 0, über 1 wenn mehr gespart als geplant */
   ratio: number
   /** Was noch fehlt, nie negativ */
   remaining: number
@@ -49,11 +74,38 @@ export interface SavingsGoalProgress {
 
 export function calculateSavingsGoalProgress(targetAmount: number, savedAmount: number): SavingsGoalProgress {
   return {
-    ratio: targetAmount ? savedAmount / targetAmount : 0,
-    remaining: Math.max(0, targetAmount - savedAmount),
+    ratio: targetAmount ? Math.max(0, savedAmount / targetAmount) : 0,
+    remaining: Math.max(0, Math.round((targetAmount - savedAmount) * 100) / 100),
     isReached: savedAmount >= targetAmount,
   }
 }
 
-/** Alphabetisch, damit die Reihenfolge auf allen Geräten gleich ist */
-export const sortSavingsGoals = (savingsGoals: SavingsGoal[]) => [...savingsGoals].sort((a, b) => a.name.localeCompare(b.name, 'de'))
+/** `monthlyAmount` in ganzen Einheiten aufgerundet, null wenn das Zieldatum schon vorbei ist */
+export interface SavingsPlan {
+  monthlyAmount: number | null
+}
+
+/** Was ab jetzt im Monat nötig ist, um das Ziel rechtzeitig zu erreichen. null ohne Zieldatum oder wenn nichts mehr fehlt. */
+export function calculateSavingsPlan(remaining: number, targetDate: string | null, today: string): SavingsPlan | null {
+  if (!targetDate || remaining <= 0) return null
+  if (targetDate < today) return { monthlyAmount: null }
+  // Der laufende Monat zählt nur, wenn sonst keiner bleibt, sonst wäre die Rate am Monatsende zu knapp
+  const months = Math.max(1, countMonthsBetween(today.slice(0, 7), targetDate.slice(0, 7)))
+  return { monthlyAmount: Math.ceil(remaining / months) }
+}
+
+/** Erst offene Ziele nach Zieldatum, dann erreichte. Der Name entscheidet zuletzt, damit die Reihenfolge überall gleich ist. */
+export function sortSavingsGoals(savingsGoals: SavingsGoal[], savedAmounts: Map<string, number>): SavingsGoal[] {
+  const isReached = ({ id, targetAmount, savedAmount }: SavingsGoal) => (savedAmounts.get(id) ?? savedAmount) >= targetAmount
+  const NO_DATE = '9999'
+  return [...savingsGoals].sort(
+    (a, b) =>
+      Number(isReached(a)) - Number(isReached(b)) ||
+      (a.targetDate ?? NO_DATE).localeCompare(b.targetDate ?? NO_DATE) ||
+      a.name.localeCompare(b.name, 'de'),
+  )
+}
+
+/** Zwei Ziele mit gleichem Namen könnte man in Einträgen nicht unterscheiden */
+export const isSavingsGoalNameTaken = (savingsGoals: SavingsGoal[], name: string, ownId?: string) =>
+  savingsGoals.some((savingsGoal) => savingsGoal.id !== ownId && normalizeName(savingsGoal.name) === normalizeName(name))

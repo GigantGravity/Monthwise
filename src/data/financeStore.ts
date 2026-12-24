@@ -28,6 +28,10 @@ export interface FinanceState extends FinanceData {
 // Beträge werden immer in der Primärwährung gespeichert, die Währung ergänzt der Store
 export type TransactionInput = Omit<Transaction, 'id' | 'updatedAt' | 'currency'> & { id?: string }
 export type CategoryInput = Omit<Category, 'id' | 'updatedAt' | 'sortOrder' | 'budgetCurrency'> & { id?: string; sortOrder?: number }
+/** Ein- oder Auszahlung. Die ID vergibt der Aufrufer, damit er die Buchung zurücknehmen kann. */
+export interface SavingsBooking extends Pick<Transaction, 'id' | 'amount' | 'date' | 'note'> {
+  direction: SavingsBookingDirection
+}
 export type SavingsGoalInput = Omit<SavingsGoal, 'id' | 'updatedAt' | 'currency'> & { id?: string }
 
 const EMPTY_DATA: FinanceData = { categories: [], transactions: [], savingsGoals: [], userSettings: [] }
@@ -185,8 +189,8 @@ export class FinanceStore {
     return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 
-  /** Entfernt gerade importierte Einträge wieder. Kein „Rückgängig“ dafür nötig, die Datei ist ja noch da. */
-  undoImport(ids: string[]) {
+  /** Nimmt gerade angelegte Einträge zurück (Import, Buchung), ohne sie als gelöscht zum Zurückholen anzubieten */
+  undoCreation(ids: string[]) {
     return this.commitChanges(ids.map((id) => ({ type: 'delete', entity: 'transactions', id })))
   }
 
@@ -257,7 +261,7 @@ export class FinanceStore {
    * Bucht einen Betrag für ein Sparziel als Eintrag, damit er in der Monatsübersicht erscheint.
    * Die Kategorie „Sparen“ bzw. „Aus Ersparnissen“ wird bei Bedarf angelegt.
    */
-  async bookSavingsAmount(savingsGoal: SavingsGoal, amount: number, direction: SavingsBookingDirection, date: string, note: string) {
+  async bookSavingsAmount(savingsGoal: SavingsGoal, { id, amount, direction, date, note }: SavingsBooking) {
     const template = SAVINGS_CATEGORY_TEMPLATES[direction]
     const existingCategory = findCategoryByName(this.state.categories, template)
     const category: Category = existingCategory ?? {
@@ -270,7 +274,7 @@ export class FinanceStore {
       updatedAt: new Date().toISOString(),
     }
     const transaction: Transaction = {
-      id: crypto.randomUUID(),
+      id,
       kind: template.kind,
       amount,
       currency: this.primaryCurrency,
