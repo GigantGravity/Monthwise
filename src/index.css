@@ -19,6 +19,17 @@ body {
   overscroll-behavior-y: none;
 }
 
+/*
+ * iOS startet die installierte App um die Höhe der Statusleiste zu kurz und vergrößert sie erst, wenn eine Seite höher ist.
+ * Auf kurzen Seiten stünde die Tab-Leiste bis dahin zu weit oben. 100dvh hilft nicht, das ist genau die zu kurze Höhe.
+ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    min-height: 100vh;
+  }
+}
+
 :root.dark {
   color-scheme: dark;
 }
