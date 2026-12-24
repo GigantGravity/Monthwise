@@ -97,7 +97,8 @@ export function BankImportDialog({ onClose, onOpenMonth }: BankImportDialogProps
   return (
     <Sheet
       title={t.import.title}
-      onClose={() => canDiscardEdits() && onClose()}
+      onClose={onClose}
+      canClose={canDiscardEdits}
       isWide
       footer={
         statement && (

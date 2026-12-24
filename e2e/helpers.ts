@@ -27,18 +27,57 @@ export async function addEntry(page: Page, { amount, category, note, kind = 'Aus
 export const monthExpenseTotal = (page: Page) => page.getByTestId('month-expense-total')
 export const entryList = (page: Page) => page.getByRole('region', { name: 'Einträge' })
 
+interface SwipeEnding {
+  /** Der Finger ruht vor dem Loslassen, es zählt also nur die Strecke */
+  isSlow?: boolean
+  /** Das System bricht die Geste ab, z. B. weil ein Anruf kommt */
+  isCancelled?: boolean
+  /** Kurz vor dem Loslassen wieder ein Stück zurückwischen */
+  isReversed?: boolean
+  /** Nach dem Loslassen das noch gleitende Element auffangen und zurückziehen */
+  isCaught?: boolean
+}
+
 /** Wischt mit dem Finger über ein Element (Strecke in Pixeln, negativ = nach links bzw. oben) */
-export async function swipe(locator: Locator, deltaX: number, deltaY = 0) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('Element ist nicht sichtbar')
-  const startX = box.x + box.width / 2
-  const startY = box.y + Math.min(box.height / 2, 20)
-  const pointer = { pointerType: 'touch', pointerId: 1, isPrimary: true, bubbles: true }
-  await locator.dispatchEvent('pointerdown', { ...pointer, clientX: startX, clientY: startY })
-  for (const step of [0.25, 0.5, 0.75, 1]) {
-    await locator.dispatchEvent('pointermove', { ...pointer, clientX: startX + deltaX * step, clientY: startY + deltaY * step })
-  }
-  await locator.dispatchEvent('pointerup', { ...pointer, clientX: startX + deltaX, clientY: startY + deltaY })
+export async function swipe(locator: Locator, deltaX: number, deltaY = 0, ending: SwipeEnding = {}) {
+  // Alles in einem Schritt im Browser: Die Geschwindigkeit zählt mit und darf nicht von der Rechnerlast abhängen
+  await locator.evaluate(
+    async (element, { deltaX, deltaY, isSlow, isCancelled, isReversed, isCaught }) => {
+      const wait = (duration: number) => new Promise((resolve) => setTimeout(resolve, duration))
+      const box = element.getBoundingClientRect()
+      const startX = box.x + box.width / 2
+      const startY = box.y + Math.min(box.height / 2, 20)
+      const dispatch = (type: string, progress: number) =>
+        element.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: 'touch',
+            pointerId: 1,
+            isPrimary: true,
+            bubbles: true,
+            clientX: startX + deltaX * progress,
+            clientY: startY + deltaY * progress,
+          }),
+        )
+      const move = async (steps: number[]) => {
+        for (const step of steps) {
+          dispatch('pointermove', step)
+          await wait(5)
+        }
+      }
+
+      dispatch('pointerdown', 0)
+      await move([0.25, 0.5, 0.75, 1])
+      if (isSlow || isReversed) await wait(150)
+      if (isReversed) await move([1, 0.9, 0.8])
+      dispatch(isCancelled ? 'pointercancel' : 'pointerup', isReversed ? 0.8 : 1)
+      if (!isCaught) return
+      await wait(40)
+      dispatch('pointerdown', 1)
+      await move([0.75, 0.5, 0.25, 0, -0.5])
+      dispatch('pointerup', -0.5)
+    },
+    { deltaX, deltaY, ...ending },
+  )
 }
 
 /** Am Desktop direkt in der Seitenleiste, auf dem Handy unter „Mehr“ */

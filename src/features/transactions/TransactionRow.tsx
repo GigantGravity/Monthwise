@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useRef, type RefObject } from 'react'
 import type { Category, Transaction } from '../../domain/types'
 import { useI18n } from '../../i18n/useI18n'
 import { CategoryIcon } from '../../ui/CategoryIcon'
@@ -6,6 +6,7 @@ import { useSwipe } from '../../ui/useSwipe'
 
 /** Ab dieser Strecke (in Pixeln) nach links wird beim Loslassen gelöscht */
 const DELETE_SWIPE_DISTANCE = 90
+const LEFT_ONLY = { min: -Infinity, max: 0 }
 
 interface TransactionRowProps {
   transaction: Transaction
@@ -19,32 +20,29 @@ interface TransactionRowProps {
 /** Eintrag in der Liste: antippen zum Bearbeiten, nach links wischen zum Löschen */
 export function TransactionRow({ transaction, category, selection, onClick, onDelete }: TransactionRowProps) {
   const { t } = useI18n()
-  const { distance, isSwiping, swipeHandlers } = useSwipe({
+  const deleteAreaRef = useRef<HTMLDivElement>(null)
+  const { swipeRef, swipeHandlers } = useSwipe<HTMLButtonElement>({
     axis: 'x',
+    bounds: LEFT_ONLY,
+    completionDistance: DELETE_SWIPE_DISTANCE,
     isEnabled: !selection,
-    onSwipeEnd: (swipedDistance) => {
-      if (swipedDistance <= -DELETE_SWIPE_DISTANCE) onDelete()
+    onComplete: onDelete,
+    onMove: (position) => {
+      deleteAreaRef.current?.toggleAttribute('data-open', position < 0)
+      deleteAreaRef.current?.toggleAttribute('data-ready', position <= -DELETE_SWIPE_DISTANCE)
     },
   })
-  const offset = Math.min(0, distance)
 
   return (
     <div data-swipe-row className="relative touch-pan-y overflow-hidden rounded-2xl" {...swipeHandlers}>
       <div
+        ref={deleteAreaRef}
         aria-hidden
-        className={`absolute inset-0 flex items-center justify-end rounded-2xl px-5 text-sm font-semibold text-white transition-colors ${
-          offset <= -DELETE_SWIPE_DISTANCE ? 'bg-rose-600' : 'bg-rose-400'
-        } ${offset === 0 ? 'invisible' : ''}`}
+        className="invisible absolute inset-0 flex items-center justify-end rounded-2xl bg-rose-400 px-5 text-sm font-semibold text-white transition-colors data-open:visible data-ready:bg-rose-600"
       >
         {t.common.delete}
       </div>
-      <TransactionRowButton
-        transaction={transaction}
-        category={category}
-        selection={selection}
-        onClick={onClick}
-        style={{ transform: `translateX(${offset}px)`, transition: isSwiping ? 'none' : 'transform 200ms ease-out' }}
-      />
+      <TransactionRowButton transaction={transaction} category={category} selection={selection} onClick={onClick} buttonRef={swipeRef} />
     </div>
   )
 }
@@ -54,8 +52,8 @@ function TransactionRowButton({
   category,
   selection,
   onClick,
-  style,
-}: Omit<TransactionRowProps, 'onDelete'> & { style: CSSProperties }) {
+  buttonRef,
+}: Omit<TransactionRowProps, 'onDelete'> & { buttonRef: RefObject<HTMLButtonElement | null> }) {
   const { t, formatMoney, formatShortDate } = useI18n()
   const categoryName = category?.name ?? t.common.uncategorized
   const isIncome = transaction.kind === 'income'
@@ -63,7 +61,7 @@ function TransactionRowButton({
   const amountText = `${isIncome ? '+' : '−'}${formatMoney(transaction.amount, transaction.currency)}`
   return (
     <button
-      style={style}
+      ref={buttonRef}
       onClick={onClick}
       role={selection ? 'checkbox' : undefined}
       aria-checked={selection ? selection.isSelected : undefined}
