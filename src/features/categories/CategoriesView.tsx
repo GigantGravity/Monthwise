@@ -1,17 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useFinanceState, usePrimaryCurrency } from '../../data/store'
+import { useFinanceState } from '../../data/store'
+import { createCategoryOverview } from '../../domain/categoryOverview'
 import type { MonthKey } from '../../domain/date'
 import { filterByMonth } from '../../domain/statistics'
-import type { Category, EntryKind } from '../../domain/types'
+import type { Category } from '../../domain/types'
 import { useCategories, useI18n } from '../../i18n/useI18n'
-import { CategoryIcon } from '../../ui/CategoryIcon'
-import { RichText } from '../../ui/RichText'
 import { CategoryForm } from './CategoryForm'
-
-const SECTIONS: Array<{ kind: EntryKind; title: 'expenses' | 'incomes' }> = [
-  { kind: 'expense', title: 'expenses' },
-  { kind: 'income', title: 'incomes' },
-]
+import { CategorySection } from './CategorySection'
 
 interface CategoriesViewProps {
   month: MonthKey
@@ -19,78 +14,71 @@ interface CategoriesViewProps {
   onBack: () => void
 }
 
+/** Kategorien verwalten und sehen, wie weit die Budgets des Monats verbraucht sind */
 export function CategoriesView({ month, onBack }: CategoriesViewProps) {
-  const { t, formatMoney } = useI18n()
-  const primaryCurrency = usePrimaryCurrency()
+  const { t, formatMonthLabel } = useI18n()
   const categories = useCategories()
   const transactions = useFinanceState((state) => state.transactions)
   const [editedCategory, setEditedCategory] = useState<Partial<Category> | null>(null)
-
-  const totalsByCategoryId = useMemo(() => {
-    const totals = new Map<string, number>()
-    for (const transaction of filterByMonth(transactions, month)) {
-      if (transaction.categoryId) totals.set(transaction.categoryId, (totals.get(transaction.categoryId) ?? 0) + transaction.amount)
+  const { expenses, incomes } = useMemo(() => {
+    const monthTransactions = filterByMonth(transactions, month)
+    return {
+      expenses: createCategoryOverview(monthTransactions, categories, 'expense'),
+      incomes: createCategoryOverview(monthTransactions, categories, 'income'),
     }
-    return totals
-  }, [transactions, month])
-
-  const totalMonthlyBudget = categories.reduce((sum, category) => sum + (category.monthlyBudget ?? 0), 0)
+  }, [transactions, categories, month])
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-1">
+      <header className="flex items-center justify-between gap-2 pt-2">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             onClick={onBack}
             aria-label={t.categories.back}
-            className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-slate-500 hover:bg-black/5 lg:hidden dark:hover:bg-white/10"
+            className="text-muted -ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-black/5 lg:hidden dark:hover:bg-white/10"
           >
-            ‹
+            <BackArrow />
           </button>
-          <h1 className="text-2xl font-bold">{t.categories.title}</h1>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold">{t.categories.title}</h1>
+            <p className="text-muted text-sm">{t.categories.amountsIn(formatMonthLabel(month))}</p>
+          </div>
         </div>
-        <button onClick={() => setEditedCategory({ kind: 'expense' })} className="btn-ghost py-2! text-sm">
+        <button
+          onClick={() => setEditedCategory({ kind: 'expense' })}
+          className="btn-ghost min-h-11 shrink-0 bg-white! py-2! text-sm shadow-sm ring-1 ring-black/5 dark:bg-slate-800! dark:ring-white/10"
+        >
           {t.categories.add}
         </button>
       </header>
-      {totalMonthlyBudget > 0 && (
-        <p className="px-1 text-sm text-slate-500">
-          <RichText
-            text={t.categories.totalBudget(formatMoney(totalMonthlyBudget, primaryCurrency))}
-            boldClassName="text-slate-700 dark:text-slate-200"
-          />
-        </p>
-      )}
 
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-        {SECTIONS.map(({ kind, title }) => (
-          <section key={kind} className="card p-2!" aria-label={t.common[title]}>
-            <h2 className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.common[title]}</h2>
-            {categories
-              .filter((category) => category.kind === kind)
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((category) => (
-                <button
-                  key={category.id}
-                  onClick={() => setEditedCategory(category)}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                >
-                  <CategoryIcon category={category} />
-                  <span className="flex-1 font-medium">{category.name}</span>
-                  <span className="text-right text-sm text-slate-500">
-                    {formatMoney(totalsByCategoryId.get(category.id) ?? 0, primaryCurrency)}
-                    {category.monthlyBudget && (
-                      <span className="block text-xs">{t.categories.ofBudget(formatMoney(category.monthlyBudget, primaryCurrency))}</span>
-                    )}
-                  </span>
-                </button>
-              ))}
-          </section>
-        ))}
+        <CategorySection
+          title={t.common.expenses}
+          overview={expenses}
+          hint={expenses.overall ? undefined : t.categories.budgetTip}
+          onSelect={setEditedCategory}
+        />
+        <CategorySection title={t.common.incomes} overview={incomes} onSelect={setEditedCategory} />
       </div>
-
-      <p className="px-1 text-xs text-slate-400">{t.categories.budgetTip}</p>
       {editedCategory && <CategoryForm category={editedCategory} onClose={() => setEditedCategory(null)} />}
     </div>
+  )
+}
+
+function BackArrow() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m15 6-6 6 6 6" />
+    </svg>
   )
 }

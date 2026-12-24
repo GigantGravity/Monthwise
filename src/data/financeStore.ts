@@ -225,8 +225,18 @@ export class FinanceStore {
     return this.commitChange({ type: 'upsert', entity: 'categories', record })
   }
 
-  deleteCategory(id: string) {
-    return this.commitChange({ type: 'delete', entity: 'categories', id })
+  /** Die Einträge ziehen in die Kategorie `replacementId` um oder bleiben ohne Kategorie */
+  deleteCategory(id: string, replacementId: string | null = null) {
+    const updatedAt = new Date().toISOString()
+    const movedTransactions = replacementId ? this.storedData.transactions.filter(({ categoryId }) => categoryId === id) : []
+    return this.commitChanges([
+      ...movedTransactions.map((transaction): EntityChange => ({
+        type: 'upsert',
+        entity: 'transactions',
+        record: { ...transaction, categoryId: replacementId, updatedAt },
+      })),
+      { type: 'delete', entity: 'categories', id },
+    ])
   }
 
   saveSavingsGoal(input: SavingsGoalInput) {
