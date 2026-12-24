@@ -36,6 +36,23 @@ test('Kleine Kategorien sind zusammengefasst und lassen sich einblenden', async 
   await expect(breakdown.getByRole('button', { name: /Reisen/ })).toBeHidden()
 })
 
+test('Einnahmen und Rest bleiben in der Karte, auch wenn neben dem Ring kein Platz ist', async ({ page }) => {
+  await openApp(page)
+  await addEntry(page, { amount: '2650', category: 'Gehalt', kind: 'Einnahme' })
+  await addEntry(page, { amount: '485000', category: 'Wohnen' })
+  const summary = page.getByRole('region', { name: 'Monatssumme' })
+
+  for (const width of [320, 375, 1024, 1180]) {
+    await page.setViewportSize({ width, height: 800 })
+    const card = (await summary.boundingBox())!
+    for (const amount of ['2.650,00', '−482.350,00']) {
+      const box = (await summary.getByText(amount).boundingBox())!
+      expect(box.x, `${amount} bei ${width}px`).toBeGreaterThanOrEqual(card.x)
+      expect(box.x + box.width, `${amount} bei ${width}px`).toBeLessThanOrEqual(card.x + card.width + 0.5)
+    }
+  }
+})
+
 test('Voller Monat zeigt zuerst die neuesten Einträge, die Summe zählt alle', async ({ page }) => {
   await openApp(page)
   await page.getByRole('button', { name: 'Kontoauszug importieren' }).click()

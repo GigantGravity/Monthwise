@@ -143,14 +143,26 @@ describe('compareWithPreviousMonth', () => {
     expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2026, 11, 10))).toEqual({
       previousMonth: '2026-11',
       changeRatio: 0.5,
+      isMuchMore: false,
       untilDay: 10,
     })
   })
 
   it('vergleicht abgeschlossene Monate und den letzten Tag mit dem ganzen Vormonat', () => {
-    const expected = { previousMonth: '2026-11', changeRatio: -0.5, untilDay: null }
+    const expected = { previousMonth: '2026-11', changeRatio: -0.5, isMuchMore: false, untilDay: null }
     expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2027, 0, 3))).toEqual(expected)
     expect(compareWithPreviousMonth(transactions, '2026-12', new Date(2026, 11, 31))).toEqual(expected)
+  })
+
+  it('erkennt, wenn der Vormonat für eine Prozentzahl zu klein war', () => {
+    const compare = (amount: number) =>
+      compareWithPreviousMonth(
+        [buildTransaction({ date: '2026-11-05', amount: 10 }), buildTransaction({ date: '2026-12-03', amount })],
+        '2026-12',
+        new Date(2027, 0, 3),
+      )
+    expect(compare(109)).toMatchObject({ isMuchMore: false })
+    expect(compare(110)).toMatchObject({ isMuchMore: true })
   })
 
   it('liefert null ohne Vergleichswert und für künftige Monate', () => {

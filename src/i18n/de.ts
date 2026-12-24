@@ -142,6 +142,8 @@ export const de = {
     search: 'Einträge suchen',
     total: 'Monatssumme',
     left: 'Übrig',
+    muchMoreThanPrevious: (previousMonth: string, untilDay: number | null) =>
+      (untilDay ? `Bis zum ${untilDay}.: ` : '') + `deutlich mehr als im ${previousMonth}`,
     comparedToPrevious: (change: string, direction: number, previousMonth: string, untilDay: number | null) =>
       (untilDay ? `Bis zum ${untilDay}.: ` : '') +
       (direction === 0

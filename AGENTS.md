@@ -63,8 +63,9 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Ring als Mittelpunkt:** Die Monatsübersicht beginnt mit dem Ring aus dem App-Icon, in der Mitte die Ausgaben, direkt darunter die größten Kategorien. Am Handy müssen Kategorien ohne Scrollen sichtbar sein. Keine Farbverlauf-Karte darüber.
 - **Nur die größten fünf Kategorien** stehen einzeln im Ring und in der Liste, dazu alle mit Budget-Warnung. Der Rest ist als „weitere Kategorien“ zusammengefasst (`splitCategorySummaries`).
 - **Ein Maßstab je Darstellung:** Der Ring zeigt Anteile am Monat, Balken in der Monatsübersicht nur das verbrauchte Budget.
+- **Wenig Platz in der Monatsübersicht:** Passen Einnahmen und „Übrig“ nicht neben den Ring, stehen sie darunter (`MonthSummary`, abhängig von der Breite der Karte und der Länge der Beträge). Beträge werden nie gekürzt, Kategorienamen bekommen bis zu zwei Zeilen, Notizen in der Liste bleiben einzeilig.
 - **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
-- **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
+- **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`). Ab 1000 % steht „deutlich mehr“ statt einer Zahl.
 - **Verlauf:** Ein Balken je Monat, aufgeteilt in die Farben der größten Kategorien wie im Ring, Einnahmen nur als Linie. Ein Tipp auf einen Monat zeigt erst die Beträge, „Monat öffnen“ führt hin. Ein Tipp auf eine Kategorie zeigt nur ihre Entwicklung.
 - **Durchschnitte** rechnen nur mit abgeschlossenen Monaten (`findCompletedMonths`). In der Sparquote zählt Sparen nicht als Ausgabe (`excludeSavings`).
 - **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen. Lange Listen zeigen zuerst die neuesten Tage (`PagedTransactionList`), Summen zählen immer alles.

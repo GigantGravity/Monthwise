@@ -132,6 +132,7 @@ export const en: Translations = {
     search: 'Search entries',
     total: 'Month total',
     left: 'Left over',
+    muchMoreThanPrevious: (previousMonth, untilDay) => (untilDay ? `By day ${untilDay}: ` : '') + `much more than in ${previousMonth}`,
     comparedToPrevious: (change, direction, previousMonth, untilDay) =>
       (untilDay ? `By day ${untilDay}: ` : '') +
       (direction === 0 ? `about the same as in ${previousMonth}` : `${change} ${direction > 0 ? 'more' : 'less'} than in ${previousMonth}`),

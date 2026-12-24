@@ -4,6 +4,8 @@ import type { CategorySummary } from '../../domain/statistics'
 import { getCategoryColor } from '../../ui/CategoryIcon'
 
 const OTHERS_ID = 'others'
+/** Darunter ist ein Stück schmaler als seine Rundung und würde zu einem schiefen Strich */
+const TINY_SHARE = 0.015
 
 interface SpendingRingProps {
   label: string
@@ -27,11 +29,15 @@ export function SpendingRing({
   onToggleCategory,
   onToggleOthers,
 }: SpendingRingProps) {
-  const slices = summaries.map(({ id, total, category }) => ({ id, total, color: getCategoryColor(category) }))
-  if (othersTotal > 0) slices.push({ id: OTHERS_ID, total: othersTotal, color: OTHER_CATEGORIES_COLOR })
+  const parts = summaries.map(({ id, total, category }) => ({ id, total, color: getCategoryColor(category) }))
+  if (othersTotal > 0) parts.push({ id: OTHERS_ID, total: othersTotal, color: OTHER_CATEGORIES_COLOR })
+
+  const overallTotal = parts.reduce((sum, part) => sum + part.total, 0)
+  const isTiny = (part: { total: number }) => part.total / overallTotal < TINY_SHARE
+  const slices = parts.map((part) => ({ ...part, cornerRadius: parts.length === 1 ? 0 : isTiny(part) ? 1 : 8 }))
 
   return (
-    <div className="relative h-44 w-44 shrink-0">
+    <div className="@container relative aspect-square w-44 max-w-full shrink-0">
       {slices.length === 0 ? (
         <div className="h-full w-full rounded-full border-[20px] border-slate-100 dark:border-slate-800" />
       ) : (
@@ -47,7 +53,7 @@ export function SpendingRing({
                 startAngle={90}
                 endAngle={-270}
                 paddingAngle={slices.length > 1 ? 3 : 0}
-                cornerRadius={slices.length > 1 ? 8 : 0}
+                minAngle={slices.some(isTiny) ? 2 : 0}
                 stroke="none"
                 rootTabIndex={-1}
                 isAnimationActive={false}
@@ -68,9 +74,9 @@ export function SpendingRing({
       )}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
         <p className="text-muted text-xs">{label}</p>
-        {/* Lange Beträge (z. B. "123.456,78 €") müssen in den Ring passen */}
+        {/* Lange Beträge (z. B. "123.456,78 €") müssen in den Ring passen, auch bei sehr großer Schrift */}
         <p
-          className={`font-bold tracking-tight tabular-nums ${amount.length > 11 ? 'text-base' : 'text-xl'}`}
+          className={`font-bold tracking-tight tabular-nums ${amount.length > 11 ? 'text-[min(1rem,9.1cqw)]' : 'text-[min(1.25rem,11.4cqw)]'}`}
           data-testid="month-expense-total"
         >
           {amount}
