@@ -13,6 +13,7 @@ import { useSession } from '../features/auth/useSession'
 import { CategoriesView } from '../features/categories/CategoriesView'
 import { SavingsGoalsView } from '../features/goals/SavingsGoalsView'
 import { MonthView } from '../features/month/MonthView'
+import { EMPTY_SEARCH_FILTERS } from '../features/search/searchFilters'
 import { SearchView } from '../features/search/SearchView'
 import { SettingsView } from '../features/settings/SettingsView'
 import { TransactionForm } from '../features/transactions/TransactionForm'
@@ -65,10 +66,17 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
   // Hier statt im Verlauf, damit die Wahl beim Wechseln der Ansicht erhalten bleibt
   const [trendRange, setTrendRange] = useState(12)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  // Bleibt beim Wechsel in einen anderen Bereich erhalten, erst „Suche schließen“ verwirft sie
+  const [searchFilters, setSearchFilters] = useState(EMPTY_SEARCH_FILTERS)
 
   function changeTab(tab: AppTab) {
     setIsSearchOpen(false)
     setActiveTab(tab)
+  }
+
+  function closeSearch() {
+    setIsSearchOpen(false)
+    setSearchFilters(EMPTY_SEARCH_FILTERS)
   }
 
   function openMonth(month: MonthKey) {
@@ -83,7 +91,12 @@ function MainLayout({ email, onSignInRequested }: MainLayoutProps) {
       <SideNavigation {...navigation} />
       <main className="safe-top mx-auto w-full max-w-2xl px-4 pb-32 lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
         {isSearchOpen ? (
-          <SearchView onClose={() => setIsSearchOpen(false)} onEditTransaction={setEditedTransaction} />
+          <SearchView
+            filters={searchFilters}
+            onFiltersChange={setSearchFilters}
+            onClose={closeSearch}
+            onEditTransaction={setEditedTransaction}
+          />
         ) : (
           <>
             {activeTab === 'month' && (

@@ -47,10 +47,7 @@ export function AuthScreen({ onUseWithoutAccount }: { onUseWithoutAccount: () =>
       {step === 'emailSent' && <EmailSentCard email={email.trim()} purpose={emailPurpose} onBack={() => changeStep('credentials')} />}
       {isStart && (
         <div className="space-y-2 text-center">
-          <button
-            onClick={onUseWithoutAccount}
-            className="btn w-full bg-white text-slate-800 ring-1 ring-black/10 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100 dark:ring-white/15 dark:hover:bg-slate-800"
-          >
+          <button onClick={onUseWithoutAccount} className="btn-outline w-full">
             {t.auth.useWithoutAccount}
           </button>
           <p className="text-muted px-2 text-sm text-balance">{t.auth.withoutAccountHint}</p>

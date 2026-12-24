@@ -53,7 +53,10 @@ export function formatDayLabel(isoDate: string, language: Language, today: Date 
   if (isoDate === toISODate(today)) return formatRelativeDay(0, language)
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
   if (isoDate === toISODate(yesterday)) return formatRelativeDay(-1, language)
-  return parseISODate(isoDate).toLocaleDateString(LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = parseISODate(isoDate)
+  // Nur in anderen Jahren nötig, dort aber wichtig, z. B. bei der Suche über mehrere Jahre
+  const year = date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+  return date.toLocaleDateString(LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long', year })
 }
 
 /** Standard-Datum für einen neuen Eintrag: heute, oder der 1. des angezeigten (vergangenen) Monats */

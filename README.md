@@ -10,7 +10,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Ringdiagramm „Wofür?" mit Anteil jeder Kategorie, Tippen klappt die Einträge der Kategorie auf
 - Monatsbudgets pro Kategorie mit Fortschrittsbalken und Warnung, sobald 80 % erreicht sind
 - Sparziele (z. B. „Urlaub 1.500 €“) mit Fortschrittsbalken, Buchungsverlauf und auf Wunsch Zieldatum samt nötigem Monatsbetrag; Einzahlungen und Entnahmen erscheinen als Einträge in der Monatsübersicht
-- Suche über alle Einträge nach Text (Notiz, Kategorie), Betrag und Zeitraum
+- Suche über alle Einträge nach Notiz, Kategorie, Sparziel, Betrag und Zeitraum, mit Summe der Treffer
 - Verlauf über 6, 12 oder 24 Monate, aufgeteilt nach Kategorien, mit Ø-Ausgaben und Sparquote
 - Eigene Kategorien mit Farbe und eigens gezeichneten Symbolen (alte Emoji-Symbole werden automatisch zugeordnet)
 - Hell- und Dunkelmodus: folgt dem System oder per Umschalter in den Einstellungen
