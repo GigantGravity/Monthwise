@@ -28,8 +28,15 @@ export function SearchFilterCard({ filters, criteria, onChange }: SearchFilterCa
         className="field"
         placeholder={t.search.termExample}
         aria-label={t.search.term}
+        // Händlernamen nicht „korrigieren“
+        autoCorrect="off"
+        enterKeyHint="search"
         value={filters.text}
         onChange={(event) => onChange({ text: event.target.value })}
+        // Gesucht wird schon beim Tippen. „Suchen“ schließt am Handy nur die Tastatur, damit die Treffer sichtbar sind.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !hasFinePointer()) event.currentTarget.blur()
+        }}
       />
       <div className="flex gap-1.5">
         {createSearchPeriods(new Date()).map(({ id, fromDate, toDate }) => {

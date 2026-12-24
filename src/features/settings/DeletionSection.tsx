@@ -68,6 +68,8 @@ function DeletionDialog({ hasAccount, onClose }: { hasAccount: boolean; onClose:
               className="field"
               autoComplete="off"
               autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
               aria-invalid={!!errorMessage}
               aria-describedby={errorMessage ? ERROR_ID : undefined}
               value={word}
