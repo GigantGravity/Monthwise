@@ -168,6 +168,8 @@ export const de = {
     withoutNote: 'Ohne Notiz',
   },
   entries: {
+    shownCount: (shown: number, total: number) => `Die neuesten ${shown} von ${total} Einträgen`,
+    showMore: 'Mehr anzeigen',
     title: 'Einträge',
     selectNone: 'Keine auswählen',
     selectAll: 'Alle auswählen',
@@ -206,8 +208,6 @@ export const de = {
     amountsReversed: 'Kleiner als „Betrag ab“.',
     reset: 'Zurücksetzen',
     resultCount: (count: number) => `${count} Treffer`,
-    showMore: 'Mehr anzeigen',
-    shownCount: (shown: number, total: number) => `Die neuesten ${shown} von ${total} Einträgen`,
     noResults: 'Keine passenden Einträge gefunden.',
     noResultsHint: 'Prüfe die Schreibweise oder suche nach etwas Allgemeinerem, z. B. einer Kategorie.',
     noResultsWithFilters: 'Vielleicht liegt es an den Filtern für Zeitraum und Betrag.',

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
 import { compareWithPreviousMonth, filterByMonth, summarizeByCategory } from '../../domain/statistics'
@@ -8,7 +8,7 @@ import { SyncProblemNotice } from '../../ui/SyncProblemNotice'
 import { useSwipe } from '../../ui/useSwipe'
 import { BankImportDialog } from '../import/BankImportDialog'
 import { FirstEntriesCard } from '../import/FirstEntriesCard'
-import { TransactionList } from '../transactions/TransactionList'
+import { PAGE_SIZE, PagedTransactionList } from '../transactions/PagedTransactionList'
 import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
@@ -85,7 +85,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
           comparison={comparison}
           onSelectTransaction={onEditTransaction}
         />
-        <TransactionList
+        <MonthEntries
           transactions={monthTransactions}
           categories={categories}
           emptyState={
@@ -103,6 +103,12 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={onMonthChange} />}
     </div>
   )
+}
+
+/** Eigene Komponente, damit jeder Monat wieder mit den neuesten Einträgen beginnt */
+function MonthEntries(listProps: Omit<ComponentProps<typeof PagedTransactionList>, 'shownCount' | 'onShowMore'>) {
+  const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  return <PagedTransactionList {...listProps} shownCount={shownCount} onShowMore={() => setShownCount(shownCount + PAGE_SIZE)} />
 }
 
 function SearchButton({ onClick }: { onClick: () => void }) {

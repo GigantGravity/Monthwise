@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addEntry, entryList, openApp } from './helpers'
+import { addEntry, entryList, monthExpenseTotal, openApp } from './helpers'
 
 test('Kategorie antippen klappt ihre Einträge auf, von dort lassen sie sich bearbeiten', async ({ page }) => {
   await openApp(page)
@@ -34,6 +34,22 @@ test('Kleine Kategorien sind zusammengefasst und lassen sich einblenden', async 
   await expect(breakdown.getByRole('button', { name: /Reisen/ })).toBeVisible()
   await breakdown.getByRole('button', { name: 'Weniger anzeigen' }).click()
   await expect(breakdown.getByRole('button', { name: /Reisen/ })).toBeHidden()
+})
+
+test('Voller Monat zeigt zuerst die neuesten Einträge, die Summe zählt alle', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'Kontoauszug importieren' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Kontoauszug importieren' })
+  const rows = Array.from({ length: 150 }, (_, index) => `${String((index % 28) + 1).padStart(2, '0')}.03.2025;Laden ${index};-1,00`)
+  const buffer = Buffer.from(['Datum;Name;Betrag', ...rows].join('\n'))
+  await dialog.getByLabel('CSV-Datei').setInputFiles({ name: 'umsaetze.csv', mimeType: 'text/csv', buffer })
+  await dialog.getByRole('button', { name: /150/ }).last().click()
+  await dialog.getByRole('button', { name: /ansehen$/ }).click()
+
+  await expect(monthExpenseTotal(page)).toContainText('150,00')
+  await expect(page.getByText(/^Die neuesten 10\d von 150 Einträgen$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Mehr anzeigen' }).click()
+  await expect(entryList(page).getByText(/^Laden \d+$/)).toHaveCount(150)
 })
 
 test('Leerer Monat führt direkt zum Import und zum ersten Eintrag', async ({ page }) => {

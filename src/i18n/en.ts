@@ -153,6 +153,8 @@ export const en: Translations = {
     withoutNote: 'No note',
   },
   entries: {
+    shownCount: (shown, total) => `The latest ${shown} of ${total} entries`,
+    showMore: 'Show more',
     title: 'Entries',
     selectNone: 'Select none',
     selectAll: 'Select all',
@@ -191,8 +193,6 @@ export const en: Translations = {
     amountsReversed: 'Is below the minimum.',
     reset: 'Reset',
     resultCount: (count) => (count === 1 ? '1 result' : `${count} results`),
-    showMore: 'Show more',
-    shownCount: (shown, total) => `The latest ${shown} of ${total} entries`,
     noResults: 'No matching entries found.',
     noResultsHint: 'Check the spelling or search for something more general, such as a category.',
     noResultsWithFilters: 'The date and amount filters may be the reason.',

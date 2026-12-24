@@ -67,7 +67,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
 - **Verlauf:** Ein Balken je Monat, aufgeteilt in die Farben der größten Kategorien wie im Ring, Einnahmen nur als Linie. Ein Tipp auf einen Monat zeigt erst die Beträge, „Monat öffnen“ führt hin. Ein Tipp auf eine Kategorie zeigt nur ihre Entwicklung.
 - **Durchschnitte** rechnen nur mit abgeschlossenen Monaten (`findCompletedMonths`). In der Sparquote zählt Sparen nicht als Ausgabe (`excludeSavings`).
-- **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen.
+- **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen. Lange Listen zeigen zuerst die neuesten Tage (`PagedTransactionList`), Summen zählen immer alles.
 - **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`, am Desktop auch Strg/Cmd+Z). Es holt alle Löschungen zurück, solange der Hinweis steht. Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
 - **Kategorien-Seite:** oben das verbrauchte Gesamtbudget, dann Kategorien mit Budget nach Auslastung, danach die übrigen (`createCategoryOverview`). Budgets sehen überall gleich aus (`BudgetLine`).
 - **Kategorie bearbeiten:** Name und Budget zuerst, Farbe und Symbol erst nach dem Aufklappen. Die Art lässt sich nur ohne Einträge ändern, gleiche Namen je Art sind nicht erlaubt (der Sync würde sie zusammenführen). Beim Löschen können die Einträge in eine andere Kategorie umziehen.
