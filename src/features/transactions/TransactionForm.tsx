@@ -95,7 +95,7 @@ export function TransactionForm({ transaction, displayedMonth, onClose }: Transa
               setCorrectedText(null)
               setValidationError('')
             }}
-            className="field flex-1 py-5 text-center text-4xl! font-bold tracking-tight"
+            className="field flex-1 py-5 text-center text-4xl! font-bold tracking-tight placeholder:text-slate-500!"
           />
           <CurrencySelect
             isCompact
