@@ -128,6 +128,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Unit-Tests (Vitest)** für jede Logik in `domain/` und `data/`. Datei liegt neben dem Code: `foo.ts` → `foo.test.ts`.
 - **End-to-End-Tests (Playwright)** für kritische Abläufe: Eintrag anlegen/bearbeiten/löschen, Validierung, Budget, Persistenz nach Neuladen. Neue kritische Abläufe bekommen einen E2E-Test.
 - **Datenbank-Tests** (`supabase/tests/rls.test.sql`) für jede Änderung an Tabellen oder Zugriffsregeln.
+- **Extreme Testdaten:** `npm run dev`, dann `/worst-case.html` öffnen. Die Seite zeigt die echte App mit umschaltbaren Datensätzen (`src/testing/worstCase/`), kommt nicht in den Build und lässt eigene Einträge unberührt. Änderungen an der Oberfläche dort ansehen.
 - Testnamen beschreiben das Verhalten auf Deutsch („merkt sich Änderungen offline und lädt sie später hoch“).
 - Ein Bugfix beginnt mit einem Test, der den Fehler zeigt.
 - Tests niemals abschalten, überspringen oder abschwächen, um die CI grün zu bekommen.
