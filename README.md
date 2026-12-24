@@ -21,6 +21,7 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Export als CSV (für Excel), Spaltennamen und Zahlenformat in der gewählten Sprache
 - Kontoauszug-Import als CSV aus Deutschland (z. B. Volksbank, Sparkasse, ING, DKB, N26), Großbritannien (z. B. Monzo, Lloyds, Starling), den USA (z. B. Chase, Capital One, American Express) und der Schweiz (z. B. UBS, PostFinance, ZKB) sowie von Revolut, Wise und PayPal, mit Kategorie-Vorschlägen je Händler, Dublettenerkennung und Rückgängig; PayPal-Abbuchungen und Kreditkarten-Abrechnungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
+- Konto mit E-Mail und Passwort, vergessenes Passwort per E-Mail zurücksetzen
 - Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen (ohne Konto die Daten auf dem Gerät), lokale Daten werden beim Abmelden entfernt
 - Sicherung in einer Datei speichern und wiederherstellen, Vorhandenes bleibt dabei unverändert
 
@@ -68,7 +69,7 @@ Einmalig einrichten:
 1. Im Repo unter **Settings → Pages** bei **Source** „**GitHub Actions**" wählen. Bei einem privaten Repo braucht das GitHub Pro (oder Team/Enterprise).
 2. Unter **Settings → Secrets and variables → Actions → Variables** die Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` anlegen. Ohne sie läuft die App nur lokal auf dem Gerät, ohne Sync.
 3. Nach dem nächsten Push auf `main` ist die App unter `https://<github-name>.github.io/<repo-name>/` erreichbar.
-4. In Supabase unter **Authentication → URL Configuration** diese Adresse als **Site URL** eintragen.
+4. In Supabase unter **Authentication → URL Configuration** diese Adresse als **Site URL** eintragen. Dorthin führen die Links aus den E-Mails zum Bestätigen des Kontos und zum Zurücksetzen des Passworts. Wer diese Links auch lokal testen will, ergänzt `http://localhost:5173/` unter **Redirect URLs**.
 
 Hinweis: Die veröffentlichte Seite ist immer öffentlich erreichbar, auch wenn das Repo privat ist. Deine Daten sind trotzdem geschützt, weil man sich anmelden muss und Row Level Security nur eigene Daten freigibt.
 

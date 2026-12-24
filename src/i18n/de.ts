@@ -1,4 +1,4 @@
-import type { AuthErrorCode } from '../data/auth'
+import type { AuthErrorCode } from '../data/authErrors'
 import type { SyncStatus } from '../data/financeStore'
 import type { BankStatementError, CurrencyChoice } from '../domain/bankStatementImport'
 import type { CategoryColorName } from '../domain/categoryColors'
@@ -70,28 +70,53 @@ export const de = {
   },
   auth: {
     tagline: 'Deine Ausgaben jeden Monat im Blick.',
+    benefits: {
+      overview: 'Sofort sehen, wofür dein Geld weggeht',
+      capture: 'Schnell eintragen oder Kontoauszug einlesen',
+      privacy: 'Kein Zugriff auf dein Bankkonto, kein Tracking',
+    },
     signIn: 'Anmelden',
     signUp: 'Registrieren',
+    signInOrSignUp: 'Anmelden oder registrieren',
     createAccount: 'Konto erstellen',
+    submitting: 'Einen Moment …',
     email: 'E-Mail',
     password: 'Passwort',
-    repeatPassword: 'Passwort wiederholen',
     showPassword: 'Passwort anzeigen',
     hidePassword: 'Passwort verbergen',
-    enterValidEmail: 'Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com.',
+    invalidEmail: 'Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com.',
     enterPassword: 'Bitte gib dein Passwort ein.',
     passwordTooWeak: 'Dein Passwort erfüllt noch nicht alle Anforderungen.',
-    passwordsDiffer: 'Die Passwörter stimmen nicht überein.',
-    invalidEmail: 'Das ist keine gültige E-Mail-Adresse.',
-    confirmEmail: 'Fast geschafft! Bestätige deine E-Mail über den Link, den wir dir geschickt haben, und melde dich dann an.',
+    forgotPassword: 'Passwort vergessen?',
+    resetPassword: 'Passwort zurücksetzen',
+    resetPasswordHint: 'Wir schicken dir einen Link, über den du ein neues Passwort festlegst.',
+    sendLink: 'Link anfordern',
+    backToSignIn: 'Zurück zur Anmeldung',
+    checkInbox: 'Schau in dein Postfach',
+    confirmationSent: (email: string) => `Öffne den Link in der E-Mail an **${email}**, um dein Konto zu bestätigen.`,
+    confirmationMissing:
+      'Nichts angekommen? Schau auch im Spam-Ordner nach. Hast du mit dieser Adresse schon ein Konto, kommt keine E-Mail. Melde dich dann an oder setze dein Passwort zurück.',
+    resetSent: (email: string) => `Öffne den Link in der E-Mail an **${email}** und lege ein neues Passwort fest.`,
+    resetMissing: 'Nichts angekommen? Schau auch im Spam-Ordner nach. Die E-Mail kommt nur, wenn es ein Konto mit dieser Adresse gibt.',
+    sendAgain: 'Erneut senden',
+    sentAgain: 'Wir haben die E-Mail noch einmal angefordert.',
+    resendConfirmation: 'Bestätigungs-Mail erneut senden',
+    linkExpired:
+      'Dieser Link ist abgelaufen oder wurde schon benutzt. Versuche, dich anzumelden. Klappt das nicht, kannst du eine neue E-Mail anfordern.',
+    newPassword: 'Neues Passwort',
+    newPasswordHint: (email: string) => `Lege ein neues Passwort für **${email}** fest.`,
+    savePassword: 'Passwort speichern',
+    keepPassword: 'Ohne Änderung weiter',
+    passwordChanged: 'Passwort geändert',
+    passwordChangedHint: 'Du bist auf diesem Gerät angemeldet. Auf anderen Geräten meldest du dich künftig mit dem neuen Passwort an.',
+    openApp: 'Weiter zur App',
     useWithoutAccount: 'Ohne Konto nutzen',
-    withoutAccountHint: 'Daten bleiben nur auf diesem Gerät. Du kannst dich später jederzeit anmelden.',
+    withoutAccountHint: 'Deine Daten bleiben dann nur auf diesem Gerät. Ein Konto kannst du jederzeit später erstellen.',
     privacyHint:
-      'Gespeichert werden nur deine E-Mail-Adresse und deine eigenen Einträge. Kein Tracking, keine Weitergabe. Du kannst dein Konto jederzeit löschen.',
+      'Gespeichert werden nur deine E-Mail-Adresse und was du in der App anlegst. Keine Weitergabe an Dritte. Du kannst dein Konto jederzeit löschen.',
     requirements: 'Passwort-Anforderungen',
     requirementMet: '(erfüllt)',
     requirementMissing: '(fehlt noch)',
-    passwordsMatch: 'Beide Passwörter stimmen überein',
     rules: {
       length: 'Mindestens 8 Zeichen',
       uppercase: 'Ein Großbuchstabe (A–Z)',
@@ -101,9 +126,13 @@ export const de = {
     errors: {
       invalidCredentials: 'E-Mail oder Passwort ist falsch.',
       alreadyRegistered: 'Diese E-Mail ist bereits registriert. Bitte melde dich an.',
-      emailNotConfirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse.',
+      emailNotConfirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse über den Link in unserer E-Mail.',
       weakPassword: 'Das Passwort ist zu schwach. Bitte wähle ein längeres Passwort mit Groß- und Kleinbuchstaben und Zahlen.',
+      samePassword: 'Das ist schon dein aktuelles Passwort. Wähle ein anderes oder mach ohne Änderung weiter.',
+      tooManyAttempts: 'Zu viele Versuche in kurzer Zeit. Warte etwas und versuche es dann noch einmal.',
+      offline: 'Der Server ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es noch einmal.',
     } satisfies Record<AuthErrorCode, string> as Record<AuthErrorCode, string>,
+    unknownError: (message: string) => `Das hat nicht geklappt. Meldung des Servers: ${message}`,
   },
   month: {
     previous: 'Vorheriger Monat',

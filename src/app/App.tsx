@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isOpenedByPasswordResetLink } from '../data/auth'
 import { LOCAL_CACHE_ID } from '../data/financeStore'
 import { isLocalModeChosen, setLocalModeChosen } from '../data/localMode'
 import { financeStore, useFinanceState } from '../data/store'
@@ -7,6 +8,7 @@ import { SupabaseRepository } from '../data/supabaseRepository'
 import { getCurrentMonthKey, type MonthKey } from '../domain/date'
 import type { Transaction } from '../domain/types'
 import { AuthScreen } from '../features/auth/AuthScreen'
+import { NewPasswordScreen } from '../features/auth/NewPasswordScreen'
 import { useSession } from '../features/auth/useSession'
 import { CategoriesView } from '../features/categories/CategoriesView'
 import { SavingsGoalsView } from '../features/goals/SavingsGoalsView'
@@ -27,6 +29,7 @@ export function App() {
   const isSessionKnown = session !== undefined
   const isLoaded = useFinanceState((state) => state.isLoaded)
   const [isLocalMode, setIsLocalMode] = useState(isLocalModeChosen)
+  const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(isOpenedByPasswordResetLink)
 
   function chooseLocalMode(isChosen: boolean) {
     setLocalModeChosen(isChosen)
@@ -42,6 +45,8 @@ export function App() {
   }, [isSessionKnown, userId])
 
   if (!isSessionKnown) return <LoadingScreen />
+  if (session && isPasswordResetOpen)
+    return <NewPasswordScreen email={session.user.email ?? ''} onDone={() => setIsPasswordResetOpen(false)} />
   if (supabaseClient && !session && !isLocalMode) return <AuthScreen onUseWithoutAccount={() => chooseLocalMode(true)} />
   if (!isLoaded) return <LoadingScreen />
   return <MainLayout email={session?.user.email ?? null} onSignInRequested={() => chooseLocalMode(false)} />
