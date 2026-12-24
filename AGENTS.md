@@ -81,7 +81,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Tagesüberschriften** nennen das Jahr, sobald es nicht das laufende ist (`formatDayLabel`).
 - **Sync-Status am Smartphone** erscheint nur bei Problemen, dann in Worten und mit „Erneut versuchen“ (`SyncProblemNotice`). Farbe allein reicht nie als Meldung.
 - **Rückmeldung beim Tippen:** Knöpfe werden beim Drücken blasser (global in `src/index.css`), weil das Aufblitzen des Browsers abgeschaltet ist. Text auf Knöpfen lässt sich nicht markieren, Inhalte schon. Zoomen nie sperren.
-- **Statusleiste am iPhone:** iOS schreibt die Uhr in der installierten App immer weiß. Deshalb liegt dort in jeder Darstellung ein dunkler Streifen (`src/index.css`).
+- **Statusleiste am iPhone:** Der obere Rand bleibt in der Farbe der Seite, kein eigener Streifen dahinter. Seit iOS 26 legt das System dort selbst einen Schleier darüber, der sich nicht abschalten lässt.
 - **Tippflächen** mindestens 44 px hoch, auch bei Textknöpfen.
 - **Kontrast:** Text mindestens 4,5:1. Für Nebentext `text-muted` verwenden, nicht `text-slate-400`.
 - **Alte Daten:** Früher gespeicherte Emojis und Farben werden beim Anzeigen zugeordnet (`LEGACY_EMOJI_ICONS`, `LEGACY_COLORS`). Diese Zuordnungen nicht entfernen, eine Datenmigration gibt es nicht.
