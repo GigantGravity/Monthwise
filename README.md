@@ -21,7 +21,8 @@ Moderne Web-App, die zeigt, **wofür** und **wie viel** du jeden Monat ausgibst.
 - Export als CSV (für Excel), Spaltennamen und Zahlenformat in der gewählten Sprache
 - Kontoauszug-Import als CSV aus Deutschland (z. B. Volksbank, Sparkasse, ING, DKB, N26), Großbritannien (z. B. Monzo, Lloyds, Starling), den USA (z. B. Chase, Capital One, American Express) und der Schweiz (z. B. UBS, PostFinance, ZKB) sowie von Revolut, Wise und PayPal, mit Kategorie-Vorschlägen je Händler, Dublettenerkennung und Rückgängig; PayPal-Abbuchungen und Kreditkarten-Abrechnungen im Bankauszug werden nicht doppelt gezählt; die Datei wird nur im Browser gelesen
 
-- Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen, lokale Daten werden beim Abmelden entfernt
+- Datenschutz: Export (CSV/JSON), Konto samt allen Daten löschen (ohne Konto die Daten auf dem Gerät), lokale Daten werden beim Abmelden entfernt
+- Sicherung in einer Datei speichern und wiederherstellen, Vorhandenes bleibt dabei unverändert
 
 ## Technik
 

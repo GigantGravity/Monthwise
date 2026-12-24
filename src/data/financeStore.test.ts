@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinanceData } from '../domain/types'
 import { buildCategory, buildSavingsGoal, buildTransaction, buildUserSettings, TEST_RATES } from '../testing/factories'
+import { createBackup } from './backup'
 import { applyChange, type EntityChange } from './entityChange'
 import { FinanceStore } from './financeStore'
 import { OfflineError, type RemoteRepository } from './remoteRepository'
@@ -164,6 +165,34 @@ describe('FinanceStore', () => {
     expect(repository.data.categories).toEqual([expect.objectContaining({ id: 'a', monthlyBudget: 900 })])
     expect(repository.data.transactions).toEqual([expect.objectContaining({ id: rent.id, categoryId: 'a' })])
     expect(store.getState()).toMatchObject({ pendingChangeCount: 0, syncStatus: 'synced' })
+  })
+
+  it('löscht ohne Konto alle Daten vom Gerät und beginnt mit den Standardkategorien', async () => {
+    await store.start(null)
+    await store.saveTransaction(transactionInput)
+    const categoryCount = store.getState().categories.length
+    await store.deleteDataWithoutAccount()
+    expect(store.getState()).toMatchObject({ isLoaded: true, transactions: [] })
+    expect(store.getState().categories).toHaveLength(categoryCount)
+    expect(storage.getItem('monthwise:data:local')).not.toContain('Rewe')
+  })
+
+  it('stellt eine Sicherung ohne Konto im Konto wieder her, auch zweimal ohne Verdoppeln', async () => {
+    await store.start(null)
+    const housing = store.getState().categories.find((category) => category.name === 'Wohnen')!
+    await store.saveTransaction({ ...transactionInput, categoryId: housing.id })
+    const backup = createBackup(store.getState())
+    store.clearLocalData()
+    const accountHousing = buildCategory({ name: 'Wohnen' })
+    repository.data = { ...repository.data, categories: [accountHousing] }
+    await store.start(repository, 'user-1')
+
+    await store.restoreBackup(backup)
+    await store.restoreBackup(backup)
+
+    expect(repository.data.transactions).toEqual([expect.objectContaining({ note: 'Rewe', categoryId: accountHousing.id })])
+    expect(repository.data.transactions[0].id).not.toBe(backup.transactions[0].id)
+    expect(repository.data.categories.filter(({ name }) => name === 'Wohnen')).toHaveLength(1)
   })
 
   it('übernimmt beim Anmelden die Einträge, die ohne Konto angelegt wurden', async () => {

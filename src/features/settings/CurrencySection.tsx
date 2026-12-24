@@ -15,10 +15,10 @@ export function CurrencySection() {
   }
 
   return (
-    <section className="card space-y-3">
+    <section className="space-y-2 pb-4">
       <h2 className="font-semibold">{t.settings.primaryCurrency}</h2>
       <CurrencySelect label={t.settings.primaryCurrency} value={primaryCurrency} onChange={changePrimaryCurrency} />
-      <p className="text-sm text-slate-500">{t.settings.primaryCurrencyHint}</p>
+      <p className="text-muted text-sm text-pretty">{t.settings.primaryCurrencyHint}</p>
     </section>
   )
 }
