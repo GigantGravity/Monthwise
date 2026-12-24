@@ -48,6 +48,8 @@ npm run dev
 
 Ohne Supabase-Zugangsdaten läuft die App **nur lokal in diesem Browser** (praktisch zum Ausprobieren, aber ohne Sync).
 
+**Vor dem Veröffentlichen am Smartphone testen:** `npm run dev -- --host` starten und am Smartphone im selben WLAN die Adresse hinter „Network“ öffnen, am besten mit „Ohne Konto nutzen“. Weil die Verbindung kein https ist, lassen sich dort keine Sparziele bebuchen und die App läuft nicht offline.
+
 ## Synchronisierung einrichten (Supabase, einmalig ca. 5 Minuten)
 
 1. Auf [supabase.com](https://supabase.com) kostenlos registrieren und ein **neues Projekt** anlegen, Region **Frankfurt (eu-central-1)**.
