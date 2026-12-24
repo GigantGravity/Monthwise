@@ -53,22 +53,6 @@ textarea {
   }
 }
 
-/*
- * In der installierten App schreibt iOS Uhr und Akku immer in Weiß über die Seite (black-translucent in index.html).
- * Der dunkle Streifen hält sie auch im hellen Modus und beim Scrollen lesbar. Ohne Aussparung ist er 0 px hoch.
- */
-@media (display-mode: standalone) {
-  body::before {
-    content: '';
-    @apply pointer-events-none fixed inset-x-0 top-0 z-40 bg-slate-900;
-    height: env(safe-area-inset-top, 0px);
-  }
-  /* Im Dunkelmodus unsichtbar, gleiche Farbe wie die Seite. Die Variante „dark:“ wirkt bei ::before nicht. */
-  .dark body::before {
-    background-color: #0b0f17;
-  }
-}
-
 @utility card {
   @apply rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10;
 }
