@@ -27,15 +27,20 @@ export function CategoryRow({ summary, isOpen, transactions, onToggle, onSelectT
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={isOpen ? entriesId : undefined}
-        className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+        className="flex w-full items-center gap-3 rounded-2xl p-2 @max-[12rem]:gap-1 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
       >
-        <CategoryIcon category={summary.category} />
+        {/* Bei sehr großer Schrift brauchen Name und Betrag den Platz */}
+        <span className="shrink-0 @max-[12rem]:hidden">
+          <CategoryIcon category={summary.category} />
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-baseline gap-x-2">
             {/* Verbindet die Zeile mit ihrem Stück im Ring */}
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: getCategoryColor(summary.category) }} />
-            <span className="min-w-0 flex-1 truncate font-medium">{summary.category?.name ?? t.common.uncategorized}</span>
-            <span className="font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
+            <span dir="auto" className="line-clamp-2 min-w-16 flex-1 text-left font-medium hyphens-auto wrap-anywhere">
+              {summary.category?.name ?? t.common.uncategorized}
+            </span>
+            <span className="ml-auto font-semibold tabular-nums">{formatMoney(summary.total, primaryCurrency)}</span>
           </span>
           {monthlyBudget ? (
             <BudgetLine spent={summary.total} monthlyBudget={monthlyBudget} />
@@ -68,7 +73,9 @@ function CategoryEntries({ id, transactions, onSelectTransaction }: CategoryEntr
             className="-ml-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate">{transaction.note || t.month.withoutNote}</span>
+              <span dir="auto" className="block truncate text-left">
+                {transaction.note || t.month.withoutNote}
+              </span>
               <span className="text-muted block text-xs">{formatShortDate(transaction.date)}</span>
             </span>
             <span className="tabular-nums">{formatMoney(transaction.amount, transaction.currency)}</span>

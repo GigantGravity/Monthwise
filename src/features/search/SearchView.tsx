@@ -3,13 +3,11 @@ import { useFinanceState } from '../../data/store'
 import { hasSearchCriteria, searchTransactions } from '../../domain/transactionSearch'
 import type { Transaction } from '../../domain/types'
 import { useCategories, useI18n } from '../../i18n/useI18n'
+import { PAGE_SIZE } from '../transactions/PagedTransactionList'
 import { SearchFilterCard } from './SearchFilterCard'
 import { EMPTY_SEARCH_FILTERS, createSearchCriteria, type SearchFilters } from './searchFilters'
 import { SearchResults } from './SearchResults'
 import { SearchStart } from './SearchStart'
-
-/** So viele Treffer erscheinen auf einmal. Tausende Zeilen würden das Tippen spürbar bremsen. */
-const PAGE_SIZE = 100
 
 interface SearchViewProps {
   filters: SearchFilters

@@ -142,6 +142,8 @@ export const de = {
     search: 'Einträge suchen',
     total: 'Monatssumme',
     left: 'Übrig',
+    muchMoreThanPrevious: (previousMonth: string, untilDay: number | null) =>
+      (untilDay ? `Bis zum ${untilDay}.: ` : '') + `deutlich mehr als im ${previousMonth}`,
     comparedToPrevious: (change: string, direction: number, previousMonth: string, untilDay: number | null) =>
       (untilDay ? `Bis zum ${untilDay}.: ` : '') +
       (direction === 0
@@ -168,6 +170,8 @@ export const de = {
     withoutNote: 'Ohne Notiz',
   },
   entries: {
+    shownCount: (shown: number, total: number) => `Die neuesten ${shown} von ${total} Einträgen`,
+    showMore: 'Mehr anzeigen',
     title: 'Einträge',
     selectNone: 'Keine auswählen',
     selectAll: 'Alle auswählen',
@@ -206,8 +210,6 @@ export const de = {
     amountsReversed: 'Kleiner als „Betrag ab“.',
     reset: 'Zurücksetzen',
     resultCount: (count: number) => `${count} Treffer`,
-    showMore: 'Mehr anzeigen',
-    shownCount: (shown: number, total: number) => `Die neuesten ${shown} von ${total} Einträgen`,
     noResults: 'Keine passenden Einträge gefunden.',
     noResultsHint: 'Prüfe die Schreibweise oder suche nach etwas Allgemeinerem, z. B. einer Kategorie.',
     noResultsWithFilters: 'Vielleicht liegt es an den Filtern für Zeitraum und Betrag.',

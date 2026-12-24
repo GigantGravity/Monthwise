@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { financeStore, useFinanceState } from '../../data/store'
 import { getCurrentMonthKey, shiftMonth, type MonthKey } from '../../domain/date'
 import { compareWithPreviousMonth, filterByMonth, summarizeByCategory } from '../../domain/statistics'
@@ -8,7 +8,7 @@ import { SyncProblemNotice } from '../../ui/SyncProblemNotice'
 import { useSwipe } from '../../ui/useSwipe'
 import { BankImportDialog } from '../import/BankImportDialog'
 import { FirstEntriesCard } from '../import/FirstEntriesCard'
-import { TransactionList } from '../transactions/TransactionList'
+import { PAGE_SIZE, PagedTransactionList } from '../transactions/PagedTransactionList'
 import { MonthOverviewCard } from './MonthOverviewCard'
 
 /** Ab dieser Strecke (in Pixeln) wechselt seitliches Wischen den Monat */
@@ -55,7 +55,10 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       <header className="flex items-center justify-between gap-2 pt-2">
         <div className="flex min-w-0 items-center gap-1">
           <MonthStepButton label={t.month.previous} direction="previous" onClick={() => onMonthChange(shiftMonth(month, -1))} />
-          <h1 className="min-w-0 truncate text-center text-xl font-bold capitalize sm:min-w-40">{formatMonthLabel(month)}</h1>
+          {/* Schrift nach Fensterbreite begrenzt, damit das Jahr immer daneben passt */}
+          <h1 className="min-w-0 text-center text-[min(1.25rem,5.6vw)]/tight font-bold text-balance capitalize sm:min-w-40">
+            {formatMonthLabel(month)}
+          </h1>
           <MonthStepButton label={t.month.next} direction="next" onClick={() => onMonthChange(shiftMonth(month, 1))} />
         </div>
         <SearchButton onClick={onOpenSearch} />
@@ -85,7 +88,7 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
           comparison={comparison}
           onSelectTransaction={onEditTransaction}
         />
-        <TransactionList
+        <MonthEntries
           transactions={monthTransactions}
           categories={categories}
           emptyState={
@@ -103,6 +106,12 @@ export function MonthView({ month, onMonthChange, onEditTransaction, onOpenSearc
       {isImportOpen && <BankImportDialog onClose={() => setIsImportOpen(false)} onOpenMonth={onMonthChange} />}
     </div>
   )
+}
+
+/** Eigene Komponente, damit jeder Monat wieder mit den neuesten Einträgen beginnt */
+function MonthEntries(listProps: Omit<ComponentProps<typeof PagedTransactionList>, 'shownCount' | 'onShowMore'>) {
+  const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  return <PagedTransactionList {...listProps} shownCount={shownCount} onShowMore={() => setShownCount(shownCount + PAGE_SIZE)} />
 }
 
 function SearchButton({ onClick }: { onClick: () => void }) {
@@ -126,7 +135,7 @@ function MonthStepButton({ label, direction, onClick }: { label: string; directi
     <button
       onClick={onClick}
       aria-label={label}
-      className="text-muted grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+      className="text-muted grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
     >
       <svg
         viewBox="0 0 24 24"

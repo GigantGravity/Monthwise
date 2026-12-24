@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountToInputText, formatMoney, parseAmount } from './money'
+import { amountToInputText, formatMoney, formatPercent, parseAmount } from './money'
 
 describe('parseAmount', () => {
   it.each([
@@ -37,7 +37,24 @@ describe('parseAmount', () => {
   })
 })
 
+describe('formatPercent', () => {
+  it('trennt Tausender und schreibt ein echtes Minus', () => {
+    expect(formatPercent(640.22, 'de')).toMatch(/^64\.022\s%$/)
+    expect(formatPercent(640.22, 'en')).toBe('64,022%')
+    expect(formatPercent(-0.25, 'en')).toBe('−25%')
+  })
+
+  it('kennt keine negative Null', () => {
+    expect(formatPercent(-0.001, 'en')).toBe('0%')
+  })
+})
+
 describe('formatMoney', () => {
+  it('schreibt negative Beträge mit echtem Minus', () => {
+    expect(formatMoney(-1234.5, 'EUR', 'de')).toBe('−1.234,50\u00a0€')
+    expect(formatMoney(-1234.5, 'GBP', 'en')).toBe('−£1,234.50')
+  })
+
   // Intl nutzt ein geschütztes Leerzeichen
   it.each([
     ['EUR', '1.234,50\u00a0€'],

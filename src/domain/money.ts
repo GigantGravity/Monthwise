@@ -15,10 +15,18 @@ function getFormatter(currency: Currency, language: Language, maximumFractionDig
 
 export const roundToCents = (amount: number) => Math.round(amount * 100) / 100
 
-export const formatMoney = (amount: number, currency: Currency, language: Language) => getFormatter(currency, language).format(amount)
+/** Intl schreibt negative Zahlen mit einem kurzen Bindestrich, in der App steht überall ein echtes Minus */
+const withMinusSign = (text: string) => text.replace('-', '−')
+
+export const formatMoney = (amount: number, currency: Currency, language: Language) =>
+  withMinusSign(getFormatter(currency, language).format(amount))
 export const formatMoneyRounded = (amount: number, currency: Currency, language: Language) =>
-  getFormatter(currency, language, 0).format(amount)
-export const formatPercent = (ratio: number, language: Language) => `${Math.round(ratio * 100)}${language === 'de' ? ' ' : ''}%`
+  withMinusSign(getFormatter(currency, language, 0).format(amount))
+export const formatPercent = (ratio: number, language: Language) => {
+  // || 0: sonst würde aus einer kleinen negativen Zahl „−0 %“
+  const percent = Math.round(ratio * 100) || 0
+  return `${withMinusSign(percent.toLocaleString(LOCALES[language]))}${language === 'de' ? ' ' : ''}%`
+}
 
 /** Kurs mit vier Nachkommastellen, z. B. "0,9351" */
 export const formatRate = (rate: number, language: Language) =>

@@ -1,9 +1,8 @@
 import { financeStore, usePrimaryCurrency } from '../../data/store'
 import { calculateTotals } from '../../domain/statistics'
-import { takeNewestDays } from '../../domain/transactionSearch'
 import type { Category, Transaction } from '../../domain/types'
 import { useI18n } from '../../i18n/useI18n'
-import { TransactionList } from '../transactions/TransactionList'
+import { PagedTransactionList } from '../transactions/PagedTransactionList'
 import { countActiveFilters, type SearchFilters } from './searchFilters'
 
 interface SearchResultsProps {
@@ -26,14 +25,15 @@ export function SearchResults({
   onEditTransaction,
 }: SearchResultsProps) {
   const { t } = useI18n()
-  const shownResults = takeNewestDays(results, shownCount)
   const canRemoveFilters = countActiveFilters(filters) > 0
 
   return (
     <div className="space-y-4">
       <SearchSummary results={results} />
-      <TransactionList
-        transactions={shownResults}
+      <PagedTransactionList
+        transactions={results}
+        shownCount={shownCount}
+        onShowMore={onShowMore}
         categories={categories}
         onSelectTransaction={onEditTransaction}
         onDeleteTransactions={(ids) => void financeStore.deleteTransactions(ids)}
@@ -49,14 +49,6 @@ export function SearchResults({
           </div>
         }
       />
-      {shownResults.length < results.length && (
-        <div className="space-y-2 text-center">
-          <p className="text-muted text-sm">{t.search.shownCount(shownResults.length, results.length)}</p>
-          <button onClick={onShowMore} className="btn-outline w-full">
-            {t.search.showMore}
-          </button>
-        </div>
-      )}
     </div>
   )
 }

@@ -34,10 +34,15 @@ export function calculateTotals(transactions: Array<Pick<Transaction, 'kind' | '
 /** Relative Veränderung von `previous` zu `current`, null wenn es keinen Vergleichswert gibt */
 export const calculateChangeRatio = (current: number, previous: number) => (previous ? (current - previous) / previous : null)
 
+/** Ab dieser Veränderung (10 = 1000 % mehr) sagt eine Prozentzahl nichts mehr aus, z. B. nach einem fast leeren Monat */
+const MUCH_MORE_RATIO = 10
+
 export interface MonthComparison {
   previousMonth: MonthKey
   /** Veränderung der Ausgaben, 0.5 = 50 % mehr */
   changeRatio: number
+  /** Vormonat so klein, dass eine Prozentzahl nichts aussagt */
+  isMuchMore: boolean
   /** Im laufenden Monat zählen beide Monate nur bis zu diesem Tag, sonst null */
   untilDay: number | null
 }
@@ -56,7 +61,7 @@ export function compareWithPreviousMonth(transactions: Transaction[], month: Mon
   const calculateExpense = (comparedMonth: MonthKey) =>
     calculateTotals(filterByMonth(transactions, comparedMonth).filter((transaction) => transaction.date.slice(-2) <= dayLimit)).expense
   const changeRatio = calculateChangeRatio(calculateExpense(month), calculateExpense(previousMonth))
-  return changeRatio === null ? null : { previousMonth, changeRatio, untilDay }
+  return changeRatio === null ? null : { previousMonth, changeRatio, isMuchMore: changeRatio >= MUCH_MORE_RATIO, untilDay }
 }
 
 export const calculateSavingsRate = ({ income, expense }: Pick<Totals, 'income' | 'expense'>) =>

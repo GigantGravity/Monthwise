@@ -47,7 +47,7 @@ export function CategoryList({
           </p>
         )}
       </div>
-      <ul className="-mx-2">
+      <ul className="@container -mx-2">
         {summaries.map((summary) => (
           <CategoryRow
             key={summary.id}
@@ -65,15 +65,15 @@ export function CategoryList({
         <button
           onClick={onToggleOthers}
           aria-expanded={areOthersShown}
-          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-2xl px-2 text-left text-sm font-medium text-indigo-600 hover:bg-slate-50 dark:text-indigo-400 dark:hover:bg-slate-800/50"
+          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] flex-wrap items-center gap-x-2 rounded-2xl px-2 text-left text-sm font-medium text-indigo-600 hover:bg-slate-50 dark:text-indigo-400 dark:hover:bg-slate-800/50"
         >
           {areOthersShown ? (
             t.month.showFewer
           ) : (
             <>
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: OTHER_CATEGORIES_COLOR }} />
-              <span className="flex-1">{t.month.showOthers(others.length)}</span>
-              <span className="tabular-nums">{formatMoney(othersTotal, primaryCurrency)}</span>
+              <span className="min-w-16 flex-1">{t.month.showOthers(others.length)}</span>
+              <span className="ml-auto tabular-nums">{formatMoney(othersTotal, primaryCurrency)}</span>
             </>
           )}
         </button>

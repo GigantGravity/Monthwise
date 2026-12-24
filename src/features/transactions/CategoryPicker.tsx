@@ -32,13 +32,15 @@ export function CategoryPicker({ categories, selectedCategoryId, onSelect }: Cat
                     key={category.id}
                     aria-pressed={isSelected}
                     onClick={() => onSelect(category.id)}
-                    className={`flex items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium ring-2 transition ${
+                    className={`flex max-w-full items-center gap-1.5 rounded-full text-left py-1.5 pl-2.5 pr-3.5 text-sm font-medium ring-2 transition ${
                       isSelected ? 'ring-indigo-500' : 'bg-slate-50 ring-transparent dark:bg-slate-800/60'
                     }`}
                     style={isSelected ? { background: `${getCategoryColor(category)}22` } : undefined}
                   >
                     <CategoryIcon category={category} size="tiny" />
-                    {category.name}
+                    <span dir="auto" className="min-w-0 hyphens-auto wrap-anywhere">
+                      {category.name}
+                    </span>
                   </button>
                 )
               })}

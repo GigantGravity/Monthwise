@@ -63,11 +63,12 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Ring als Mittelpunkt:** Die Monatsübersicht beginnt mit dem Ring aus dem App-Icon, in der Mitte die Ausgaben, direkt darunter die größten Kategorien. Am Handy müssen Kategorien ohne Scrollen sichtbar sein. Keine Farbverlauf-Karte darüber.
 - **Nur die größten fünf Kategorien** stehen einzeln im Ring und in der Liste, dazu alle mit Budget-Warnung. Der Rest ist als „weitere Kategorien“ zusammengefasst (`splitCategorySummaries`).
 - **Ein Maßstab je Darstellung:** Der Ring zeigt Anteile am Monat, Balken in der Monatsübersicht nur das verbrauchte Budget.
+- **Wenig Platz in der Monatsübersicht:** Passen Einnahmen und „Übrig“ nicht neben den Ring, stehen sie darunter (`MonthSummary`, abhängig von der Breite der Karte und der Länge der Beträge). Beträge werden nie gekürzt, Kategorienamen bekommen bis zu zwei Zeilen, Notizen in der Liste bleiben einzeilig.
 - **Rot und Orange als Warnfarbe** gelten nur dem Budget-Status und ersetzen nie die Farbe der Kategorie (Punkt vor dem Namen).
-- **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`).
+- **Vormonatsvergleich:** Der laufende Monat wird nur bis zum heutigen Tag verglichen (`compareWithPreviousMonth`). Ab 1000 % steht „deutlich mehr“ statt einer Zahl.
 - **Verlauf:** Ein Balken je Monat, aufgeteilt in die Farben der größten Kategorien wie im Ring, Einnahmen nur als Linie. Ein Tipp auf einen Monat zeigt erst die Beträge, „Monat öffnen“ führt hin. Ein Tipp auf eine Kategorie zeigt nur ihre Entwicklung.
 - **Durchschnitte** rechnen nur mit abgeschlossenen Monaten (`findCompletedMonths`). In der Sparquote zählt Sparen nicht als Ausgabe (`excludeSavings`).
-- **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen.
+- **Einträge** stehen als eine durchgehende Liste mit Tagesüberschriften, keine Karte pro Tag. Eine Tagessumme gibt es nur bei mehreren Einträgen. Lange Listen zeigen zuerst die neuesten Tage (`PagedTransactionList`), Summen zählen immer alles.
 - **Einträge löschen** geht ohne Rückfrage, dafür mit „Rückgängig“ (`UndoDeletionToast`, am Desktop auch Strg/Cmd+Z). Es holt alle Löschungen zurück, solange der Hinweis steht. Rückfragen bleiben, wo sich etwas nicht zurücknehmen lässt (z. B. Kategorien, Konto).
 - **Kategorien-Seite:** oben das verbrauchte Gesamtbudget, dann Kategorien mit Budget nach Auslastung, danach die übrigen (`createCategoryOverview`). Budgets sehen überall gleich aus (`BudgetLine`).
 - **Kategorie bearbeiten:** Name und Budget zuerst, Farbe und Symbol erst nach dem Aufklappen. Die Art lässt sich nur ohne Einträge ändern, gleiche Namen je Art sind nicht erlaubt (der Sync würde sie zusammenführen). Beim Löschen können die Einträge in eine andere Kategorie umziehen.
@@ -128,6 +129,7 @@ Bewusst so entschieden, bei Änderungen beibehalten:
 - **Unit-Tests (Vitest)** für jede Logik in `domain/` und `data/`. Datei liegt neben dem Code: `foo.ts` → `foo.test.ts`.
 - **End-to-End-Tests (Playwright)** für kritische Abläufe: Eintrag anlegen/bearbeiten/löschen, Validierung, Budget, Persistenz nach Neuladen. Neue kritische Abläufe bekommen einen E2E-Test.
 - **Datenbank-Tests** (`supabase/tests/rls.test.sql`) für jede Änderung an Tabellen oder Zugriffsregeln.
+- **Extreme Testdaten:** `npm run dev`, dann `/worst-case.html` öffnen. Die Seite zeigt die echte App mit umschaltbaren Datensätzen (`src/testing/worstCase/`), kommt nicht in den Build und lässt eigene Einträge unberührt. Änderungen an der Oberfläche dort ansehen.
 - Testnamen beschreiben das Verhalten auf Deutsch („merkt sich Änderungen offline und lädt sie später hoch“).
 - Ein Bugfix beginnt mit einem Test, der den Fehler zeigt.
 - Tests niemals abschalten, überspringen oder abschwächen, um die CI grün zu bekommen.
